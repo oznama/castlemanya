@@ -9,12 +9,12 @@ typedef enum
     ENEMY_NONE = 0,
     ENEMY_BAT,
     ENEMY_ZOMBIE,
-    ENEMY_SKELETON,
-    ENEMY_MEDUSA
+    ENEMY_BLOODY_ZOMBIE,
+    ENEMY_SKELETON
 } EnemyType;
 
 /* Estructura genérica para todos los enemigos del juego */
-typedef struct Enemy
+typedef struct
 {
     // Identificación y tipo
     EnemyType type;
@@ -38,6 +38,7 @@ typedef struct Enemy
     uint8_t invulnerable_timer; // Temporizador de invulnerabilidad / parpadeo de daño
     uint8_t hit_this_attack; /* Ya recibió daño durante este ataque */
     uint16_t respawn_timer;     // Temporizador de reaparición dinámico (ej. Zombie SotN)
+    uint8_t attack_cooldown_timer;
 
     // Hitbox y animación
     int16_t col_w;      // Ancho de la caja de colisión

@@ -5,6 +5,7 @@
 #include "../collisions.h"
 #include "../../gameplay/many.h"
 #include "../../gameplay/zombie.h"
+#include "../../gameplay/ground_enemy.h"
 #include "../../graphics/graphic.h"
 #include "../../helpers/utils.h"
 
@@ -168,6 +169,17 @@ LEVEL_WORLD LEVELS_INFO[LEVELS_COUNT] = {
             [7] = {
                 .width_tiles = 128, .height_tiles = 64, .level_orientation = LEVEL_HORIZONTAL,
                 .background_count = 1, .background_indices = {1},
+                .enemies = {
+                    [0] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 600, .y = 64 },
+                    [1] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 1500, .y = 224 },
+                    [2] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 1300, .y = 384 },
+                    [3] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 500, .y = 416 },
+                    [4] = { .type = ENEMY_SKELETON, .active = 1, .x = 600, .y = 656 },
+                    [5] = { .type = ENEMY_SKELETON, .active = 1, .x = 1500, .y = 736 },
+                    [6] = { .type = ENEMY_SKELETON, .active = 1, .x = 400, .y = 912 },
+                    [7] = { .type = ENEMY_SKELETON, .active = 1, .x = 900, .y = 912 },
+                    [8] = { .type = ENEMY_SKELETON, .active = 1, .x = 1500, .y = 912 },
+                },
                 .skip_border = {
                     .wall_left_openings = {
 						{ .start = 1, .size = 5, .active = 1, .target_room = 7, .target_x = 610, .target_y = 720 },
@@ -507,7 +519,17 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
 
         /* Comprobar colisión del enemigo contra el hurtbox de Many para infligir daño */
         /* Nota: el zombie solo hace daño cuando ya ha emergido y está caminando */
-        uint8_t deals_contact_damage = (enemy->type != ENEMY_ZOMBIE || enemy->state == ZOMBIE_STATE_WALKING);
+        uint8_t deals_contact_damage;
+        if (ground_enemy_supports_type(enemy->type))
+        {
+            deals_contact_damage = ground_enemy_is_attack_frame(enemy);
+        }
+        else
+        {
+            deals_contact_damage =
+                enemy->type != ENEMY_ZOMBIE ||
+                enemy->state == ZOMBIE_STATE_WALKING;
+        }
         if (enemy->active && deals_contact_damage && many_can_take_damage &&
             check_collision_box_int(many_hurt_x, many_hurt_y, many_hurt_w, many_hurt_h,
                                     enemy->x, enemy->y, enemy->col_w, enemy->col_h))

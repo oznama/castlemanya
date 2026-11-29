@@ -1,11 +1,13 @@
 #include "enemy.h"
 #include "bat.h"
 #include "zombie.h"
+#include "ground_enemy.h"
 
 void enemy_system_init(void)
 {
     bat_init();
     zombie_init();
+    ground_enemy_init();
 }
 
 void enemy_init(Enemy *enemy, EnemyType type, int32_t x, int32_t y)
@@ -17,6 +19,12 @@ void enemy_init(Enemy *enemy, EnemyType type, int32_t x, int32_t y)
     enemy->initial_x = x;
     enemy->initial_y = y;
     enemy->hit_this_attack = 0;
+
+    if (ground_enemy_supports_type(type))
+    {
+        ground_enemy_setup(enemy, type, x, y);
+        return;
+    }
 
     switch (type)
     {
@@ -54,6 +62,12 @@ void enemy_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t level_w,
         enemy->invulnerable_timer--;
     }
 
+    if (ground_enemy_supports_type(enemy->type))
+    {
+        ground_enemy_update(enemy, many_x, many_y);
+        return;
+    }
+
     switch (enemy->type)
     {
     case ENEMY_BAT:
@@ -71,6 +85,12 @@ void enemy_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
 {
     if (!enemy || !enemy->active)
         return;
+
+    if (ground_enemy_supports_type(enemy->type))
+    {
+        ground_enemy_render(enemy, cam_x, cam_y);
+        return;
+    }
 
     switch (enemy->type)
     {

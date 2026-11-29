@@ -88,7 +88,8 @@
 			<file name="MANYMISC.TIM" 	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/many/Many-misc.tim" />
 			<file name="BAT.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Bat-sprite.tim" />
 			<file name="ZOMBIE.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Zombie-sprite.tim" />
-			<file name="MEDUSA.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Medusa-sprite.tim" />
+			<file name="BLDZOMB.TIM" 	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Bloody-Zombie-sprite.tim" />
+			<file name="SKELETON.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Skeleton-sprite.tim" />
 			<!--
 				This file is only required if you are using dynamic linking
 				(see the system/dynlink example). It contains the executable's

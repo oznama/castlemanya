@@ -20,6 +20,7 @@ psn00bsdk_add_executable(
 	gameplay/many.c
 	gameplay/misc.c
 	gameplay/enemy.c
+	gameplay/ground_enemy.c
 	gameplay/bat.c
 	gameplay/zombie.c
 	graphics/animation.c
