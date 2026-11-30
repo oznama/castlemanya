@@ -494,6 +494,41 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
         /* Actualizar lógica e IA del enemigo (incluso si está inactivo esperando respawn) */
         enemy_update(enemy, (int32_t)many_ptr->x, many_full_y, (int32_t)s_current_level.pixel_width, (int32_t)s_current_level.pixel_height);
 
+        /* Comprobar colisión del arma acoplada contra Many */
+        int32_t attached_weapon_x = 0;
+        int32_t attached_weapon_y = 0;
+        int32_t attached_weapon_w = 0;
+        int32_t attached_weapon_h = 0;
+
+        uint8_t attached_weapon_active =
+            ground_enemy_get_attached_weapon_hitbox(
+                enemy,
+                &attached_weapon_x,
+                &attached_weapon_y,
+                &attached_weapon_w,
+                &attached_weapon_h);
+
+        if (attached_weapon_active &&
+            many_can_take_damage &&
+            check_collision_box_int(
+                many_hurt_x,
+                many_hurt_y,
+                many_hurt_w,
+                many_hurt_h,
+                attached_weapon_x,
+                attached_weapon_y,
+                attached_weapon_w,
+                attached_weapon_h))
+        {
+            many_take_damage(
+                many_ptr,
+                enemy->damage,
+                attached_weapon_x);
+
+            many_can_take_damage = 0;
+        }
+
+        /* Comprobar colision de arma arrojadiza contra many */
         if (ground_enemy_supports_type(enemy->type) &&
             enemy->weaponType == WEAPON_TYPE_PROJECTILE &&
             enemy->projectile_active)

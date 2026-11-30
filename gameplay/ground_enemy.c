@@ -313,7 +313,7 @@ uint8_t ground_enemy_is_attack_frame(const Enemy *enemy)
     return enemy &&
            enemy->active &&
            enemy->state == GROUND_ENEMY_STATE_ATTACKING &&
-           enemy->anim.current_frame == GROUND_ENEMY_ATTACK_HIT_FRAME;
+           enemy->anim.current_frame >= GROUND_ENEMY_ATTACK_HIT_FRAME && enemy->anim.current_frame < GROUND_ENEMY_FRAMES;
 }
 
 void ground_enemy_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
@@ -415,4 +415,43 @@ void ground_enemy_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
         GROUND_ENEMY_FRAME_W, GROUND_ENEMY_FRAME_H,
         u, v, r, g, b,
         enemy->direction, 0);
+}
+
+uint8_t ground_enemy_get_attached_weapon_hitbox(
+    const Enemy *enemy,
+    int32_t *out_x,
+    int32_t *out_y,
+    int32_t *out_w,
+    int32_t *out_h)
+{
+    if (!enemy ||
+        !enemy->active ||
+        enemy->weaponType != WEAPON_TYPE_ATTACHED ||
+        enemy->weapon_offset <= 0 ||
+        enemy->state != GROUND_ENEMY_STATE_ATTACKING ||
+        enemy->anim.current_frame <= GROUND_ENEMY_ATTACK_HIT_FRAME)
+    {
+        return 0;
+    }
+
+    int32_t weapon_size = enemy->weapon_offset;
+    int32_t weapon_x;
+
+    if (enemy->direction)
+    {
+        weapon_x = enemy->x + weapon_size - 1;
+    }
+    else
+    {
+        weapon_x = enemy->x - weapon_size;
+    }
+
+    int32_t weapon_y = enemy->y + (weapon_size * 2);
+
+    if (out_x) *out_x = weapon_x;
+    if (out_y) *out_y = weapon_y;
+    if (out_w) *out_w = weapon_size;
+    if (out_h) *out_h = weapon_size;
+
+    return 1;
 }

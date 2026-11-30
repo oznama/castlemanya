@@ -18,3 +18,4 @@ void ground_enemy_setup(Enemy *enemy, EnemyType type, int32_t x, int32_t y);
 void ground_enemy_update(Enemy *enemy, int32_t many_x, int32_t many_y);
 void ground_enemy_render(Enemy *enemy, int32_t cam_x, int32_t cam_y);
 uint8_t ground_enemy_is_attack_frame(const Enemy *enemy);
+uint8_t ground_enemy_get_attached_weapon_hitbox(const Enemy *enemy, int32_t *out_x, int32_t *out_y, int32_t *out_w, int32_t *out_h);
