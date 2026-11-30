@@ -3,6 +3,9 @@
 #include <stdint.h>
 #include "enemy.h"
 
+// Proyectiles
+#define GROUND_ENEMY_FP_SHIFT 8
+
 typedef enum
 {
     GROUND_ENEMY_STATE_WALKING = 0,

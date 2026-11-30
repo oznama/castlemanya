@@ -393,6 +393,15 @@ static void spawn_whip_hit_effect(
         top + (bottom - top) / 2);
 }
 
+static void level_manager_reset_projectile(Enemy *enemy)
+{
+    enemy->projectile_active = 0;
+    enemy->projectile_x_fp = 0;
+    enemy->projectile_y_fp = 0;
+    enemy->projectile_vx_fp = 0;
+    enemy->projectile_vy_fp = 0;
+}
+
 void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, int32_t cam_x, int32_t cam_y, MANY_OBJECT *many_ptr)
 {
     if (currentRoom < 1 || currentRoom > LEVEL_01_ROOMS)
@@ -484,6 +493,53 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
 
         /* Actualizar lógica e IA del enemigo (incluso si está inactivo esperando respawn) */
         enemy_update(enemy, (int32_t)many_ptr->x, many_full_y, (int32_t)s_current_level.pixel_width, (int32_t)s_current_level.pixel_height);
+
+        if (ground_enemy_supports_type(enemy->type) &&
+            enemy->weaponType == WEAPON_TYPE_PROJECTILE &&
+            enemy->projectile_active)
+        {
+            int32_t projectile_x =
+                enemy->projectile_x_fp >> GROUND_ENEMY_FP_SHIFT;
+            int32_t projectile_y =
+                enemy->projectile_y_fp >> GROUND_ENEMY_FP_SHIFT;
+            int32_t projectile_screen_x = projectile_x - cam_x;
+            int32_t projectile_screen_y = projectile_y - cam_y;
+            int32_t projectile_size = enemy->weapon_offset;
+
+            uint8_t touches_many =
+                many_ptr->hp > 0 &&
+                check_collision_box_int(
+                    (int32_t)many_ptr->x, many_full_y,
+                    MANY_COLLISION_WIDTH, MANY_COLLISION_HEIGHT,
+                    projectile_x, projectile_y,
+                    projectile_size, projectile_size);
+
+            uint8_t outside_screen =
+                projectile_screen_x + projectile_size <= 0 ||
+                projectile_screen_x >= SCREEN_XRES ||
+                projectile_screen_y + projectile_size <= 0 ||
+                projectile_screen_y >= SCREEN_YRES;
+
+            if (touches_many)
+            {
+                /* La hurtbox solo es válida cuando Many puede recibir daño. */
+                if (many_can_take_damage &&
+                    check_collision_box_int(
+                        many_hurt_x, many_hurt_y, many_hurt_w, many_hurt_h,
+                        projectile_x, projectile_y,
+                        projectile_size, projectile_size))
+                {
+                    many_take_damage(many_ptr, enemy->damage, projectile_x);
+                    many_can_take_damage = 0;
+                }
+
+                level_manager_reset_projectile(enemy);
+            }
+            else if (outside_screen)
+            {
+                level_manager_reset_projectile(enemy);
+            }
+        }
 
         if (!enemy->active)
             continue;

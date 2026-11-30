@@ -17,6 +17,11 @@
 #define GROUND_ENEMY_MAX_TARGET_HEIGHT 64
 #define GROUND_ENEMY_VERTICAL_ALIGNMENT_TOLERANCE 16
 
+// Proyectiles
+#define GROUND_ENEMY_PROJECTILE_GRAVITY (1 << 7) /* 0.5 px/frame^2 */
+#define GROUND_ENEMY_PROJECTILE_SPEED_X (3 << GROUND_ENEMY_FP_SHIFT)
+#define GROUND_ENEMY_PROJECTILE_SPEED_Y (4 << GROUND_ENEMY_FP_SHIFT)
+
 typedef struct
 {
     EnemyType type;
@@ -36,11 +41,11 @@ typedef struct
 static const GroundEnemyConfig s_ground_enemy_configs[] = {
     {
         ENEMY_BLOODY_ZOMBIE, "\\BLDZOMB.TIM", 0,
-        1, 100, 64, 2, 6, 12, 18, 16, 30
+        1, 32, 64, 2, 6, 12, 18, 16, 30
     },
     {
         ENEMY_SKELETON, "\\SKELETON.TIM", 128,
-        1, 150, 64, 2, 6, 12, 16, 12, 30
+        1, 100, 64, 2, 6, 12, 16, 12, 30
     }
 };
 
@@ -94,6 +99,7 @@ static void ground_enemy_animate_attack(Enemy *enemy, const GroundEnemyConfig *c
         enemy->attack_cooldown_timer = config->attack_cooldown;
         enemy->anim.current_frame = 0;
         enemy->anim.anim_timer = 0;
+        enemy->weapon_fired = 0;
     }
 }
 
@@ -182,6 +188,15 @@ void ground_enemy_setup(Enemy *enemy, EnemyType type, int32_t x, int32_t y)
     enemy->anim.anim_timer = 0;
     enemy->anim.anim_speed = config->walk_anim_speed;
     enemy->anim.anim_dir = 1;
+
+    if (enemy->weaponType == WEAPON_TYPE_PROJECTILE) {
+        enemy->weapon_fired = 0;
+        enemy->projectile_active = 0;
+        enemy->projectile_x_fp = 0;
+        enemy->projectile_y_fp = 0;
+        enemy->projectile_vx_fp = 0;
+        enemy->projectile_vy_fp = 0;
+    }
 }
 
 void ground_enemy_update(Enemy *enemy, int32_t many_x, int32_t many_y)
@@ -194,6 +209,13 @@ void ground_enemy_update(Enemy *enemy, int32_t many_x, int32_t many_y)
         return;
 
     const GroundEnemyConfig *config = &s_ground_enemy_configs[index];
+
+    if (enemy->projectile_active)
+    {
+        enemy->projectile_x_fp += enemy->projectile_vx_fp;
+        enemy->projectile_y_fp += enemy->projectile_vy_fp;
+        enemy->projectile_vy_fp += GROUND_ENEMY_PROJECTILE_GRAVITY;
+    }
 
     if (enemy->attack_cooldown_timer > 0)
         enemy->attack_cooldown_timer--;
@@ -329,27 +351,62 @@ void ground_enemy_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
         config->sheet_u + enemy->anim.current_frame * GROUND_ENEMY_FRAME_W);
     uint8_t v = (enemy->state == GROUND_ENEMY_STATE_ATTACKING) ? 64 : 0;
 
-    // Si esta atacando, se encuentra en el frame de daño y tiene arma
+    // Si esta atacando, se encuentra en el frame de daño y tiene arma dibuja el arma
     if (enemy->state == GROUND_ENEMY_STATE_ATTACKING  // Si esta atacando
         && enemy->anim.current_frame > GROUND_ENEMY_ATTACK_HIT_FRAME // Si se encuentra en el frame de daño
         && enemy->weaponType // Si tiene arma
     ) {
-        int32_t hand_x = screen_x + (enemy->direction ? (enemy->weapon_offset - 1) : 0);
-        // Si el arma es de tipo WEAPON_TYPE_ATTACHED se incrementa su valor en weapon_offset x 2 pra que se alinie a la mano
-        int32_t hand_y = enemy->weaponType == WEAPON_TYPE_ATTACHED ? screen_y + (enemy->weapon_offset * 2) : screen_y;
-        int32_t weapon_x = enemy->direction ? hand_x : hand_x - enemy->weapon_offset;
 
-        // Render del arma
-        render_poly_ft4(
-        s_ground_enemy_tims[index],
-        weapon_x, hand_y,
-        enemy->weapon_offset, enemy->weapon_offset,
-        u, v,
-        r, g, b, enemy->direction, 0);
+        if ( enemy-> weaponType == WEAPON_TYPE_ATTACHED ) {
+            int32_t hand_x = screen_x + (enemy->direction ? (enemy->weapon_offset - 1) : 0);
+            // Si el arma es de tipo WEAPON_TYPE_ATTACHED se incrementa su valor en weapon_offset x 2 pra que se alinie a la mano
+            int32_t hand_y = enemy->weaponType == WEAPON_TYPE_ATTACHED ? screen_y + (enemy->weapon_offset * 2) : screen_y;
+            int32_t weapon_x = enemy->direction ? hand_x : hand_x - enemy->weapon_offset;
+
+            // Render del arma
+            render_poly_ft4(
+            s_ground_enemy_tims[index],
+            weapon_x, hand_y,
+            enemy->weapon_offset, enemy->weapon_offset,
+            u, v,
+            r, g, b, enemy->direction, 0);
+        } else if (enemy->weaponType == WEAPON_TYPE_PROJECTILE && !enemy->weapon_fired)
+        {
+            enemy->weapon_fired = 1;
+            enemy->projectile_u = u;
+            enemy->projectile_v = v;
+
+            if (!enemy->projectile_active)
+            {
+                enemy->projectile_active = 1;
+                enemy->projectile_x_fp = enemy->x << GROUND_ENEMY_FP_SHIFT;
+                enemy->projectile_y_fp = enemy->y << GROUND_ENEMY_FP_SHIFT;
+                enemy->projectile_vx_fp = enemy->direction
+                    ? GROUND_ENEMY_PROJECTILE_SPEED_X
+                    : -GROUND_ENEMY_PROJECTILE_SPEED_X;
+                enemy->projectile_vy_fp = -GROUND_ENEMY_PROJECTILE_SPEED_Y;
+            }
+        }
 
         // Se aumenta weapon_offset tanto V como Y para eliminar el dibujo del arma y ajustar la posicion
         v+=enemy->weapon_offset; // Aumentar weapon_offset de arma posiciones en V para recortar el sprite
         screen_y+=enemy->weapon_offset; // Aumentar la posicion en y a weapon_offset para compenzar el valor de v
+    }
+
+    // Dibuja el arma arrojadiza
+    if (enemy->weaponType == WEAPON_TYPE_PROJECTILE && enemy->projectile_active)
+    {
+        int32_t projectile_x =
+            (enemy->projectile_x_fp >> GROUND_ENEMY_FP_SHIFT) - cam_x;
+        int32_t projectile_y =
+            (enemy->projectile_y_fp >> GROUND_ENEMY_FP_SHIFT) - cam_y;
+
+        render_poly_ft4(
+            s_ground_enemy_tims[GROUND_ENEMY_COUNT-1],
+            projectile_x, projectile_y,
+            enemy->weapon_offset, enemy->weapon_offset,
+            enemy->projectile_u, enemy->projectile_v,
+            r, g, b, enemy->direction, 0);
     }
 
     render_poly_ft4(

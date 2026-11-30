@@ -52,6 +52,16 @@ typedef struct
     int16_t col_h;      // Alto de la caja de colisión
     SPRITE_OBJECT anim; // Manejo de frames, timers y velocidad de animación
     int16_t weapon_offset;
+
+    // Arma proyectil
+    uint8_t weapon_fired;
+    uint8_t projectile_active;
+    int32_t projectile_u;
+    int32_t projectile_v;
+    int32_t projectile_x_fp;
+    int32_t projectile_y_fp;
+    int32_t projectile_vx_fp;
+    int32_t projectile_vy_fp;
 } Enemy;
 
 /* Inicializa el sistema global de enemigos */
