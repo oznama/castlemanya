@@ -522,7 +522,7 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
         uint8_t deals_contact_damage;
         if (ground_enemy_supports_type(enemy->type))
         {
-            deals_contact_damage = ground_enemy_is_attack_frame(enemy);
+            deals_contact_damage = 1;
         }
         else
         {

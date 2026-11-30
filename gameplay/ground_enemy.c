@@ -14,6 +14,8 @@
 #define GROUND_ENEMY_ATTACK_HIT_FRAME 2
 #define GROUND_ENEMY_GRAVITY 1
 #define GROUND_ENEMY_MAX_FALL_SPEED 6
+#define GROUND_ENEMY_MAX_TARGET_HEIGHT 64
+#define GROUND_ENEMY_VERTICAL_ALIGNMENT_TOLERANCE 16
 
 typedef struct
 {
@@ -21,7 +23,8 @@ typedef struct
     const char *tim_path;
     uint8_t sheet_u;
     int16_t walk_speed;
-    uint8_t attack_range;
+    uint16_t vision_range;
+    uint16_t patrol_range;
     uint8_t hp;
     uint16_t damage;
     uint16_t exp;
@@ -33,11 +36,11 @@ typedef struct
 static const GroundEnemyConfig s_ground_enemy_configs[] = {
     {
         ENEMY_BLOODY_ZOMBIE, "\\BLDZOMB.TIM", 0,
-        1, 28, 2, 6, 12, 8, 6, 30
+        1, 50, 64, 2, 6, 12, 16, 10, 30
     },
     {
         ENEMY_SKELETON, "\\SKELETON.TIM", 128,
-        1, 28, 2, 6, 12, 8, 6, 30
+        1, 50, 64, 2, 6, 12, 10, 8, 30
     }
 };
 
@@ -87,9 +90,9 @@ static void ground_enemy_animate_attack(Enemy *enemy, const GroundEnemyConfig *c
 
     if (enemy->anim.current_frame >= GROUND_ENEMY_FRAMES)
     {
-        enemy->state = GROUND_ENEMY_STATE_WALKING;
+        enemy->state = GROUND_ENEMY_STATE_RESTING;
         enemy->attack_cooldown_timer = config->attack_cooldown;
-        enemy->anim.current_frame = 0;
+        enemy->anim.current_frame = GROUND_ENEMY_FRAMES - 1;
         enemy->anim.anim_timer = 0;
     }
 }
@@ -183,16 +186,30 @@ void ground_enemy_update(Enemy *enemy, int32_t many_x, int32_t many_y)
         enemy->attack_cooldown_timer--;
 
     int32_t dx = many_x + 8 - (enemy->x + GROUND_ENEMY_FRAME_W / 2);
-    int32_t dy = ground_enemy_abs(many_y - enemy->y);
+    int32_t vertical_delta = enemy->y - many_y;
+    uint8_t many_in_vertical_range = vertical_delta >= -GROUND_ENEMY_VERTICAL_ALIGNMENT_TOLERANCE && vertical_delta <= GROUND_ENEMY_MAX_TARGET_HEIGHT;
+    uint8_t many_in_sight = ground_enemy_abs(dx) <= config->vision_range && many_in_vertical_range;
+
+    DynamicLevel *level = level_manager_get_current_level();
 
     if (enemy->state == GROUND_ENEMY_STATE_ATTACKING)
     {
         enemy->velocity_x = 0;
         ground_enemy_animate_attack(enemy, config);
     }
-    else if (enemy->attack_cooldown_timer == 0 &&
-             ground_enemy_abs(dx) <= config->attack_range &&
-             dy <= GROUND_ENEMY_FRAME_H / 2)
+    else if (enemy->state == GROUND_ENEMY_STATE_RESTING)
+    {
+        enemy->velocity_x = 0;
+
+        if (enemy->attack_cooldown_timer == 0)
+        {
+            enemy->state = GROUND_ENEMY_STATE_WALKING;
+            enemy->anim.current_frame = 0;
+            enemy->anim.anim_timer = 0;
+            enemy->anim.anim_speed = config->walk_anim_speed;
+        }
+    }
+    else if (many_in_sight && enemy->attack_cooldown_timer == 0)
     {
         enemy->state = GROUND_ENEMY_STATE_ATTACKING;
         enemy->direction = dx >= 0 ? 1 : 0;
@@ -204,7 +221,31 @@ void ground_enemy_update(Enemy *enemy, int32_t many_x, int32_t many_y)
     else
     {
         enemy->state = GROUND_ENEMY_STATE_WALKING;
-        enemy->direction = dx >= 0 ? 1 : 0;
+
+        int32_t patrol_left = enemy->initial_x - config->patrol_range;
+        int32_t patrol_right = enemy->initial_x + config->patrol_range;
+
+        if (patrol_left < 0)
+            patrol_left = 0;
+
+        if (level)
+        {
+            int32_t level_right =
+                (int32_t)level->pixel_width - GROUND_ENEMY_FRAME_W;
+
+            if (patrol_right > level_right)
+                patrol_right = level_right;
+        }
+
+        if (patrol_right < patrol_left)
+            patrol_right = patrol_left;
+
+        /* Al alcanzar cualquiera de los extremos, invertir el sentido. */
+        if (enemy->direction && enemy->x >= patrol_right)
+            enemy->direction = 0;
+        else if (!enemy->direction && enemy->x <= patrol_left)
+            enemy->direction = 1;
+
         enemy->velocity_x = enemy->direction
             ? config->walk_speed
             : -config->walk_speed;
@@ -222,8 +263,6 @@ void ground_enemy_update(Enemy *enemy, int32_t many_x, int32_t many_y)
     int32_t vy = enemy->velocity_y;
     bool grounded = false;
 
-    DynamicLevel *level = level_manager_get_current_level();
-
     if (level)
     {
         level_resolve_entity_collision(
@@ -236,6 +275,8 @@ void ground_enemy_update(Enemy *enemy, int32_t many_x, int32_t many_y)
         x += vx;
         y += vy;
     }
+
+    if (enemy->velocity_x != 0 && vx == 0) enemy->direction = enemy->velocity_x > 0 ? 0 : 1;
 
     enemy->x = x;
     enemy->y = y;
@@ -286,7 +327,7 @@ void ground_enemy_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
 
     uint8_t u = (uint8_t)(
         config->sheet_u + enemy->anim.current_frame * GROUND_ENEMY_FRAME_W);
-    uint8_t v = enemy->state == GROUND_ENEMY_STATE_ATTACKING ? 64 : 0;
+    uint8_t v = (enemy->state == GROUND_ENEMY_STATE_ATTACKING || enemy->state == GROUND_ENEMY_STATE_RESTING) ? 64 : 0;
 
     render_poly_ft4(
         s_ground_enemy_tims[index],
