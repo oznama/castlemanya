@@ -13,11 +13,18 @@ typedef enum
     ENEMY_SKELETON
 } EnemyType;
 
+typedef enum {
+    WEAPON_TYPE_NONE = 0,
+    WEAPON_TYPE_ATTACHED,  /* Arma física acoplada al enemigo (ej. Cuchillo Bloody-Zombie) */
+    WEAPON_TYPE_PROJECTILE /* Arma arrojadiza/parabólica independiente (ej. Hueso Skeleton) */
+} EnemyWeaponType;
+
 /* Estructura genérica para todos los enemigos del juego */
 typedef struct
 {
     // Identificación y tipo
     EnemyType type;
+    EnemyWeaponType weaponType;
     uint8_t active;
     uint8_t state; // Estado interno del enemigo específico
 
@@ -44,6 +51,7 @@ typedef struct
     int16_t col_w;      // Ancho de la caja de colisión
     int16_t col_h;      // Alto de la caja de colisión
     SPRITE_OBJECT anim; // Manejo de frames, timers y velocidad de animación
+    int16_t weapon_offset;
 } Enemy;
 
 /* Inicializa el sistema global de enemigos */

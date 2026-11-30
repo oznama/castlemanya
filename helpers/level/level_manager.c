@@ -173,11 +173,11 @@ LEVEL_WORLD LEVELS_INFO[LEVELS_COUNT] = {
                     [0] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 600, .y = 64 },
                     [1] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 1500, .y = 224 },
                     [2] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 1300, .y = 384 },
-                    [3] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 500, .y = 416 },
+                    [3] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 900, .y = 912 },
                     [4] = { .type = ENEMY_SKELETON, .active = 1, .x = 600, .y = 656 },
                     [5] = { .type = ENEMY_SKELETON, .active = 1, .x = 1500, .y = 736 },
                     [6] = { .type = ENEMY_SKELETON, .active = 1, .x = 400, .y = 912 },
-                    [7] = { .type = ENEMY_SKELETON, .active = 1, .x = 900, .y = 912 },
+                    [7] = { .type = ENEMY_SKELETON, .active = 1, .x = 500, .y = 416 },
                     [8] = { .type = ENEMY_SKELETON, .active = 1, .x = 1500, .y = 912 },
                 },
                 .skip_border = {

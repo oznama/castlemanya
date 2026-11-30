@@ -36,11 +36,11 @@ typedef struct
 static const GroundEnemyConfig s_ground_enemy_configs[] = {
     {
         ENEMY_BLOODY_ZOMBIE, "\\BLDZOMB.TIM", 0,
-        1, 50, 64, 2, 6, 12, 16, 10, 30
+        1, 100, 64, 2, 6, 12, 18, 16, 30
     },
     {
         ENEMY_SKELETON, "\\SKELETON.TIM", 128,
-        1, 50, 64, 2, 6, 12, 10, 8, 30
+        1, 150, 64, 2, 6, 12, 16, 12, 30
     }
 };
 
@@ -90,9 +90,9 @@ static void ground_enemy_animate_attack(Enemy *enemy, const GroundEnemyConfig *c
 
     if (enemy->anim.current_frame >= GROUND_ENEMY_FRAMES)
     {
-        enemy->state = GROUND_ENEMY_STATE_RESTING;
+        enemy->state = GROUND_ENEMY_STATE_WALKING;
         enemy->attack_cooldown_timer = config->attack_cooldown;
-        enemy->anim.current_frame = GROUND_ENEMY_FRAMES - 1;
+        enemy->anim.current_frame = 0;
         enemy->anim.anim_timer = 0;
     }
 }
@@ -138,6 +138,19 @@ void ground_enemy_setup(Enemy *enemy, EnemyType type, int32_t x, int32_t y)
     const GroundEnemyConfig *config = &s_ground_enemy_configs[index];
 
     enemy->type = type;
+    switch (type)
+    {
+    case ENEMY_BLOODY_ZOMBIE:
+        enemy->weaponType = WEAPON_TYPE_ATTACHED;
+        enemy->weapon_offset = 16;
+        break;
+    case ENEMY_SKELETON:
+        enemy->weaponType = WEAPON_TYPE_PROJECTILE;
+        enemy->weapon_offset = 16;
+        break;
+    default:
+        break;
+    }
     enemy->active = 1;
     enemy->state = GROUND_ENEMY_STATE_WALKING;
     enemy->x = x;
@@ -197,18 +210,6 @@ void ground_enemy_update(Enemy *enemy, int32_t many_x, int32_t many_y)
         enemy->velocity_x = 0;
         ground_enemy_animate_attack(enemy, config);
     }
-    else if (enemy->state == GROUND_ENEMY_STATE_RESTING)
-    {
-        enemy->velocity_x = 0;
-
-        if (enemy->attack_cooldown_timer == 0)
-        {
-            enemy->state = GROUND_ENEMY_STATE_WALKING;
-            enemy->anim.current_frame = 0;
-            enemy->anim.anim_timer = 0;
-            enemy->anim.anim_speed = config->walk_anim_speed;
-        }
-    }
     else if (many_in_sight && enemy->attack_cooldown_timer == 0)
     {
         enemy->state = GROUND_ENEMY_STATE_ATTACKING;
@@ -230,8 +231,7 @@ void ground_enemy_update(Enemy *enemy, int32_t many_x, int32_t many_y)
 
         if (level)
         {
-            int32_t level_right =
-                (int32_t)level->pixel_width - GROUND_ENEMY_FRAME_W;
+            int32_t level_right = (int32_t)level->pixel_width - GROUND_ENEMY_FRAME_W;
 
             if (patrol_right > level_right)
                 patrol_right = level_right;
@@ -327,7 +327,30 @@ void ground_enemy_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
 
     uint8_t u = (uint8_t)(
         config->sheet_u + enemy->anim.current_frame * GROUND_ENEMY_FRAME_W);
-    uint8_t v = (enemy->state == GROUND_ENEMY_STATE_ATTACKING || enemy->state == GROUND_ENEMY_STATE_RESTING) ? 64 : 0;
+    uint8_t v = (enemy->state == GROUND_ENEMY_STATE_ATTACKING) ? 64 : 0;
+
+    // Si esta atacando, se encuentra en el frame de daño y tiene arma
+    if (enemy->state == GROUND_ENEMY_STATE_ATTACKING  // Si esta atacando
+        && enemy->anim.current_frame > GROUND_ENEMY_ATTACK_HIT_FRAME // Si se encuentra en el frame de daño
+        && enemy->weaponType // Si tiene arma
+    ) {
+        int32_t hand_x = screen_x + (enemy->direction ? (enemy->weapon_offset - 1) : 0);
+        // Si el arma es de tipo WEAPON_TYPE_ATTACHED se incrementa su valor en weapon_offset x 2 pra que se alinie a la mano
+        int32_t hand_y = enemy->weaponType == WEAPON_TYPE_ATTACHED ? screen_y + (enemy->weapon_offset * 2) : screen_y;
+        int32_t weapon_x = enemy->direction ? hand_x : hand_x - enemy->weapon_offset;
+
+        // Render del arma
+        render_poly_ft4(
+        s_ground_enemy_tims[index],
+        weapon_x, hand_y,
+        enemy->weapon_offset, enemy->weapon_offset,
+        u, v,
+        r, g, b, enemy->direction, 0);
+
+        // Se aumenta weapon_offset tanto V como Y para eliminar el dibujo del arma y ajustar la posicion
+        v+=enemy->weapon_offset; // Aumentar weapon_offset de arma posiciones en V para recortar el sprite
+        screen_y+=enemy->weapon_offset; // Aumentar la posicion en y a weapon_offset para compenzar el valor de v
+    }
 
     render_poly_ft4(
         s_ground_enemy_tims[index],
