@@ -80,7 +80,11 @@ static void *new_primitive(int z, size_t size) {
 }
 
 void render_rect(int x, int y, int w, int h, int r, int g, int b) {
-    TILE *tile = (TILE *)new_primitive(1, sizeof(TILE));
+    render_rect_z(x, y, w, h, r, g, b, 1);
+}
+
+void render_rect_z(int x, int y, int w, int h, int r, int g, int b, uint32_t z){
+    TILE *tile = (TILE *)new_primitive(z, sizeof(TILE));
     setTile(tile);
     setXY0(tile, x, y);
     setWH(tile, w, h);

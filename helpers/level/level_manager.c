@@ -555,19 +555,21 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
                 projectile_screen_y + projectile_size <= 0 ||
                 projectile_screen_y >= SCREEN_YRES;
 
-            if (touches_many)
-            {
-                /* La hurtbox solo es válida cuando Many puede recibir daño. */
-                if (many_can_take_damage &&
-                    check_collision_box_int(
-                        many_hurt_x, many_hurt_y, many_hurt_w, many_hurt_h,
-                        projectile_x, projectile_y,
-                        projectile_size, projectile_size))
-                {
-                    many_take_damage(many_ptr, enemy->damage, projectile_x);
-                    many_can_take_damage = 0;
-                }
+            uint8_t hits_hurtbox = many_can_take_damage &&
+                check_collision_box_int(
+                    many_hurt_x, many_hurt_y, many_hurt_w, many_hurt_h,
+                    projectile_x, projectile_y,
+                    projectile_size, projectile_size);
 
+            if (hits_hurtbox)
+            {
+                many_take_damage(many_ptr, enemy->damage, projectile_x);
+                many_can_take_damage = 0;
+                level_manager_reset_projectile(enemy);
+            }
+            else if (!many_can_take_damage && touches_many)
+            {
+                /* Evita que el proyectil atraviese a Many durante sus i-frames. */
                 level_manager_reset_projectile(enemy);
             }
             else if (outside_screen)

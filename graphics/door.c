@@ -63,7 +63,7 @@ void door_render_instance(
             (uint8_t)frame->u,
             (uint8_t)frame->v,
             128, 128, 128,
-            rotateu, 0, 1);
+            rotateu, 0, Z_DOOR);
     }
 
     if (open && timer_val >= 8 && frame_idx < DOOR_SPRITES - 1) {

@@ -385,7 +385,7 @@ void zombie_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
          * Si direction == 1 (derecha) -> rotateu = 0 (sin invertir).
          * Si direction == 0 (izquierda) -> rotateu = 1 (invertido horizontalmente).
          */
-        render_poly_ft4(
+        render_poly_ft4_z(
             s_zombie_tim,
             screen_x,
             screen_y,
@@ -394,7 +394,7 @@ void zombie_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
             u,
             v,
             r, g, b,
-            enemy->direction ? 0 : 1, 0);
+            enemy->direction ? 0 : 1, 0, Z_ENEMY);
     }
 }
 

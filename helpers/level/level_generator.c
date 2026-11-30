@@ -646,7 +646,7 @@ static void render_background_row(
             texture,
             x, y, (uint32_t)draw_width, (uint32_t)image_height,
             u, v, 128, 128, 128,
-            0, 0, 2);
+            0, 0, Z_BG_IMG);
     }
 }
 
@@ -671,7 +671,7 @@ static void render_background_tile_fill(const DynamicLevel *level, int32_t start
                 x, y, (uint32_t)draw_w, (uint32_t)draw_h,
                 level->bg_tile.u, level->bg_tile.v,
                 128, 128, 128,
-                0, 0, 3);
+                0, 0, Z_BG_COL);
         }
     }
 }
@@ -762,7 +762,7 @@ void level_render(const DynamicLevel *level)
                               TILE_SIZE, TILE_SIZE,
                               tile->u, tile->v,
                               128, 128, 128,
-                              0, 0, !tile->collision_type == TILE_COLL_SOLID);
+                              0, 0, tile->collision_type == TILE_COLL_NONE ? Z_TL_TRANS : Z_TL_SOLID);
         }
     }
 

@@ -90,13 +90,13 @@ static void many_draw_sprite(int32_t x, int32_t y)
     int32_t draw_x = x + (MANY_COLLISION_WIDTH - (int32_t)anim->w) / 2;
     int32_t draw_y = y + (MANY_COLLISION_HEIGHT - (int32_t)anim->h);
 
-    render_poly_ft4(*many_texture_for_state(many.current_state),
+    render_poly_ft4_z(*many_texture_for_state(many.current_state),
                     draw_x, draw_y,
                     anim->w, anim->h,
                     (uint8_t)(anim->u + anim->current_frame * anim->w),
                     (uint8_t)anim->v,
                     many.r, many.g, many.b,
-                    !many.direction, 0);
+                    !many.direction, 0, Z_MANY);
 }
 
 static void many_draw_whip(int32_t x, int32_t y)
@@ -109,8 +109,8 @@ static void many_draw_whip(int32_t x, int32_t y)
         int32_t facing = many.direction ? 1 : -1;
         int8_t vk = many.reliq.has_vampire_killer;
         int32_t origin_x = x + MANY_COLLISION_WIDTH + facing * 8;
-        int32_t segment_x = facing > 0 ? origin_x + (vk ? 16 : 8) : origin_x - ( vk ? 94 : 74);
-        render_rect(segment_x, many.current_state == MANY_STATE_ATTACK ? y + 8 : y + 20, vk ? 64 : 48, 2, vk ? 205 : 69, vk ? 205 : 40, vk ? 205 : 60);
+        int32_t segment_x = facing > 0 ? origin_x + 16 : origin_x - ( vk ? 94 : 78);
+        render_rect_z(segment_x, many.current_state == MANY_STATE_ATTACK ? y + 8 : y + 20, vk ? 64 : 48, 2, vk ? 205 : 69, vk ? 205 : 40, vk ? 205 : 60, Z_WHIP);
     }
 }
 
@@ -616,7 +616,7 @@ uint8_t many_get_whip_hitbox(int32_t *out_x, int32_t *out_y, int32_t *out_w, int
         int32_t facing = many.direction ? 1 : -1;
         int8_t vk = many.reliq.has_vampire_killer;
         int32_t origin_x = (int32_t)many.x + MANY_COLLISION_WIDTH + facing * 8;
-        int32_t segment_x = facing > 0 ? origin_x + (vk ? 16 : 8) : origin_x - (vk ? 94 : 74);
+        int32_t segment_x = facing > 0 ? origin_x + 16 : origin_x - ( vk ? 94 : 78);
         int32_t segment_w = vk ? 64 : 48;
         int32_t player_y = (int32_t)(many.y >> FIXED_SHIFT);
         int32_t segment_y = many.current_state == MANY_STATE_ATTACK ? player_y + 8 : player_y + 20;

@@ -364,12 +364,12 @@ void ground_enemy_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
             int32_t weapon_x = enemy->direction ? hand_x : hand_x - enemy->weapon_offset;
 
             // Render del arma
-            render_poly_ft4(
-            s_ground_enemy_tims[index],
-            weapon_x, hand_y,
-            enemy->weapon_offset, enemy->weapon_offset,
-            u, v,
-            r, g, b, enemy->direction, 0);
+            render_poly_ft4_z(
+                s_ground_enemy_tims[index],
+                weapon_x, hand_y,
+                enemy->weapon_offset, enemy->weapon_offset,
+                u, v,
+                r, g, b, enemy->direction, 0, Z_ENEMY);
         } else if (enemy->weaponType == WEAPON_TYPE_PROJECTILE && !enemy->weapon_fired)
         {
             enemy->weapon_fired = 1;
@@ -401,20 +401,20 @@ void ground_enemy_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
         int32_t projectile_y =
             (enemy->projectile_y_fp >> GROUND_ENEMY_FP_SHIFT) - cam_y;
 
-        render_poly_ft4(
+        render_poly_ft4_z(
             s_ground_enemy_tims[GROUND_ENEMY_COUNT-1],
             projectile_x, projectile_y,
             enemy->weapon_offset, enemy->weapon_offset,
             enemy->projectile_u, enemy->projectile_v,
-            r, g, b, enemy->direction, 0);
+            r, g, b, enemy->direction, 0, Z_ENEMY);
     }
 
-    render_poly_ft4(
+    render_poly_ft4_z(
         s_ground_enemy_tims[index],
         screen_x, screen_y,
         GROUND_ENEMY_FRAME_W, GROUND_ENEMY_FRAME_H,
         u, v, r, g, b,
-        enemy->direction, 0);
+        enemy->direction, 0, Z_ENEMY);
 }
 
 uint8_t ground_enemy_get_attached_weapon_hitbox(

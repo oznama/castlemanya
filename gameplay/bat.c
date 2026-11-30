@@ -201,7 +201,7 @@ void bat_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
         /* Invertir horizontalmente según la dirección:
          * El sprite base mira hacia la izquierda. Si direction == 1 (derecha), volteamos (rotateu = 1).
          */
-        render_poly_ft4(
+        render_poly_ft4_z(
             s_bat_tim,
             screen_x,
             screen_y,
@@ -210,6 +210,6 @@ void bat_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
             u,
             v,
             r, g, b,
-            enemy->direction ? 1 : 0, 0);
+            enemy->direction ? 1 : 0, 0, Z_ENEMY);
     }
 }
