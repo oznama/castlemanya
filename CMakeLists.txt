@@ -31,6 +31,7 @@ psn00bsdk_add_executable(
 	helpers/level/level_manager.c
 	helpers/utils.c
 	ui/menu.c
+	ui/pause_menu.c
 	ui/gameplay.c
 	world/level01.c
 	world/level02.c
@@ -45,3 +46,4 @@ psn00bsdk_add_cd_image(
 )
 
 psn00bsdk_target_incbin(castlemanya PRIVATE loader_tim assets/images/Many-loading.tim)
+psn00bsdk_target_incbin(castlemanya PRIVATE many_tim assets/images/Many-face.tim)

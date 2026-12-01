@@ -69,3 +69,4 @@ uint8_t many_get_hurtbox(const MANY_OBJECT *many_ptr, int32_t *out_x, int32_t *o
 void many_take_damage(MANY_OBJECT *many_ptr, uint16_t damage, int32_t source_x);
 
 void many_add_exp(MANY_OBJECT *many_ptr, uint16_t enemy_exp);
+int get_next_exp(uint8_t next_level);

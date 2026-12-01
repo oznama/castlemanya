@@ -361,7 +361,7 @@ void ground_enemy_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
             int32_t hand_x = screen_x + (enemy->direction ? (enemy->weapon_offset - 1) : 0);
             // Si el arma es de tipo WEAPON_TYPE_ATTACHED se incrementa su valor en weapon_offset x 2 pra que se alinie a la mano
             int32_t hand_y = enemy->weaponType == WEAPON_TYPE_ATTACHED ? screen_y + (enemy->weapon_offset * 2) : screen_y;
-            int32_t weapon_x = enemy->direction ? hand_x : hand_x - enemy->weapon_offset;
+            int32_t weapon_x = enemy->direction ? hand_x + GROUND_ENEMY_FRAME_W / 2 : hand_x - enemy->weapon_offset;
 
             // Render del arma
             render_poly_ft4_z(
@@ -397,7 +397,7 @@ void ground_enemy_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
     if (enemy->weaponType == WEAPON_TYPE_PROJECTILE && enemy->projectile_active)
     {
         int32_t projectile_x =
-            (enemy->projectile_x_fp >> GROUND_ENEMY_FP_SHIFT) - cam_x;
+            (enemy->projectile_x_fp >> GROUND_ENEMY_FP_SHIFT) - cam_x + (enemy->direction ? GROUND_ENEMY_FRAME_W / 2 : 0);
         int32_t projectile_y =
             (enemy->projectile_y_fp >> GROUND_ENEMY_FP_SHIFT) - cam_y;
 

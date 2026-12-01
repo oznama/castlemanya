@@ -33,8 +33,8 @@ int32_t x_velocity;
 MANY_OBJECT many = {
     .max_hp = 70,
     .hp = 70,
-    .max_mp = 20,
-    .mp = 20,
+    .max_mp = 0,
+    .mp = 0,
     .level = 1,
     .att = 1,
     .current_state = MANY_STATE_IDLE,                         // Estado base respirando
@@ -714,6 +714,11 @@ void many_take_damage(MANY_OBJECT *many_ptr, uint16_t damage, int32_t source_x)
     many_ptr->grouded = 0;
 }
 
+int get_next_exp(uint8_t next_level) {
+    uint8_t sqrd_level = next_level*next_level;
+    return 25 * sqrd_level + 25 * next_level - 50;
+}
+
 int get_hp_update(int level) {
     double hp_result = 70.0;
     // Constante precalculada: (4000.0 / 70.0) ^ (1.0 / 98.0)
@@ -731,10 +736,10 @@ void many_add_exp(MANY_OBJECT *many_ptr, uint16_t enemy_exp)
     if ((many_ptr->level + 1) >= 100)
         return;
 
-    uint8_t next_level = many_ptr->level + 1;
     many_ptr->exp += enemy_exp;
-    uint8_t sqrd_level = next_level*next_level;
-    int exp_next_level = 25 * sqrd_level + 25 * next_level - 50;
+
+    uint8_t next_level = many_ptr->level + 1;
+    int exp_next_level = get_next_exp(next_level);
     if ( many_ptr->exp >= exp_next_level) {
         many_ptr->level++;
         many_ptr->att++;

@@ -1,7 +1,9 @@
 #include <stdio.h>
 #include <psxgpu.h>
+#include <psxpad.h>
 
 #include "gameplay.h"
+#include "pause_menu.h"
 #include "../engine/cd_loader.h"
 #include "../engine/input.h"
 #include "../engine/loader.h"
@@ -45,20 +47,15 @@ static void gameplay_render_room(
     level_manager_render_entities(
         currentLevel, currentRoom, cam_x, cam_y, many_ptr);
 
-    sprintf(buffer, "HP:%d", many_ptr->hp);
-    render_text(10, 20, 0, buffer);
-    sprintf(buffer, "LVL:%d", many_ptr->level);
-    render_text(70, 20, 0, buffer);
-
     sprintf(buffer, "X:%d", many_ptr->x);
-    render_text(10, 40, 0, buffer);
+    render_text(10, 230, 0, buffer);
     sprintf(buffer, "Y:%d", many_ptr->y >> 8);
-    render_text(70, 40, 0, buffer);
+    render_text(70, 230, 0, buffer);
 
     sprintf(buffer, "Level:%d", currentLevel);
-    render_text(140, 40, 0, buffer);
+    render_text(140, 230, 0, buffer);
     sprintf(buffer, "Room:%d", currentRoom);
-    render_text(210, 40, 0, buffer);
+    render_text(210, 230, 0, buffer);
 
     graphic_display();
 }
@@ -127,10 +124,17 @@ void gameplay_main(uint8_t currentLevel, uint8_t currentRoom)
 			uint16_t pressed_buttons;
 			input_read(&held_buttons, &pressed_buttons, buttons_history);
 
-			/* 1. Actualizar físicas y colisiones de Many */
+			/* 1. Menú de pausa con START */
+			if (pressed_buttons & PAD_START)
+			{
+				pause_menu_display(many_ptr);
+				continue;
+			}
+
+			/* 2. Actualizar físicas y colisiones de Many */
 			many_update_in_level(held_buttons, pressed_buttons, buttons_history, current_level);
 
-			/* 2. Evaluar transiciones (puertas o bordes/huecos) usando enteros optimizados */
+			/* 3. Evaluar transiciones (puertas o bordes/huecos) usando enteros optimizados */
 			transition = level_manager_check_transitions(currentLevel, currentRoom);
 			if (transition.triggered)
 			{
