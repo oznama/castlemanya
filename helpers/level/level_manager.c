@@ -145,12 +145,23 @@ LEVEL_WORLD LEVELS_INFO[LEVELS_COUNT] = {
                 }
             },
             [5] = {
-                .width_tiles = 20, .height_tiles = 89, .level_orientation = LEVEL_VERTICAL,
+                .width_tiles = 70, .height_tiles = 30, .level_orientation = LEVEL_HORIZONTAL,
                 .background_count = 1, .background_indices = {1},
+                .enemies = {
+                    [0] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 280, .y = 112 },
+                    [1] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 790, .y = 192 },
+                    [2] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 658, .y = 368 },
+                    [3] = { .type = ENEMY_SKELETON, .active = 1, .x = 510, .y = 336 },
+                    [4] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 244, .y = 352 },
+                    [5] = { .type = ENEMY_BAT, .active = 1, .x = 300, .y = 250 },
+                    [6] = { .type = ENEMY_BAT, .active = 1, .x = 176, .y = 250 },
+                    [7] = { .type = ENEMY_SKELETON, .active = 1, .x = 578, .y = 96 },
+                },
                 .skip_border = {
+                    .skip_floor = 1,
                     .wall_left_openings = {
                         { .start = 1, .size = 5, .active = 1, .target_room = 5, .target_x = 368, .target_y = 848 },
-                        { .start = 81, .size = 5, .active = 1, .target_room = 7, .target_x = 612, .target_y = 544 }
+                        { .start = 22, .size = 5, .active = 1, .target_room = 7, .target_x = 612, .target_y = 544 }
                     },
                     .wall_left_openings_count = 2
                 }
@@ -158,10 +169,20 @@ LEVEL_WORLD LEVELS_INFO[LEVELS_COUNT] = {
             [6] = {
                 .width_tiles = 40, .height_tiles = 74, .level_orientation = LEVEL_VERTICAL,
                 .background_count = 1, .background_indices = {1},
+                .enemies = {
+                    [0] = { .type = ENEMY_ZOMBIE, .active = 1, .x = 450, .y = 544 },
+                    [1] = { .type = ENEMY_BAT, .active = 1, .x = 390, .y = 16 },
+                    [2] = { .type = ENEMY_BAT, .active = 1, .x = 160, .y = 16 },
+                    [3] = { .type = ENEMY_SKELETON, .active = 1, .x = 70, .y = 784 },
+                    [4] = { .type = ENEMY_SKELETON, .active = 1, .x = 70, .y = 944 },
+                    [5] = { .type = ENEMY_SKELETON, .active = 1, .x = 544, .y = 784 },
+                    [6] = { .type = ENEMY_SKELETON, .active = 1, .x = 544, .y = 944 }
+                    // TODO Agregar enemigo demonio volador elemental
+                },
                 .skip_border = {
                     .wall_right_openings = {
-                        { .start = 32, .size = 5, .active = 1, .target_room = 6, .target_x = 2, .target_y = 1328 },
-                        { .start = 43, .size = 5, .active = 1, .target_room = 8, .target_x = 32, .target_y = 128 }
+                        { .start = 32, .size = 5, .active = 1, .target_room = 6, .target_x = 12, .target_y = 384 },
+                        { .start = 43, .size = 5, .active = 1, .target_room = 8, .target_x = 16, .target_y = 48 }
                     },
                     .wall_right_openings_count = 2
                 }
@@ -169,16 +190,22 @@ LEVEL_WORLD LEVELS_INFO[LEVELS_COUNT] = {
             [7] = {
                 .width_tiles = 128, .height_tiles = 64, .level_orientation = LEVEL_HORIZONTAL,
                 .background_count = 1, .background_indices = {1},
+                .miscObjects = {
+                    [0] = {.type = RELIC_VAMPIRE_KILLER, .x = 48, .y = 140, .vertical_direction = 1, .active = 1}
+                },
                 .enemies = {
                     [0] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 600, .y = 64 },
                     [1] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 1500, .y = 224 },
                     [2] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 1300, .y = 384 },
-                    [3] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 900, .y = 912 },
+                    [3] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 500, .y = 416 },
                     [4] = { .type = ENEMY_SKELETON, .active = 1, .x = 600, .y = 656 },
                     [5] = { .type = ENEMY_SKELETON, .active = 1, .x = 1500, .y = 736 },
                     [6] = { .type = ENEMY_SKELETON, .active = 1, .x = 400, .y = 912 },
-                    [7] = { .type = ENEMY_SKELETON, .active = 1, .x = 500, .y = 416 },
+                    [7] = { .type = ENEMY_SKELETON, .active = 1, .x = 900, .y = 912 },
                     [8] = { .type = ENEMY_SKELETON, .active = 1, .x = 1500, .y = 912 },
+                    [9] = { .type = ENEMY_SKELETON, .active = 1, .x = 1440, .y = 112 },
+                    [10] = { .type = ENEMY_SKELETON, .active = 1, .x = 1500, .y = 112 },
+                    [11] = { .type = ENEMY_SKELETON, .active = 1, .x = 1670, .y = 148 }
                 },
                 .skip_border = {
                     .wall_left_openings = {
