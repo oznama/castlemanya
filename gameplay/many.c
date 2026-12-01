@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <psxgpu.h>
 #include <psxpad.h>
 
@@ -30,8 +31,12 @@ int32_t y_velocity;
 int32_t x_velocity;
 
 MANY_OBJECT many = {
+    .max_hp = 70,
     .hp = 70,
+    .max_mp = 20,
     .mp = 20,
+    .level = 1,
+    .att = 1,
     .current_state = MANY_STATE_IDLE,                         // Estado base respirando
     .x = 10,                                                  // Posicion en X
     .y = (SCREEN_YRES - MANY_SIZE - FLOOR_LIMIT) * FIXED_ONE, // Posicion en Y
@@ -52,7 +57,7 @@ MANY_OBJECT many = {
         [MANY_STATE_HURT] = {.w = 32, .h = 64, .u = 96, .v = 64, .current_frame = 0, .total_frames = 1, .anim_timer = 0, .anim_speed = 16, .anim_dir = 1},
         [MANY_STATE_BACKDASH] = {.w = 32, .h = 64, .u = 0, .v = 128, .current_frame = 0, .total_frames = 1, .anim_timer = 0, .anim_speed = 1, .anim_dir = 1},
         [MANY_STATE_HIGHJUMP] = {.w = 32, .h = 64, .u = 32, .v = 128, .current_frame = 0, .total_frames = 1, .anim_timer = 0, .anim_speed = 1, .anim_dir = 1}
-    }
+    },
 };
 
 void many_change_state(ManyState new_state);
@@ -598,12 +603,19 @@ void many_collect_misc(MANY_OBJECT *many_ptr, uint8_t relic_type, uint8_t value)
 
     switch (relic_type)
     {
-    case 7: /* MISC_CASH */
-        many_ptr->money += value;
-        break;
-    default:
-        break;
-    }
+        case 7: /* MISC_CASH */
+            many_ptr->money += value;
+            break;
+        case 8: /* MISC_LIFE_UP */
+            many_ptr->max_hp += 5;
+            many_ptr->hp = many_ptr->max_hp;
+            break;
+        case 9: /* MISC_POSITION */
+            many_ptr->hp += 50;
+            break;
+        default:
+            break;
+        }
 }
 
 uint8_t many_get_whip_hitbox(int32_t *out_x, int32_t *out_y, int32_t *out_w, int32_t *out_h)
@@ -700,4 +712,38 @@ void many_take_damage(MANY_OBJECT *many_ptr, uint16_t damage, int32_t source_x)
     x_velocity = knock_dir * 2;
     y_velocity = -(4 * FIXED_ONE);
     many_ptr->grouded = 0;
+}
+
+int get_hp_update(int level) {
+    double hp_result = 70.0;
+    // Constante precalculada: (4000.0 / 70.0) ^ (1.0 / 98.0)
+    const double razon = 1.042159990771856;
+    // Multiplicamos iterativamente en lugar de usar pow()
+    for (int i = 1; i < level; i++) {
+        hp_result *= razon;
+    }
+    // Reemplazo de round() para números positivos
+    return (int)(hp_result + 0.5);
+}
+
+void many_add_exp(MANY_OBJECT *many_ptr, uint16_t enemy_exp)
+{
+    if ((many_ptr->level + 1) >= 100)
+        return;
+
+    uint8_t next_level = many_ptr->level + 1;
+    many_ptr->exp += enemy_exp;
+    uint8_t sqrd_level = next_level*next_level;
+    int exp_next_level = 25 * sqrd_level + 25 * next_level - 50;
+    if ( many_ptr->exp >= exp_next_level) {
+        many_ptr->level++;
+        many_ptr->att++;
+
+        int diff = get_hp_update(next_level) - many_ptr->max_hp;
+        many_ptr->max_hp+=diff;
+        many_ptr->hp+=diff;
+
+        printf("Level up!, hp to increase: %d\n", diff);
+        // TODO Agregar animacion de levelup
+    }
 }

@@ -47,10 +47,8 @@ static void gameplay_render_room(
 
     sprintf(buffer, "HP:%d", many_ptr->hp);
     render_text(10, 20, 0, buffer);
-    sprintf(buffer, "MP:%d", many_ptr->mp);
+    sprintf(buffer, "LVL:%d", many_ptr->level);
     render_text(70, 20, 0, buffer);
-    sprintf(buffer, "G:%d", many_ptr->money);
-    render_text(140, 20, 0, buffer);
 
     sprintf(buffer, "X:%d", many_ptr->x);
     render_text(10, 40, 0, buffer);

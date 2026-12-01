@@ -11,7 +11,9 @@ typedef enum
     RELIC_TAROT_CARD = 4,
     RELIC_HIGH_JUMP = 5,
     MISC_CANDLE = 6,
-    MISC_CASH = 7
+    MISC_CASH = 7,
+    MISC_LIFEUP = 8,
+    MISC_POSITION = 9
 } MISC_TYPE;
 
 typedef struct

@@ -46,7 +46,7 @@ void bat_setup(Enemy *enemy, int32_t x, int32_t y)
 
     enemy->hp = 1;
     enemy->max_hp = 1;
-    enemy->damage = 5;
+    enemy->damage = 1;
     enemy->exp = 10;
     enemy->invulnerable_timer = 0;
 

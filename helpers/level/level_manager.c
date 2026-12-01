@@ -133,7 +133,6 @@ LEVEL_WORLD LEVELS_INFO[LEVELS_COUNT] = {
                     [4] = {.type = ENEMY_BAT, .active = 1, .x = 120, .y = 608},
                     [5] = {.type = ENEMY_BAT, .active = 1, .x = 300, .y = 768},
                     [6] = {.type = ENEMY_ZOMBIE, .active = 1, .x = 140, .y = 528},
-                    [7] = {.type = ENEMY_ZOMBIE, .active = 1, .x = 230, .y = 688},
                     [8] = {.type = ENEMY_ZOMBIE, .active = 1, .x = 140, .y = 848}
                 },
                 .skip_border = {
@@ -191,7 +190,7 @@ LEVEL_WORLD LEVELS_INFO[LEVELS_COUNT] = {
                 .width_tiles = 128, .height_tiles = 64, .level_orientation = LEVEL_HORIZONTAL,
                 .background_count = 1, .background_indices = {1},
                 .miscObjects = {
-                    [0] = {.type = RELIC_VAMPIRE_KILLER, .x = 48, .y = 140, .vertical_direction = 1, .active = 1}
+                    [0] = {.type = MISC_LIFEUP, .x = 1270, .y = 128, .vertical_direction = 1, .active = 1}
                 },
                 .enemies = {
                     [0] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 600, .y = 64 },
@@ -623,15 +622,14 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
             {
                 enemy->hit_this_attack = 1;
 
-                uint8_t killed = enemy_take_damage(enemy, 1);
+                uint8_t killed = enemy_take_damage(enemy, many_ptr->att + (many_ptr->reliq.has_vampire_killer ? 10 : 0));
 
                 spawn_whip_hit_effect(whip_x, whip_y, whip_w, whip_h,
                                     enemy->x, enemy->y, enemy->col_w, enemy->col_h);
 
                 if (killed)
                 {
-                    /* Otorga experiencia a Many */
-                    // TODO: many_add_exp(many_ptr, enemy->exp);
+                    many_add_exp(many_ptr, enemy->exp);
                     continue;
                 }
             }

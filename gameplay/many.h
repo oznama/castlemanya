@@ -31,9 +31,9 @@ typedef struct
 
 typedef struct
 {
-    uint16_t hp;
-    uint8_t mp;
-    int money;
+    uint16_t max_hp, hp;
+    uint8_t max_mp, mp, level;
+    int money, exp, att;
     uint32_t x, y;
     uint8_t direction;
     uint8_t grouded;
@@ -67,3 +67,5 @@ uint8_t many_get_hurtbox(const MANY_OBJECT *many_ptr, int32_t *out_x, int32_t *o
 
 /* Aplica daño a Many, activa la animación y retroceso de MANY_STATE_HURT e inmunidad temporal */
 void many_take_damage(MANY_OBJECT *many_ptr, uint16_t damage, int32_t source_x);
+
+void many_add_exp(MANY_OBJECT *many_ptr, uint16_t enemy_exp);

@@ -12,7 +12,7 @@
 #define RELIC_AURA_FRAME_SPEED 8
 #define RELIC_AURA_SIZE 16
 #define RELIC_AURA_V 176
-#define MISC_SPRITES 2
+#define MISC_SPRITES 4
 #define MISC_CASH_GRAVITY 1
 #define MISC_CASH_MAX_FALL_SPEED 4
 #define HIT_EFFECT_MAX 24
@@ -176,7 +176,9 @@ int16_t misc_render_in_camera(MiscObject *miscObject, int32_t cam_x, int32_t cam
 {
     SPRITE_OBJECT misc_sprites[MISC_SPRITES] = {
         [0] = {.u = 0, .v = 160},
-        [1] = {.u = 16, .v = 160}};
+        [1] = {.u = 16, .v = 160},
+        [2] = {.u = 32, .v = 160},
+        [3] = {.u = 48, .v = 160}};
 
     int32_t sprite_index = (int32_t)miscObject->type - MISC_CANDLE;
     if (sprite_index < 0 || sprite_index >= MISC_SPRITES)
@@ -188,11 +190,6 @@ int16_t misc_render_in_camera(MiscObject *miscObject, int32_t cam_x, int32_t cam
         miscObject->current_frame = 0;
         miscObject->horizontal_direction = miscObject->horizontal_direction ? 0 : 1;
     }
-    /*
-     * TODO Agegar el efecto para el dinero,
-     * el cual debe ser caer hacia el suelo,
-     * y esto seria aumentar valor en y hasta el limite del suelo
-     */
 
     int32_t screen_x = (int32_t)miscObject->x - cam_x;
     int32_t screen_y = miscObject->y - miscObject->offset_y - cam_y;

@@ -106,6 +106,9 @@ void level_01_builder(uint8_t currentRoom, DynamicLevel *level, const LevelTheme
 
         level_add_platform(level, level->width/2, 23, 3, theme->pltfrml_tile, theme->pltfrmf_tile, theme->pltfrmr_tile, 1);
 
+
+        level_add_wall(level, level->width - 50, 9, 4, 2, theme->wall_tile, 0, theme->hillf_tile, 0, theme->hillb_tile);
+
         level_add_stairway(level, theme, level->width-50, 15, 15, 2, 2, 20, 1, 1, STAIRWAY_LEFT);
 
         level_add_platform(level, level->width-11, 14, 3, theme->pltfrml_tile, theme->pltfrmf_tile, theme->pltfrmr_tile, 1);

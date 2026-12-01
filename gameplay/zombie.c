@@ -180,9 +180,9 @@ void zombie_setup(Enemy *enemy, int32_t x, int32_t y)
     enemy->direction = 0;
 
     enemy->hp = 2;
-    enemy->max_hp = 2;
-    enemy->damage = 6;
-    enemy->exp = 12;
+    enemy->max_hp = 1;
+    enemy->damage = 1;
+    enemy->exp = 5;
     enemy->invulnerable_timer = 0;
     enemy->respawn_timer = 0;
 

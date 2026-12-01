@@ -41,11 +41,11 @@ typedef struct
 static const GroundEnemyConfig s_ground_enemy_configs[] = {
     {
         ENEMY_BLOODY_ZOMBIE, "\\BLDZOMB.TIM", 0,
-        1, 32, 64, 2, 6, 12, 18, 16, 30
+        1, 32, 64, 24, 6, 15, 18, 16, 30
     },
     {
         ENEMY_SKELETON, "\\SKELETON.TIM", 128,
-        1, 100, 64, 2, 6, 12, 16, 12, 30
+        1, 100, 64, 9, 6, 10, 16, 12, 30
     }
 };
 
