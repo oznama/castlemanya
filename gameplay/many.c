@@ -1,61 +1,68 @@
+#include <stdio.h>
 #include <psxgpu.h>
 #include <psxpad.h>
 
 #include "many.h"
-#include "../engine/cd_image.h"
+#include "../engine/cd_loader.h"
 #include "../graphics/graphic.h"
-#include "../helpers/level_generator.h"
+#include "../helpers/level/level_generator.h"
 
 #define MOVE_SPEED 2
 #define RECOVERY_TIMER 6
 #define FIXED_SHIFT 8
 #define FIXED_ONE (1 << FIXED_SHIFT)
-#define JUMP_SPEED (8 * FIXED_ONE)
+#define JUMP_SPEED (9 * FIXED_ONE)
 #define GRAVITY (FIXED_ONE / 2)
 #define MANY_SIZE MANY_COLLISION_HEIGHT
-#define BACKDASH_DISTANCE (2 * MANY_COLLISION_WIDTH)
+#define BACKDASH_DISTANCE (4 * MANY_COLLISION_WIDTH)
 #define HIGHJUMP_SPEED ((196 * FIXED_ONE) / 10)
 #define HIGHJUMP_INPUT_WINDOW 20
+#define HURT_KNOCKBACK_FRAMES 16
 
 static int32_t drop_through_row = -1;
 static int32_t backdash_remaining;
 static int8_t backdash_direction;
 static uint8_t highjump_input_timer;
 static uint8_t landing_timer;
+static uint8_t hurt_timer;
+static uint8_t invulnerable_timer;
 
 int32_t y_velocity;
 int32_t x_velocity;
 
 MANY_OBJECT many = {
+    .max_hp = 70,
     .hp = 70,
+    .max_mp = 20,
     .mp = 20,
+    .level = 1,
+    .att = 1,
     .current_state = MANY_STATE_IDLE,                         // Estado base respirando
-    .weapon = MANY_WEAPON_WHIP,                               // Many con latigo
     .x = 10,                                                  // Posicion en X
     .y = (SCREEN_YRES - MANY_SIZE - FLOOR_LIMIT) * FIXED_ONE, // Posicion en Y
     .direction = 1,                                           // Direccion derecha
     .grouded = 1,                                             // En el piso
-    .has_double_jump = 1,
     .can_double_jump = 0,
-    .has_high_jump = 0,
     .r = 128, // Color R
     .g = 128, // Color G
     .b = 128, // Color B
     .anim = {
-        [MANY_STATE_IDLE] = {
-            .w = 32, .h = 64, .u = 0, .v = 0, .current_frame = 0, .total_frames = 4, .anim_timer = 0, .anim_speed = 16, .anim_dir = 1},
+        [MANY_STATE_IDLE] = {.w = 32, .h = 64, .u = 0, .v = 0, .current_frame = 0, .total_frames = 4, .anim_timer = 0, .anim_speed = 16, .anim_dir = 1},
         [MANY_STATE_RUN] = {.w = 48, .h = 48, .u = 0, .v = 0, .current_frame = 0, .total_frames = 3, .anim_timer = 0, .anim_speed = 16, .anim_dir = 1},
         [MANY_STATE_ATTACK] = {.w = 64, .h = 64, .u = 0, .v = 0, .current_frame = 0, .total_frames = 5, .anim_timer = 0, .anim_speed = 8, .anim_dir = 1},
+        [MANY_STATE_ATTACK_CROUNCH] = {.w = 64, .h = 64, .u = 0, .v = 64, .current_frame = 0, .total_frames = 5, .anim_timer = 0, .anim_speed = 8, .anim_dir = 1},
         [MANY_STATE_JUMP] = {.w = 32, .h = 64, .u = 0, .v = 64, .current_frame = 0, .total_frames = 1, .anim_timer = 0, .anim_speed = 1, .anim_dir = 1},
         [MANY_STATE_FALL] = {.w = 32, .h = 64, .u = 32, .v = 64, .current_frame = 0, .total_frames = 1, .anim_timer = 0, .anim_speed = 1, .anim_dir = 1},
         [MANY_STATE_CROUNCH] = {.w = 32, .h = 64, .u = 64, .v = 64, .current_frame = 0, .total_frames = 1, .anim_timer = 0, .anim_speed = 1, .anim_dir = 1},
-        [MANY_STATE_HURT] = {.w = 32, .h = 64, .u = 96, .v = 64, .current_frame = 0, .total_frames = 1, .anim_timer = 0, .anim_speed = 1, .anim_dir = 1},
+        [MANY_STATE_HURT] = {.w = 32, .h = 64, .u = 96, .v = 64, .current_frame = 0, .total_frames = 1, .anim_timer = 0, .anim_speed = 16, .anim_dir = 1},
         [MANY_STATE_BACKDASH] = {.w = 32, .h = 64, .u = 0, .v = 128, .current_frame = 0, .total_frames = 1, .anim_timer = 0, .anim_speed = 1, .anim_dir = 1},
-        [MANY_STATE_HIGHJUMP] = {.w = 32, .h = 64, .u = 32, .v = 128, .current_frame = 0, .total_frames = 1, .anim_timer = 0, .anim_speed = 1, .anim_dir = 1}}};
+        [MANY_STATE_HIGHJUMP] = {.w = 32, .h = 64, .u = 32, .v = 128, .current_frame = 0, .total_frames = 1, .anim_timer = 0, .anim_speed = 1, .anim_dir = 1}
+    },
+};
 
 void many_change_state(ManyState new_state);
 uint8_t many_is_state_locked(void);
-void many_action_attack(uint16_t pressed_buttons, uint16_t buttons_history[10]);
+void many_action_attack(uint16_t held_buttons, uint16_t pressed_buttons, uint16_t buttons_history[10]);
 void many_move_crouch(uint16_t held_buttons);
 
 CD_TEXTURE many_base_tim;
@@ -69,6 +76,7 @@ static CD_TEXTURE *many_texture_for_state(ManyState state)
     case MANY_STATE_RUN:
         return &many_action_tim;
     case MANY_STATE_ATTACK:
+    case MANY_STATE_ATTACK_CROUNCH:
         return &many_attack_tim;
     default:
         return &many_base_tim;
@@ -77,30 +85,37 @@ static CD_TEXTURE *many_texture_for_state(ManyState state)
 
 static void many_draw_sprite(int32_t x, int32_t y)
 {
+    /* Efecto de parpadeo (i-frames) tras recibir daño */
+    if (invulnerable_timer > 0 && (invulnerable_timer & 2))
+    {
+        return;
+    }
+
     SPRITE_OBJECT *anim = &many.anim[many.current_state];
     int32_t draw_x = x + (MANY_COLLISION_WIDTH - (int32_t)anim->w) / 2;
     int32_t draw_y = y + (MANY_COLLISION_HEIGHT - (int32_t)anim->h);
 
-    render_poly_ft4(*many_texture_for_state(many.current_state),
+    render_poly_ft4_z(*many_texture_for_state(many.current_state),
                     draw_x, draw_y,
                     anim->w, anim->h,
                     (uint8_t)(anim->u + anim->current_frame * anim->w),
                     (uint8_t)anim->v,
                     many.r, many.g, many.b,
-                    !many.direction, 0);
+                    !many.direction, 0, Z_MANY);
 }
 
 static void many_draw_whip(int32_t x, int32_t y)
 {
-    if (many.current_state != MANY_STATE_ATTACK || many.weapon != MANY_WEAPON_WHIP)
+    if (many.current_state != MANY_STATE_ATTACK && many.current_state != MANY_STATE_ATTACK_CROUNCH)
         return;
 
-    if (many.anim[MANY_STATE_ATTACK].current_frame >= 2)
+    if (many.anim[many.current_state].current_frame >= 2)
     {
         int32_t facing = many.direction ? 1 : -1;
-        int32_t origin_x = x + MANY_COLLISION_WIDTH / 2 + facing * 8;
-        int32_t segment_x = facing > 0 ? origin_x : origin_x - 64;
-        render_rect(segment_x, y + 24, 64, 1, 205, 205, 205);
+        int8_t vk = many.reliq.has_vampire_killer;
+        int32_t origin_x = x + MANY_COLLISION_WIDTH + facing * 8;
+        int32_t segment_x = facing > 0 ? origin_x + 16 : origin_x - ( vk ? 94 : 78);
+        render_rect_z(segment_x, many.current_state == MANY_STATE_ATTACK ? y + 8 : y + 20, vk ? 64 : 48, 2, vk ? 205 : 69, vk ? 205 : 40, vk ? 205 : 60, Z_WHIP);
     }
 }
 
@@ -130,6 +145,7 @@ uint8_t many_is_state_locked(void)
 {
     if (landing_timer > 0 ||
         many.current_state == MANY_STATE_ATTACK ||
+        many.current_state == MANY_STATE_ATTACK_CROUNCH ||
         many.current_state == MANY_STATE_HURT ||
         many.current_state == MANY_STATE_BACKDASH)
     {
@@ -138,7 +154,7 @@ uint8_t many_is_state_locked(void)
     return 0;
 }
 
-void many_action_attack(uint16_t pressed_buttons, uint16_t buttons_history[10])
+void many_action_attack(uint16_t held_buttons, uint16_t pressed_buttons, uint16_t buttons_history[10])
 {
     /*
     const PadButton PAD_BACK = many.direction ? PAD_LEFT : PAD_RIGHT;
@@ -158,8 +174,14 @@ void many_action_attack(uint16_t pressed_buttons, uint16_t buttons_history[10])
         // TODO DARK SOU STILL DAIK SOUL DAY MEDAMORFOSIS!;
         // TODO Poder carta del tarok
     else*/
-    if ((pressed_buttons & PAD_SQUARE))
-        many_change_state(MANY_STATE_ATTACK);
+    if (pressed_buttons & PAD_SQUARE)
+    {
+        if (many.grouded &&
+            ((held_buttons & PAD_DOWN) || many.current_state == MANY_STATE_CROUNCH))
+            many_change_state(MANY_STATE_ATTACK_CROUNCH);
+        else
+            many_change_state(MANY_STATE_ATTACK);
+    }
 }
 
 void many_move_crouch(uint16_t held_buttons)
@@ -213,6 +235,13 @@ void many_set_position(int32_t world_x, int32_t world_y)
 {
     many.x = world_x;
     many.y = world_y * FIXED_ONE;
+
+    x_velocity = 0;
+    y_velocity = 0;
+    drop_through_row = -1;
+    backdash_remaining = 0;
+    landing_timer = 0;
+    many.grouded = 1;
 }
 
 void many_render_in_camera(int32_t cam_x, int32_t cam_y)
@@ -234,32 +263,32 @@ void many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, uint1
     uint8_t drop_through_requested = 0;
 
     // Accion para que many pueda bajar plataformas
-    if (!many_is_state_locked() &&
-        many.grouded &&
-        (held_buttons & PAD_DOWN) &&
-        (pressed_buttons & PAD_CROSS))
-    {
-        int32_t player_y = (int32_t)(many.y >> FIXED_SHIFT);
-        int32_t row = many_oneway_support_row(
-            level,
-            (int32_t)many.x,
-            player_y);
+    // if (!many_is_state_locked() &&
+    //     many.grouded &&
+    //     (held_buttons & PAD_DOWN) &&
+    //     (pressed_buttons & PAD_CROSS))
+    // {
+    //     int32_t player_y = (int32_t)(many.y >> FIXED_SHIFT);
+    //     int32_t row = many_oneway_support_row(
+    //         level,
+    //         (int32_t)many.x,
+    //         player_y);
 
-        if (row >= 0)
-        {
-            drop_through_row = row;
-            drop_through_requested = 1;
-            many.grouded = 0;
-            y_velocity = 0;
-        }
-    }
+    //     if (row >= 0)
+    //     {
+    //         drop_through_row = row;
+    //         drop_through_requested = 1;
+    //         many.grouded = 0;
+    //         y_velocity = 0;
+    //     }
+    // }
 
     // 1. Acciones de ataque y agacharse si no esta bloqueado
     uint8_t highjump_requested = 0;
 
     if (!many_is_state_locked())
     {
-        highjump_requested = many.has_high_jump && highjump_input_timer > 0 && (held_buttons & PAD_UP) && (pressed_buttons & PAD_CROSS) && many.grouded;
+        highjump_requested = many.reliq.has_high_jump && highjump_input_timer > 0 && (held_buttons & PAD_UP) && (pressed_buttons & PAD_CROSS) && many.grouded;
 
         if (highjump_requested || (pressed_buttons & PAD_CROSS))
         {
@@ -274,14 +303,14 @@ void many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, uint1
             highjump_input_timer--;
         }
 
-        many_action_attack(pressed_buttons, buttons_history);
+        many_action_attack(held_buttons, pressed_buttons, buttons_history);
 
         if (!many_is_state_locked())
         {
             many_move_crouch(held_buttons);
         }
 
-        if (!many_is_state_locked() &&
+        if (many.reliq.has_backdash && !many_is_state_locked() &&
             many.current_state != MANY_STATE_CROUNCH &&
             many.grouded &&
             !highjump_requested &&
@@ -304,6 +333,11 @@ void many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, uint1
     if (many.current_state == MANY_STATE_CROUNCH)
     {
         x_velocity = 0;
+    }
+    else if (many.current_state == MANY_STATE_HURT)
+    {
+        /* En estado de daño se mantiene la inercia del knockback */
+        vx = x_velocity;
     }
     else if (backdash_remaining > 0)
     {
@@ -342,7 +376,7 @@ void many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, uint1
         {
             y_velocity = -HIGHJUMP_SPEED;
             many.grouded = 0;
-            many.can_double_jump = many.has_double_jump;
+            many.can_double_jump = many.reliq.has_double_jump;
             many_change_state(MANY_STATE_HIGHJUMP);
             x_velocity = vx;
         }
@@ -350,7 +384,7 @@ void many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, uint1
         {
             y_velocity = -JUMP_SPEED;
             many.grouded = 0;
-            many.can_double_jump = many.has_double_jump;
+            many.can_double_jump = many.reliq.has_double_jump;
             many_change_state(MANY_STATE_JUMP);
             x_velocity = vx;
         }
@@ -372,10 +406,11 @@ void many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, uint1
         vx = x_velocity;
 
         y_velocity += GRAVITY;
-        if (y_velocity > 0 && many.current_state != MANY_STATE_ATTACK && backdash_remaining == 0)
+        if (y_velocity > 0 && many.current_state != MANY_STATE_ATTACK && many.current_state != MANY_STATE_ATTACK_CROUNCH && backdash_remaining == 0)
             many_change_state(MANY_STATE_FALL);
     }
 
+    int32_t y_velocity_before = y_velocity;
     int32_t vy = y_velocity >> FIXED_SHIFT;
 
     // 4. Resolucion de colisiones con el nivel
@@ -417,6 +452,23 @@ void many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, uint1
             x_velocity = 0;
     }
 
+    /* Si Many esta sobre escalera o pisando suelo */
+    int32_t current_foot_x = current_x + (MANY_COLLISION_WIDTH / 2);
+    int32_t resolved_feet_y = current_y + MANY_COLLISION_HEIGHT;
+    int32_t stair_snap_y = 0;
+
+    bool on_stair = level_get_stair_surface_y(level, current_foot_x, resolved_feet_y, &stair_snap_y);
+
+    if (on_stair && (is_grounded || many.grouded || y_velocity >= 0))
+    {
+        /* Si los pies están cerca de la superficie diagonal de la rampa, snap exacto */
+        if (resolved_feet_y >= stair_snap_y - 10 && resolved_feet_y <= stair_snap_y + 10)
+        {
+            current_y = stair_snap_y - MANY_COLLISION_HEIGHT;
+            is_grounded = true;
+        }
+    }
+
     many.x = current_x;
     many.y = current_y * FIXED_ONE;
 
@@ -426,7 +478,9 @@ void many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, uint1
         x_velocity = 0;
         many.grouded = 1;
 
-        if (!was_grounded)
+        /* Solo activar la animación de aterrizaje/agacharse si venía de una caída real en el aire
+         * (tiempo en el aire prolongado o velocidad de caída significativa), no por salir de una escalera */
+        if (!was_grounded && !on_stair && (y_velocity_before > (GRAVITY * 3)))
         {
             landing_timer = RECOVERY_TIMER;
             landed_this_frame = 1;
@@ -434,9 +488,9 @@ void many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, uint1
             many_change_state(MANY_STATE_CROUNCH);
         }
 
-        many.can_double_jump = many.has_double_jump;
+        many.can_double_jump = many.reliq.has_double_jump;
 
-        if (many.current_state != MANY_STATE_ATTACK && many.current_state != MANY_STATE_CROUNCH && backdash_remaining == 0)
+        if (many.current_state != MANY_STATE_ATTACK && many.current_state != MANY_STATE_ATTACK_CROUNCH && many.current_state != MANY_STATE_CROUNCH && backdash_remaining == 0)
         {
             if ((held_buttons & PAD_LEFT) || (held_buttons & PAD_RIGHT))
                 many_change_state(MANY_STATE_RUN);
@@ -461,16 +515,235 @@ void many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, uint1
 
     // 5. Animaciones
     uint8_t anim_finished = update_animation(&many.anim[many.current_state]);
-    if (anim_finished && many.current_state == MANY_STATE_ATTACK)
+    if (many.current_state == MANY_STATE_HURT)
+    {
+        if (hurt_timer > 0)
+        {
+            hurt_timer--;
+            if (hurt_timer == 0)
+            {
+                x_velocity = 0;
+                if (many.grouded)
+                    many_change_state(MANY_STATE_IDLE);
+                else
+                    many_change_state(y_velocity > 0 ? MANY_STATE_FALL : MANY_STATE_JUMP);
+            }
+        }
+    }
+    else if (anim_finished && (many.current_state == MANY_STATE_ATTACK || many.current_state == MANY_STATE_ATTACK_CROUNCH))
     {
         if (many.grouded)
-            many_change_state(MANY_STATE_IDLE);
+            many_change_state(many.current_state == MANY_STATE_ATTACK ? MANY_STATE_IDLE : MANY_STATE_CROUNCH);
         else
             many_change_state(y_velocity > 0 ? MANY_STATE_FALL : MANY_STATE_JUMP);
+    }
+
+    if (invulnerable_timer > 0)
+    {
+        invulnerable_timer--;
     }
 
     if (!landed_this_frame && landing_timer > 0)
     {
         landing_timer--;
+    }
+}
+
+void many_auto_walk_step(int8_t direction)
+{
+    if (direction < 0)
+    {
+        many.direction = 0;
+        many.x -= MOVE_SPEED;
+    }
+    else if (direction > 0)
+    {
+        many.direction = 1;
+        many.x += MOVE_SPEED;
+    }
+
+    if (many.current_state != MANY_STATE_RUN)
+    {
+        many_change_state(MANY_STATE_RUN);
+    }
+
+    update_animation(&many.anim[MANY_STATE_RUN]);
+}
+
+void many_collect_relic(MANY_OBJECT *many_ptr, uint8_t relic_type)
+{
+    if (!many_ptr)
+        return;
+
+    switch (relic_type)
+    {
+    case 1: /* RELIC_VAMPIRE_KILLER */
+        many_ptr->reliq.has_vampire_killer = 1;
+        break;
+    case 2: /* RELIC_DOBLE_JUMP */
+        many_ptr->reliq.has_double_jump = 1;
+        break;
+    case 3: /* RELIC_CROSS */
+        many_ptr->reliq.has_cross = 1;
+        break;
+    case 4: /* RELIC_TAROT_CARD */
+        many_ptr->reliq.has_tarot_card = 1;
+        break;
+    case 5: /* RELIC_HIGH_JUMP */
+        many_ptr->reliq.has_high_jump = 1;
+        break;
+    default:
+        break;
+    }
+}
+void many_collect_misc(MANY_OBJECT *many_ptr, uint8_t relic_type, uint8_t value)
+{
+    if (!many_ptr)
+        return;
+
+    switch (relic_type)
+    {
+        case 7: /* MISC_CASH */
+            many_ptr->money += value;
+            break;
+        case 8: /* MISC_LIFE_UP */
+            many_ptr->max_hp += 5;
+            many_ptr->hp = many_ptr->max_hp;
+            break;
+        case 9: /* MISC_POSITION */
+            many_ptr->hp += 50;
+            break;
+        default:
+            break;
+        }
+}
+
+uint8_t many_get_whip_hitbox(int32_t *out_x, int32_t *out_y, int32_t *out_w, int32_t *out_h)
+{
+    if (many.current_state != MANY_STATE_ATTACK && many.current_state != MANY_STATE_ATTACK_CROUNCH)
+        return 0;
+
+    if (many.anim[many.current_state].current_frame >= 2)
+    {
+        int32_t facing = many.direction ? 1 : -1;
+        int8_t vk = many.reliq.has_vampire_killer;
+        int32_t origin_x = (int32_t)many.x + MANY_COLLISION_WIDTH + facing * 8;
+        int32_t segment_x = facing > 0 ? origin_x + 16 : origin_x - ( vk ? 94 : 78);
+        int32_t segment_w = vk ? 64 : 48;
+        int32_t player_y = (int32_t)(many.y >> FIXED_SHIFT);
+        int32_t segment_y = many.current_state == MANY_STATE_ATTACK ? player_y + 8 : player_y + 20;
+
+        if (out_x) *out_x = segment_x;
+        if (out_y) *out_y = segment_y;
+        if (out_w) *out_w = segment_w;
+        if (out_h) *out_h = 8; /* Altura del látigo */
+
+        return 1;
+    }
+
+    return 0;
+}
+
+uint8_t many_get_hurtbox(const MANY_OBJECT *many_ptr, int32_t *out_x, int32_t *out_y, int32_t *out_w, int32_t *out_h)
+{
+    if (!many_ptr || many_ptr->hp == 0)
+        return 0;
+
+    /* Si está en animación de dolor (HURT) o tiene i-frames activos, no recibe daño */
+    if (many_ptr->current_state == MANY_STATE_HURT || invulnerable_timer > 0)
+        return 0;
+
+    int32_t px = (int32_t)many_ptr->x;
+    int32_t py = (int32_t)(many_ptr->y >> FIXED_SHIFT);
+
+    /* Ancho ligeramente centrado y justo para favorecer al jugador */
+    const int32_t hurt_w = 14;
+    const int32_t offset_x = (MANY_COLLISION_WIDTH - hurt_w) / 2;
+
+    if (many_ptr->current_state == MANY_STATE_CROUNCH ||
+        many_ptr->current_state == MANY_STATE_ATTACK_CROUNCH)
+    {
+        /* Agachado: la caja de daño es más baja (cubre la mitad inferior del cuerpo) */
+        const int32_t hurt_h = 24;
+        const int32_t hurt_y = py + (MANY_COLLISION_HEIGHT - hurt_h);
+
+        if (out_x) *out_x = px + offset_x;
+        if (out_y) *out_y = hurt_y;
+        if (out_w) *out_w = hurt_w;
+        if (out_h) *out_h = hurt_h;
+    }
+    else
+    {
+        /* De pie, corriendo, saltando o atacando de pie: cubre cuerpo completo */
+        const int32_t hurt_h = 44;
+        const int32_t hurt_y = py + (MANY_COLLISION_HEIGHT - hurt_h);
+
+        if (out_x) *out_x = px + offset_x;
+        if (out_y) *out_y = hurt_y;
+        if (out_w) *out_w = hurt_w;
+        if (out_h) *out_h = hurt_h;
+    }
+
+    return 1;
+}
+
+void many_take_damage(MANY_OBJECT *many_ptr, uint16_t damage, int32_t source_x)
+{
+    if (!many_ptr || many_ptr->hp == 0 || invulnerable_timer > 0 || many_ptr->current_state == MANY_STATE_HURT)
+        return;
+
+    if (many_ptr->hp > damage)
+        many_ptr->hp -= damage;
+    else
+        many_ptr->hp = 0;
+
+    /* Activar estado de daño */
+    many_change_state(MANY_STATE_HURT);
+
+    /* Duración de la animación de dolor y de los frames de invulnerabilidad (i-frames) */
+    hurt_timer = HURT_KNOCKBACK_FRAMES;
+    invulnerable_timer = HURT_KNOCKBACK_FRAMES + 30; /* ~1 segundo total con parpadeo */
+
+    /* Knockback clásico de Castlevania:
+     * Many retrocede en dirección opuesta a la fuente del daño y sufre un leve impulso vertical */
+    int32_t knock_dir = (many_ptr->x >= (uint32_t)source_x) ? 1 : -1;
+    many_ptr->direction = (knock_dir > 0) ? 0 : 1; /* Mira hacia el enemigo que lo golpeó */
+
+    x_velocity = knock_dir * 2;
+    y_velocity = -(4 * FIXED_ONE);
+    many_ptr->grouded = 0;
+}
+
+int get_hp_update(int level) {
+    double hp_result = 70.0;
+    // Constante precalculada: (4000.0 / 70.0) ^ (1.0 / 98.0)
+    const double razon = 1.042159990771856;
+    // Multiplicamos iterativamente en lugar de usar pow()
+    for (int i = 1; i < level; i++) {
+        hp_result *= razon;
+    }
+    // Reemplazo de round() para números positivos
+    return (int)(hp_result + 0.5);
+}
+
+void many_add_exp(MANY_OBJECT *many_ptr, uint16_t enemy_exp)
+{
+    if ((many_ptr->level + 1) >= 100)
+        return;
+
+    uint8_t next_level = many_ptr->level + 1;
+    many_ptr->exp += enemy_exp;
+    uint8_t sqrd_level = next_level*next_level;
+    int exp_next_level = 25 * sqrd_level + 25 * next_level - 50;
+    if ( many_ptr->exp >= exp_next_level) {
+        many_ptr->level++;
+        many_ptr->att++;
+
+        int diff = get_hp_update(next_level) - many_ptr->max_hp;
+        many_ptr->max_hp+=diff;
+        many_ptr->hp+=diff;
+
+        printf("Level up!, hp to increase: %d\n", diff);
+        // TODO Agregar animacion de levelup
     }
 }

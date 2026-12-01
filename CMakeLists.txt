@@ -15,15 +15,26 @@ psn00bsdk_add_executable(
 	castlemanya GPREL
 	main.c
 	engine/input.c
-	engine/cd_image.c
+	engine/cd_loader.c
+	engine/loader.c
 	gameplay/many.c
+	gameplay/misc.c
+	gameplay/enemy.c
+	gameplay/ground_enemy.c
+	gameplay/bat.c
+	gameplay/zombie.c
 	graphics/animation.c
+	graphics/door.c
 	graphics/graphic.c
 	helpers/collisions.c
-	helpers/level_generator.c
+	helpers/level/level_generator.c
+	helpers/level/level_manager.c
 	helpers/utils.c
 	ui/menu.c
 	ui/gameplay.c
+	world/level01.c
+	world/level02.c
+	world/level06.c
 )
 
 psn00bsdk_add_cd_image(
@@ -32,3 +43,5 @@ psn00bsdk_add_cd_image(
 	iso.xml  # Path to config file
 	DEPENDS castlemanya system.cnf
 )
+
+psn00bsdk_target_incbin(castlemanya PRIVATE loader_tim assets/images/Many-loading.tim)
