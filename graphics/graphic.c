@@ -129,9 +129,14 @@ void render_text(int x, int y, uint8_t z, const char *text) {
 }
 
 void render_sprt(CD_TEXTURE tim, int x, int y, uint32_t w, uint32_t h, uint8_t u, uint8_t v, uint8_t r, uint8_t g, uint8_t b) {
-	// valida_sprite_size(w, h, u, v);
+	render_sprt_z(tim, x, y, w, h, u, v, r, g, b, 0);
+}
 
-	SPRT *sprt = (SPRT *)new_primitive(0, sizeof(SPRT));
+void render_sprt_z(CD_TEXTURE tim, int x, int y, uint32_t w, uint32_t h, uint8_t u, uint8_t v, uint8_t r, uint8_t g, uint8_t b, uint32_t z)
+{
+    // valida_sprite_size(w, h, u, v);
+
+	SPRT *sprt = (SPRT *)new_primitive(z, sizeof(SPRT));
 	setSprt(sprt);
 	setXY0(sprt, x, y); // Coordenadas en pantalla
 	setRGB0(sprt, r, g, b); // Colores RGB

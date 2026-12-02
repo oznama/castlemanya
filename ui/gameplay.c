@@ -45,8 +45,9 @@ static void gameplay_render_room(
     many_render_in_camera(cam_x, cam_y);
 
 	/* 6. Renderizar entidades del nivel (misceláneos, reliquias, enemigos y combate) */
-    level_manager_render_entities(
-        currentLevel, currentRoom, cam_x, cam_y, many_ptr);
+    level_manager_render_entities(currentLevel, currentRoom, cam_x, cam_y, many_ptr);
+
+	render_health_bar(many_ptr->max_hp, many_ptr->hp, many_ptr->max_mp, many_ptr->mp);
 
     sprintf(buffer, "X:%d", many_ptr->x);
     render_text(10, 230, 0, buffer);

@@ -439,7 +439,7 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
     /* Si hay un evento en pantalla activo (pausa SotN), solo renderizamos sin actualizar físicas ni combate */
     if (event_banner_is_active())
     {
-        for (int16_t i = 0; i < 40; i++)
+        for (int16_t i = 0; i < ARRAY_TWENTY; i++)
         {
             MiscObject *misc = &room_data->miscObjects[i];
             if (!misc->active)

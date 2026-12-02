@@ -1,5 +1,6 @@
 #include "misc.h"
 
+#include <stdio.h>
 #include <psxgpu.h>
 
 #include "../engine/cd_loader.h"
@@ -7,6 +8,7 @@
 #include "../graphics/sprite.h"
 #include "../helpers/collisions.h"
 
+#define HEALTH_BAR_SPRITES 3
 #define RELICS_SPRITES 6
 #define RELIC_AURA_FRAME_COUNT 4
 #define RELIC_AURA_FRAME_SPEED 8
@@ -250,4 +252,62 @@ void misc_update(MiscObject *miscObject, const DynamicLevel *level)
         miscObject->velocity_y = 0;
         miscObject->falling = 0;
     }
+}
+
+int calculate_percentage(uint8_t totalpx, int total, int current)
+{
+    return (int) (totalpx * current)/total;
+}
+
+void render_health_bar(uint16_t max_hp, uint16_t hp, uint8_t max_mp, uint8_t mp) {
+    SPRITE_OBJECT health_bar_sprites[HEALTH_BAR_SPRITES] = {
+        [0] = {.u = 64, .v = 128, .w = 24, .h = 16},
+        [1] = {.u = 88, .v = 128, .w = 8, .h = 16},
+        [2] = {.u = 96, .v = 128, .w = 16, .h = 16}};
+
+    uint16_t x = 8, y = 16, w = 74, h = 4;
+
+    char str_level[6];
+    sprintf(str_level, "%d", hp);
+    render_text(x + (hp < 10 ? 4 : 0), y + 9, 0, str_level);
+
+    render_rect(x+20, y+4, calculate_percentage(w, max_hp, hp), h, 237, 28, 36);
+    if (max_mp) {
+        render_rect(x+20, y+9, calculate_percentage(w, max_mp, mp), h, 63, 72, 204);
+    }
+
+    render_sprt(
+        relics_tim,
+        x,
+        y,
+        health_bar_sprites[0].w,
+        health_bar_sprites[0].h,
+        health_bar_sprites[0].u,
+        health_bar_sprites[0].v,
+        128, 128, 128);
+
+    x+=24;
+
+    for(int i=0; i<8; i++) {
+        render_sprt(
+        relics_tim,
+        x,
+        y,
+        health_bar_sprites[1].w,
+        health_bar_sprites[1].h,
+        health_bar_sprites[1].u,
+        health_bar_sprites[1].v,
+        128, 128, 128);
+        x+=8;
+    }
+
+    render_sprt(
+        relics_tim,
+        x,
+        y,
+        health_bar_sprites[2].w,
+        health_bar_sprites[2].h,
+        health_bar_sprites[2].u,
+        health_bar_sprites[2].v,
+        128, 128, 128);
 }

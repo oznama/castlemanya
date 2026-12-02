@@ -46,6 +46,7 @@ typedef struct
 
 
 void misc_init(void);
+void render_health_bar(uint16_t max_hp, uint16_t hp, uint8_t max_mp, uint8_t mp);
 uint8_t relic_render_in_camera(MiscObject *relicObject, int32_t cam_x, int32_t cam_y, int32_t x, int32_t y, int32_t width, int32_t height);
 int16_t misc_render_in_camera(MiscObject *miscObject, int32_t cam_x, int32_t cam_y, int32_t x, int32_t y, int32_t width, int32_t height);
 void misc_update(MiscObject *miscObject, const DynamicLevel *level);
