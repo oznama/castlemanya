@@ -4,6 +4,7 @@
 
 #include "gameplay.h"
 #include "pause_menu.h"
+#include "event_banner.h"
 #include "../engine/cd_loader.h"
 #include "../engine/input.h"
 #include "../engine/loader.h"
@@ -57,6 +58,12 @@ static void gameplay_render_room(
     sprintf(buffer, "Room:%d", currentRoom);
     render_text(210, 230, 0, buffer);
 
+    /* 7. Si hay un aviso en pantalla estilo SotN (Level Up, Relic, Life Up), renderizar su marco y texto */
+    if (event_banner_is_active())
+    {
+        event_banner_render();
+    }
+
     graphic_display();
 }
 
@@ -68,6 +75,7 @@ void gameplay_main(uint8_t currentLevel, uint8_t currentRoom)
 	door_init();
 	misc_init();
 	enemy_system_init();
+	event_banner_init();
 
 	uint8_t fade_in_pending = 0;
 	uint8_t spawn_at_exit = 0;
@@ -131,14 +139,22 @@ void gameplay_main(uint8_t currentLevel, uint8_t currentRoom)
 				continue;
 			}
 
-			/* 2. Actualizar físicas y colisiones de Many */
-			many_update_in_level(held_buttons, pressed_buttons, buttons_history, current_level);
-
-			/* 3. Evaluar transiciones (puertas o bordes/huecos) usando enteros optimizados */
-			transition = level_manager_check_transitions(currentLevel, currentRoom);
-			if (transition.triggered)
+			/* 2. Congelamiento / Hitstop por evento en pantalla estilo SotN */
+			if (event_banner_is_active())
 			{
-				break;
+				event_banner_update();
+			}
+			else
+			{
+				/* 3. Actualizar físicas y colisiones de Many */
+				many_update_in_level(held_buttons, pressed_buttons, buttons_history, current_level);
+
+				/* 4. Evaluar transiciones (puertas o bordes/huecos) usando enteros optimizados */
+				transition = level_manager_check_transitions(currentLevel, currentRoom);
+				if (transition.triggered)
+				{
+					break;
+				}
 			}
 
 			gameplay_render_room(currentLevel, currentRoom, current_level, many_ptr, 0);

@@ -32,6 +32,7 @@ psn00bsdk_add_executable(
 	helpers/utils.c
 	ui/menu.c
 	ui/pause_menu.c
+	ui/event_banner.c
 	ui/gameplay.c
 	world/level01.c
 	world/level02.c

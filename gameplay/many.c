@@ -6,6 +6,7 @@
 #include "../engine/cd_loader.h"
 #include "../graphics/graphic.h"
 #include "../helpers/level/level_generator.h"
+#include "../ui/event_banner.h"
 
 #define MOVE_SPEED 2
 #define RECOVERY_TIMER 6
@@ -595,6 +596,13 @@ void many_collect_relic(MANY_OBJECT *many_ptr, uint8_t relic_type)
     default:
         break;
     }
+
+    /* Disparar aviso visual estilo Symphony of the Night */
+    event_banner_trigger(
+        EVENT_BANNER_RELIC,
+        "RELIC OBTAINED",
+        event_banner_get_relic_name(relic_type),
+        90);
 }
 void many_collect_misc(MANY_OBJECT *many_ptr, uint8_t relic_type, uint8_t value)
 {
@@ -609,6 +617,7 @@ void many_collect_misc(MANY_OBJECT *many_ptr, uint8_t relic_type, uint8_t value)
         case 8: /* MISC_LIFE_UP */
             many_ptr->max_hp += 5;
             many_ptr->hp = many_ptr->max_hp;
+            event_banner_trigger(EVENT_BANNER_LIFE_UP, "LIFE UP!", "MAX HP +5", 70);
             break;
         case 9: /* MISC_POSITION */
             many_ptr->hp += 50;
@@ -749,6 +758,8 @@ void many_add_exp(MANY_OBJECT *many_ptr, uint16_t enemy_exp)
         many_ptr->hp+=diff;
 
         printf("Level up!, hp to increase: %d\n", diff);
-        // TODO Agregar animacion de levelup
+        char sub_buf[32];
+        sprintf(sub_buf, "LEVEL %d  HP +%d", (int)many_ptr->level, diff);
+        event_banner_trigger(EVENT_BANNER_LEVEL_UP, "LEVEL UP!", sub_buf, 90);
     }
 }

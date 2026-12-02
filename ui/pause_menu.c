@@ -112,7 +112,7 @@ void pause_menu_display(MANY_OBJECT *many_ptr)
         }
 
         /* 1. Fondo de pantalla general oscuro tipo SOTN */
-        render_rect(0, 0, SCREEN_XRES, SCREEN_YRES, 10, 12, 28);
+        render_rect_z(0, 0, SCREEN_XRES, SCREEN_YRES, 10, 12, 28, 100);
 
         /* 2. Barra de encabezado */
         // pause_menu_draw_frame(12, 10, 296, 26, 20, 24, 48);

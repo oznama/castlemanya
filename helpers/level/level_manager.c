@@ -8,6 +8,7 @@
 #include "../../gameplay/ground_enemy.h"
 #include "../../graphics/graphic.h"
 #include "../../helpers/utils.h"
+#include "../../ui/event_banner.h"
 
 #include "../../world/level01.h"
 #include "../../world/level02.h"
@@ -434,6 +435,38 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
         return;
 
     LEVEL_DATA *room_data = &LEVELS_INFO[currentLevel - 1].level_data[currentRoom - 1];
+
+    /* Si hay un evento en pantalla activo (pausa SotN), solo renderizamos sin actualizar físicas ni combate */
+    if (event_banner_is_active())
+    {
+        for (int16_t i = 0; i < 40; i++)
+        {
+            MiscObject *misc = &room_data->miscObjects[i];
+            if (!misc->active)
+                continue;
+
+            if (misc->type < MISC_CANDLE)
+            {
+                relic_render_in_camera(misc, cam_x, cam_y, -1, -1, 0, 0);
+            }
+            else
+            {
+                misc_render_in_camera(misc, cam_x, cam_y, -1, -1, 0, 0);
+            }
+        }
+
+        for (int16_t i = 0; i < MAX_ROOM_ENEMIES; i++)
+        {
+            Enemy *enemy = &room_data->enemies[i];
+            if (enemy->type != ENEMY_NONE && enemy->active)
+            {
+                enemy_render(enemy, cam_x, cam_y);
+            }
+        }
+
+        misc_hit_effects_render_in_camera(cam_x, cam_y);
+        return;
+    }
 
     /* Obtener coordenadas y dimensiones de colisión de Many (espacio de mundo) */
     int32_t many_box_x = (int32_t)many_ptr->x;
