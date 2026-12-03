@@ -5,7 +5,8 @@
 #include "../graphics/graphic.h"
 #include "../graphics/animation.h"
 
-#define BAT_SPRITE_SIZE 16
+#define BAT_SPRITE_W 16
+#define BAT_SPRITE_H 24
 #define BAT_TRIGGER_DIST_X 120
 #define BAT_TRIGGER_DIST_Y 140
 #define BAT_SPEED 2
@@ -50,12 +51,10 @@ void bat_setup(Enemy *enemy, int32_t x, int32_t y)
     enemy->exp = 10;
     enemy->invulnerable_timer = 0;
 
-    enemy->col_w = BAT_SPRITE_SIZE;
-    enemy->col_h = BAT_SPRITE_SIZE;
-
-    /* Configuración de animación para reposo */
-    enemy->anim.w = BAT_SPRITE_SIZE;
-    enemy->anim.h = BAT_SPRITE_SIZE;
+    enemy->col_w = BAT_SPRITE_W;
+    enemy->col_h = BAT_SPRITE_H;
+    enemy->anim.w = BAT_SPRITE_W;
+    enemy->anim.h = BAT_SPRITE_H;
     enemy->anim.u = 0;
     enemy->anim.v = 0;
     enemy->anim.current_frame = 0;
@@ -89,15 +88,12 @@ void bat_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t level_w, i
             /* Pasar de reposo a despertar (transición a vuelo) */
             enemy->state = BAT_STATE_WAKING;
             enemy->direction = (many_x >= enemy->x) ? 1 : 0;
-
             /* Guardar la altura fija del objetivo al momento de la detección (no cambia si Many salta) */
             enemy->velocity_y = (int16_t)(many_y + 8);
-
-            /* Frames de transición: 16,0 a 48,0 (3 frames: 16, 32, 48) */
             enemy->anim.u = 16;
             enemy->anim.v = 0;
             enemy->anim.current_frame = 0;
-            enemy->anim.total_frames = 3;
+            enemy->anim.total_frames = 2;
             enemy->anim.anim_timer = 0;
             enemy->anim.anim_speed = 6;
             enemy->anim.anim_dir = 1;
@@ -118,16 +114,10 @@ void bat_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t level_w, i
                 /* Transición completada: pasar a vuelo */
                 enemy->state = BAT_STATE_FLYING;
                 enemy->velocity_x = enemy->direction ? BAT_SPEED : -BAT_SPEED;
-
-                /* Animación de vuelo: fila 1 (0,16 a 48,16).
-                 * total_frames = 4 (frames 0, 1, 2, 3 correspondientes a u = 0, 16, 32, 48).
-                 * Con anim_dir y update_animation(), la animación oscilará alternada:
-                 * 0 -> 1 -> 2 -> 3 -> 2 -> 1 -> 0 para que el aleteo sea fluido y continuo.
-                 */
-                enemy->anim.u = 0;
-                enemy->anim.v = 16;
+                enemy->anim.u = 48;
+                enemy->anim.v = 0;
                 enemy->anim.current_frame = 0;
-                enemy->anim.total_frames = 4;
+                enemy->anim.total_frames = 3;
                 enemy->anim.anim_timer = 0;
                 enemy->anim.anim_speed = 4;
                 enemy->anim.anim_dir = 1;
@@ -160,7 +150,7 @@ void bat_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t level_w, i
         update_animation(&enemy->anim);
 
         /* Si sale del nivel horizontalmente, se desactiva */
-        if (enemy->x < -BAT_SPRITE_SIZE || enemy->x > level_w + BAT_SPRITE_SIZE)
+        if (enemy->x < -BAT_SPRITE_W  || enemy->x > level_w + BAT_SPRITE_W )
         {
             enemy->active = 0;
         }
@@ -181,10 +171,8 @@ void bat_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
     int32_t screen_y = enemy->y - cam_y;
 
     /* Culling de pantalla: solo renderizar si es visible */
-    if (screen_x < SCREEN_XRES &&
-        screen_x + BAT_SPRITE_SIZE > 0 &&
-        screen_y < SCREEN_YRES &&
-        screen_y + BAT_SPRITE_SIZE > 0)
+    if (screen_x < SCREEN_XRES && screen_x + BAT_SPRITE_W  > 0 &&
+        screen_y < SCREEN_YRES && screen_y + BAT_SPRITE_H > 0)
     {
         /* Parpadeo visual si recibió daño */
         uint8_t r = 50, g = 50, b = 50;
@@ -195,7 +183,7 @@ void bat_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
             b = 64;
         }
 
-        uint8_t u = (uint8_t)(enemy->anim.u + enemy->anim.current_frame * BAT_SPRITE_SIZE);
+        uint8_t u = (uint8_t)(enemy->anim.u + enemy->anim.current_frame * BAT_SPRITE_W);
         uint8_t v = (uint8_t)enemy->anim.v;
 
         /* Invertir horizontalmente según la dirección:
@@ -205,11 +193,11 @@ void bat_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
             s_bat_tim,
             screen_x,
             screen_y,
-            BAT_SPRITE_SIZE,
-            BAT_SPRITE_SIZE,
+            BAT_SPRITE_W,
+            BAT_SPRITE_H,
             u,
             v,
             r, g, b,
-            enemy->direction ? 1 : 0, 0, Z_ENEMY);
+            enemy->direction ? 0 : 1, 0, Z_ENEMY);
     }
 }
