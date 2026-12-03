@@ -2,12 +2,14 @@
 #include "bat.h"
 #include "zombie.h"
 #include "ground_enemy.h"
+#include "flying_demon.h"
 
 void enemy_system_init(void)
 {
     bat_init();
     zombie_init();
     ground_enemy_init();
+    flying_demon_init();
 }
 
 void enemy_init(Enemy *enemy, EnemyType type, int32_t x, int32_t y)
@@ -33,6 +35,9 @@ void enemy_init(Enemy *enemy, EnemyType type, int32_t x, int32_t y)
         break;
     case ENEMY_ZOMBIE:
         zombie_setup(enemy, x, y);
+        break;
+    case ENEMY_FLYING_DEMON:
+        flying_demon_setup(enemy, x, y);
         break;
     default:
         enemy->active = 0;
@@ -76,6 +81,9 @@ void enemy_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t level_w,
     case ENEMY_ZOMBIE:
         zombie_update(enemy, many_x, many_y, level_w, level_h);
         break;
+    case ENEMY_FLYING_DEMON:
+        flying_demon_update(enemy, many_x, many_y, level_w, level_h);
+        break;
     default:
         break;
     }
@@ -99,6 +107,9 @@ void enemy_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
         break;
     case ENEMY_ZOMBIE:
         zombie_render(enemy, cam_x, cam_y);
+        break;
+    case ENEMY_FLYING_DEMON:
+        flying_demon_render(enemy, cam_x, cam_y);
         break;
     default:
         break;

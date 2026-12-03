@@ -10,7 +10,8 @@ typedef enum
     ENEMY_BAT,
     ENEMY_ZOMBIE,
     ENEMY_BLOODY_ZOMBIE,
-    ENEMY_SKELETON
+    ENEMY_SKELETON,
+    ENEMY_FLYING_DEMON
 } EnemyType;
 
 typedef enum {
@@ -33,6 +34,9 @@ typedef struct
     int32_t y;          // Coordenada Y en espacio de mundo
     int32_t initial_x;  // Posición X inicial para reaparición
     int32_t initial_y;  // Posición Y inicial para reaparición
+    int32_t target_x;   // Posicion X destino
+    int32_t target_y;   // Posicion Y destino
+    int32_t return_y;
     int16_t velocity_x; // Velocidad horizontal
     int16_t velocity_y; // Velocidad vertical
     uint8_t direction;  // 0: Izquierda, 1: Derecha

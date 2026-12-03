@@ -90,6 +90,7 @@
 			<file name="ZOMBIE.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Zombie-sprite.tim" />
 			<file name="BLDZOMB.TIM" 	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Bloody-Zombie-sprite.tim" />
 			<file name="SKELETON.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Skeleton-sprite.tim" />
+			<file name="EARTHDEM.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Earth-demon.tim" />
 			<!--
 				This file is only required if you are using dynamic linking
 				(see the system/dynlink example). It contains the executable's

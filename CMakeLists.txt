@@ -23,6 +23,7 @@ psn00bsdk_add_executable(
 	gameplay/ground_enemy.c
 	gameplay/bat.c
 	gameplay/zombie.c
+	gameplay/flying_demon.c
 	graphics/animation.c
 	graphics/door.c
 	graphics/graphic.c

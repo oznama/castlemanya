@@ -176,8 +176,8 @@ LEVEL_WORLD LEVELS_INFO[LEVELS_COUNT] = {
                     [3] = { .type = ENEMY_SKELETON, .active = 1, .x = 70, .y = 784 },
                     [4] = { .type = ENEMY_SKELETON, .active = 1, .x = 70, .y = 944 },
                     [5] = { .type = ENEMY_SKELETON, .active = 1, .x = 544, .y = 784 },
-                    [6] = { .type = ENEMY_SKELETON, .active = 1, .x = 544, .y = 944 }
-                    // TODO Agregar enemigo demonio volador elemental
+                    [6] = { .type = ENEMY_SKELETON, .active = 1, .x = 544, .y = 944 },
+                    [7] = { .type = ENEMY_FLYING_DEMON, .active = 1, .x = 300, .y = 1000 }
                 },
                 .skip_border = {
                     .wall_right_openings = {
@@ -592,8 +592,7 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
         }
 
         /* Comprobar colision de arma arrojadiza contra many */
-        if (ground_enemy_supports_type(enemy->type) &&
-            enemy->weaponType == WEAPON_TYPE_PROJECTILE &&
+        if (enemy->weaponType == WEAPON_TYPE_PROJECTILE &&
             enemy->projectile_active)
         {
             int32_t projectile_x =
