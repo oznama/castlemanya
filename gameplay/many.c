@@ -28,8 +28,8 @@ static uint8_t landing_timer;
 static uint8_t hurt_timer;
 static uint8_t invulnerable_timer;
 
-int32_t y_velocity;
-int32_t x_velocity;
+static int32_t y_velocity;
+static int32_t x_velocity;
 
 MANY_OBJECT many = {
     .max_hp = 70,
@@ -211,12 +211,12 @@ static int32_t many_oneway_support_row(
 {
     int32_t feet_y = y + MANY_COLLISION_HEIGHT;
 
-    if ((feet_y % TILE_SIZE) != 0)
+    if ((feet_y & (TILE_SIZE - 1)) != 0)
         return -1;
 
-    int32_t ty = feet_y / TILE_SIZE;
-    int32_t start_tx = x / TILE_SIZE;
-    int32_t end_tx = (x + MANY_COLLISION_WIDTH - 1) / TILE_SIZE;
+    int32_t ty = feet_y >> 4;
+    int32_t start_tx = x >> 4;
+    int32_t end_tx = (x + MANY_COLLISION_WIDTH - 1) >> 4;
 
     for (int32_t tx = start_tx; tx <= end_tx; tx++)
     {

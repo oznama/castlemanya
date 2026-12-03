@@ -78,8 +78,10 @@ static void ground_enemy_animate_walk(Enemy *enemy, const GroundEnemyConfig *con
     if (enemy->anim.anim_timer >= config->walk_anim_speed)
     {
         enemy->anim.anim_timer = 0;
-        enemy->anim.current_frame =
-            (uint8_t)((enemy->anim.current_frame + 1) % GROUND_ENEMY_FRAMES);
+        uint8_t next_frame = enemy->anim.current_frame + 1;
+        if (next_frame >= GROUND_ENEMY_FRAMES)
+            next_frame = 0;
+        enemy->anim.current_frame = next_frame;
     }
 }
 

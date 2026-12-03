@@ -76,8 +76,8 @@ static bool zombie_find_floor(const DynamicLevel *level, int32_t world_x, int32_
     if (world_x < 0 || world_x >= (int32_t)level->pixel_width)
         return false;
 
-    int32_t tx = world_x / TILE_SIZE;
-    int32_t start_ty = start_y / TILE_SIZE;
+    int32_t tx = world_x >> 4;
+    int32_t start_ty = start_y >> 4;
     if (start_ty < 0)
         start_ty = 0;
 
@@ -88,7 +88,7 @@ static bool zombie_find_floor(const DynamicLevel *level, int32_t world_x, int32_
         TileCollisionType coll = level_get_tile_collision(level, tx, ty);
         if (coll == TILE_COLL_SOLID || coll == TILE_COLL_ONEWAY)
         {
-            *out_floor_y = ty * TILE_SIZE;
+            *out_floor_y = ty << 4;
             return true;
         }
     }
@@ -337,7 +337,10 @@ void zombie_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t level_w
         if (enemy->anim.anim_timer >= enemy->anim.anim_speed)
         {
             enemy->anim.anim_timer = 0;
-            enemy->anim.current_frame = (enemy->anim.current_frame + 1) % enemy->anim.total_frames;
+            uint8_t next_frame = enemy->anim.current_frame + 1;
+            if (next_frame >= enemy->anim.total_frames)
+                next_frame = 0;
+            enemy->anim.current_frame = next_frame;
             enemy->anim.u = s_walk_uv[enemy->anim.current_frame].u;
             enemy->anim.v = s_walk_uv[enemy->anim.current_frame].v;
         }

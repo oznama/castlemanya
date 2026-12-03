@@ -727,13 +727,11 @@ void level_render(const DynamicLevel *level)
     int32_t cam_y = level->camera.y;
     CD_TEXTURE tim = *(level->tileset);
 
-    /* 2. Tiles visibles del nivel */
-    int32_t start_col = cam_x / TILE_SIZE;
-    int32_t end_col =
-        (cam_x + level->camera.viewport_w + TILE_SIZE - 1) / TILE_SIZE;
-    int32_t start_row = cam_y / TILE_SIZE;
-    int32_t end_row =
-        (cam_y + level->camera.viewport_h + TILE_SIZE - 1) / TILE_SIZE;
+    /* 2. Tiles visibles del nivel (optimizado con shifts para TILE_SIZE=16) */
+    int32_t start_col = cam_x >> 4;
+    int32_t end_col = (cam_x + level->camera.viewport_w + 15) >> 4;
+    int32_t start_row = cam_y >> 4;
+    int32_t end_row = (cam_y + level->camera.viewport_h + 15) >> 4;
 
     if (start_col < 0)
         start_col = 0;
@@ -746,7 +744,7 @@ void level_render(const DynamicLevel *level)
 
     for (int32_t ty = start_row; ty <= end_row; ty++)
     {
-        int32_t screen_y = ty * TILE_SIZE - cam_y;
+        int32_t screen_y = (ty << 4) - cam_y;
 
         for (int32_t tx = start_col; tx <= end_col; tx++)
         {
@@ -755,7 +753,7 @@ void level_render(const DynamicLevel *level)
             if (!tile->active)
                 continue;
 
-            int32_t screen_x = tx * TILE_SIZE - cam_x;
+            int32_t screen_x = (tx << 4) - cam_x;
 
             render_poly_ft4_z(tim,
                               screen_x, screen_y,
@@ -805,12 +803,10 @@ bool level_get_stair_surface_y(const DynamicLevel *level, int32_t x, int32_t fee
     if (x < 0 || x >= (int32_t)level->pixel_width)
         return false;
 
-    int32_t tx = x / TILE_SIZE;
-    int32_t offset_x = x % TILE_SIZE;
-    if (offset_x < 0)
-        offset_x += TILE_SIZE;
+    int32_t tx = x >> 4;
+    int32_t offset_x = x & 15;
 
-    int32_t center_ty = feet_y / TILE_SIZE;
+    int32_t center_ty = feet_y >> 4;
 
     /* Comprobar exclusivamente si el tile en tx es escalera */
     for (int32_t dty = -2; dty <= 2; dty++)
@@ -823,13 +819,13 @@ bool level_get_stair_surface_y(const DynamicLevel *level, int32_t x, int32_t fee
         if (coll == TILE_COLL_STAIR_LEFT)
         {
             /* Sube hacia la izquierda: base baja a la derecha (offset_x=15 -> y=ty*16+15), alta a la izquierda (offset_x=0 -> y=ty*16) */
-            *out_floor_y = (ty * TILE_SIZE) + offset_x;
+            *out_floor_y = (ty << 4) + offset_x;
             return true;
         }
         else if (coll == TILE_COLL_STAIR_RIGHT)
         {
             /* Sube hacia la derecha: base baja a la izquierda (offset_x=0 -> y=ty*16+15), alta a la derecha (offset_x=15 -> y=ty*16) */
-            *out_floor_y = (ty * TILE_SIZE) + (TILE_SIZE - 1 - offset_x);
+            *out_floor_y = (ty << 4) + (15 - offset_x);
             return true;
         }
     }
@@ -848,8 +844,8 @@ bool level_point_is_solid(const DynamicLevel *level, int32_t world_x, int32_t wo
         return true;
     }
 
-    int32_t tx = world_x / TILE_SIZE;
-    int32_t ty = world_y / TILE_SIZE;
+    int32_t tx = world_x >> 4;
+    int32_t ty = world_y >> 4;
 
     return level_get_tile_collision(level, tx, ty) == TILE_COLL_SOLID;
 }
@@ -866,10 +862,10 @@ bool level_check_box_collision(const DynamicLevel *level, int32_t x, int32_t y, 
         return true;
     }
 
-    int32_t start_tx = x / TILE_SIZE;
-    int32_t end_tx = (x + w - 1) / TILE_SIZE;
-    int32_t start_ty = y / TILE_SIZE;
-    int32_t end_ty = (y + h - 1) / TILE_SIZE;
+    int32_t start_tx = x >> 4;
+    int32_t end_tx = (x + w - 1) >> 4;
+    int32_t start_ty = y >> 4;
+    int32_t end_ty = (y + h - 1) >> 4;
 
     for (int32_t ty = start_ty; ty <= end_ty; ty++)
     {
@@ -927,9 +923,9 @@ void level_resolve_entity_collision(const DynamicLevel *level,
     if (vx > 0)
     {
         /* Movimiento hacia la derecha */
-        int32_t check_tx = (new_x + w - 1) / TILE_SIZE;
-        int32_t start_ty = (y + 2) / TILE_SIZE;
-        int32_t end_ty = (on_stair ? (y + h - 18) : (y + h - 6)) / TILE_SIZE;
+        int32_t check_tx = (new_x + w - 1) >> 4;
+        int32_t start_ty = (y + 2) >> 4;
+        int32_t end_ty = (on_stair ? (y + h - 18) : (y + h - 6)) >> 4;
         if (end_ty < start_ty)
             end_ty = start_ty;
         bool hit_wall = false;
@@ -946,16 +942,16 @@ void level_resolve_entity_collision(const DynamicLevel *level,
 
         if (hit_wall)
         {
-            new_x = (check_tx * TILE_SIZE) - w;
+            new_x = (check_tx << 4) - w;
             vx = 0;
         }
     }
     else if (vx < 0)
     {
         /* Movimiento hacia la izquierda */
-        int32_t check_tx = new_x / TILE_SIZE;
-        int32_t start_ty = (y + 2) / TILE_SIZE;
-        int32_t end_ty = (on_stair ? (y + h - 18) : (y + h - 6)) / TILE_SIZE;
+        int32_t check_tx = new_x >> 4;
+        int32_t start_ty = (y + 2) >> 4;
+        int32_t end_ty = (on_stair ? (y + h - 18) : (y + h - 6)) >> 4;
         if (end_ty < start_ty)
             end_ty = start_ty;
         bool hit_wall = false;
@@ -972,7 +968,7 @@ void level_resolve_entity_collision(const DynamicLevel *level,
 
         if (hit_wall)
         {
-            new_x = (check_tx + 1) * TILE_SIZE;
+            new_x = (check_tx + 1) << 4;
             vx = 0;
         }
     }
@@ -993,15 +989,15 @@ void level_resolve_entity_collision(const DynamicLevel *level,
     }
 
     /* Margen en X para chequear colisiones verticales y no atorarse en esquinas de tiles */
-    int32_t start_tx = (x + 4) / TILE_SIZE;
-    int32_t end_tx = (x + w - 5) / TILE_SIZE;
+    int32_t start_tx = (x + 4) >> 4;
+    int32_t end_tx = (x + w - 5) >> 4;
     if (end_tx < start_tx)
         end_tx = start_tx;
 
     if (vy < 0)
     {
         /* Moviendose hacia arriba: colision contra techo */
-        int32_t check_ty = new_y / TILE_SIZE;
+        int32_t check_ty = new_y >> 4;
         bool hit_ceiling = false;
 
         for (int32_t tx = start_tx; tx <= end_tx; tx++)
@@ -1015,7 +1011,7 @@ void level_resolve_entity_collision(const DynamicLevel *level,
 
         if (hit_ceiling)
         {
-            new_y = (check_ty + 1) * TILE_SIZE;
+            new_y = (check_ty + 1) << 4;
             vy = 0;
         }
     }
@@ -1024,7 +1020,7 @@ void level_resolve_entity_collision(const DynamicLevel *level,
         /* Cayendo o en el suelo (vy >= 0): colision contra piso o plataforma one-way */
         int32_t old_feet_y = y + h - 1;
         int32_t new_feet_y = new_y + h - 1;
-        int32_t check_ty = new_feet_y / TILE_SIZE;
+        int32_t check_ty = new_feet_y >> 4;
         bool hit_floor = false;
 
         for (int32_t tx = start_tx; tx <= end_tx; tx++)
@@ -1041,7 +1037,7 @@ void level_resolve_entity_collision(const DynamicLevel *level,
                 /* Para plataformas semi-solidas (one-way), solo colisionamos si los pies
                  * del personaje estaban en o por encima del borde superior de la plataforma
                  * en el frame previo */
-                int32_t plat_top_y = check_ty * TILE_SIZE;
+                int32_t plat_top_y = check_ty << 4;
                 if (old_feet_y <= plat_top_y + 4 && new_feet_y >= plat_top_y)
                 {
                     hit_floor = true;
@@ -1068,7 +1064,7 @@ void level_resolve_entity_collision(const DynamicLevel *level,
         /* Si aterrizó en una escalera o venía de una rampa, NO colisionar con piso plano debajo */
         if (!grounded && hit_floor)
         {
-            new_y = (check_ty * TILE_SIZE) - h;
+            new_y = (check_ty << 4) - h;
             vy = 0;
             grounded = true;
         }
@@ -1079,9 +1075,9 @@ void level_resolve_entity_collision(const DynamicLevel *level,
         int32_t support_y = new_y + h;
 
         /* Los pies deben estar justo sobre el borde superior de un tile. */
-        if ((support_y % TILE_SIZE) == 0)
+        if ((support_y & 15) == 0)
         {
-            int32_t support_ty = support_y / TILE_SIZE;
+            int32_t support_ty = support_y >> 4;
 
             for (int32_t tx = start_tx; tx <= end_tx; tx++)
             {
@@ -1099,8 +1095,8 @@ void level_resolve_entity_collision(const DynamicLevel *level,
         {
             /* Si los pies están dentro de 1 o 2 px por encima del piso plano (por ejemplo al salir
              * de una rampa), ajustar suavemente al piso plano para no perder el suelo */
-            int32_t next_support_ty = (support_y + 2) / TILE_SIZE;
-            int32_t floor_top = next_support_ty * TILE_SIZE;
+            int32_t next_support_ty = (support_y + 2) >> 4;
+            int32_t floor_top = next_support_ty << 4;
             if (support_y >= floor_top - 2 && support_y < floor_top)
             {
                 for (int32_t tx = start_tx; tx <= end_tx; tx++)

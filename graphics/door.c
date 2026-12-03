@@ -28,7 +28,7 @@ void door_init(void) {
 	cd_load_image("\\DOOR.TIM", &door_tim);
 }
 
-uint8_t current_frame, timer;
+static uint8_t current_frame, timer;
 
 void door_render_instance(
     int32_t x, int32_t y,

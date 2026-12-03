@@ -147,7 +147,7 @@ void render_sprt_z(CD_TEXTURE tim, int x, int y, uint32_t w, uint32_t h, uint8_t
 		setClut(sprt, tim.clut_x, tim.clut_y);
 	}
 
-	DR_TPAGE *tpri = (DR_TPAGE*)new_primitive(0, sizeof(DR_TPAGE));
+	DR_TPAGE *tpri = (DR_TPAGE*)new_primitive(z, sizeof(DR_TPAGE));
 	setDrawTPage(tpri, 0, 0, getTPage(tim.mode & 3, 0, tim.image_x, tim.image_y));
 }
 

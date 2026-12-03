@@ -3,12 +3,17 @@
 
 #include "utils.h"
 
-RGBColor interpolateColor(RGBColor c1, RGBColor c2, float t) {
+RGBColor interpolateColor(RGBColor c1, RGBColor c2, uint16_t factor_q8) {
     RGBColor resultado;
-  
-    resultado.r = (c1.r + t * (c2.r - c1.r));
-    resultado.g = (unsigned char)(c1.g + t * (c2.g - c1.g));
-    resultado.b = (unsigned char)(c1.b + t * (c2.b - c1.b));
+
+    /* Aritmética entera en punto fijo Q8 optimizada para MIPS R3000A */
+    int32_t diff_r = (int32_t)c2.r - (int32_t)c1.r;
+    int32_t diff_g = (int32_t)c2.g - (int32_t)c1.g;
+    int32_t diff_b = (int32_t)c2.b - (int32_t)c1.b;
+
+    resultado.r = (unsigned char)((int32_t)c1.r + ((diff_r * (int32_t)factor_q8) >> 8));
+    resultado.g = (unsigned char)((int32_t)c1.g + ((diff_g * (int32_t)factor_q8) >> 8));
+    resultado.b = (unsigned char)((int32_t)c1.b + ((diff_b * (int32_t)factor_q8) >> 8));
     
     return resultado;
 }

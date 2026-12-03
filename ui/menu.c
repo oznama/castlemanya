@@ -23,13 +23,13 @@ GameState menu_display()
     uint8_t option_count = 3;
     uint8_t selected_y;
     uint8_t selected_option;
-    // Rect selector animation vars
+    // Rect selector animation vars (punto fijo Q8: 0..256, sin floats)
     RGBColor SELECTOR_COLOR_1 = {255, 0, 0};
     RGBColor SELECTOR_COLOR_2 = {68, 12, 8};
     RGBColor selector_color = SELECTOR_COLOR_1;
-    float factor = 0.0f;
-    float velocity = 0.02f;
-    int direction = 1;
+    int16_t factor_q8 = 0;
+    int16_t velocity_q8 = 5;
+    int8_t direction = 1;
 
     // Load logo image
     CD_TEXTURE texture;
@@ -43,17 +43,17 @@ GameState menu_display()
         uint16_t pressed_buttons;
         input_read(&held_buttons, &pressed_buttons, buttons_history);
 
-        // Rect selector
-        selector_color = interpolateColor(SELECTOR_COLOR_1, SELECTOR_COLOR_2, factor);
-        factor += velocity * direction;
-        if (factor >= 1.0f)
+        // Rect selector (punto fijo Q8)
+        selector_color = interpolateColor(SELECTOR_COLOR_1, SELECTOR_COLOR_2, (uint16_t)factor_q8);
+        factor_q8 += (int16_t)(velocity_q8 * direction);
+        if (factor_q8 >= 256)
         {
-            factor = 1.0f;
+            factor_q8 = 256;
             direction = -1;
         }
-        else if (factor <= 0.0f)
+        else if (factor_q8 <= 0)
         {
-            factor = 0.0f;
+            factor_q8 = 0;
             direction = 1;
         }
 

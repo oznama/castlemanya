@@ -431,10 +431,14 @@ static void level_manager_reset_projectile(Enemy *enemy)
 
 void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, int32_t cam_x, int32_t cam_y, MANY_OBJECT *many_ptr)
 {
-    if (currentRoom < 1 || currentRoom > LEVEL_01_ROOMS)
+    if (currentLevel < 1 || currentLevel > LEVELS_COUNT)
         return;
 
-    LEVEL_DATA *room_data = &LEVELS_INFO[currentLevel - 1].level_data[currentRoom - 1];
+    LEVEL_WORLD *level_info = &LEVELS_INFO[currentLevel - 1];
+    if (currentRoom < 1 || currentRoom > level_info->rooms)
+        return;
+
+    LEVEL_DATA *room_data = &level_info->level_data[currentRoom - 1];
 
     /* Si hay un evento en pantalla activo (pausa SotN), solo renderizamos sin actualizar físicas ni combate */
     if (event_banner_is_active())
@@ -990,7 +994,7 @@ LevelTransitionResult level_manager_check_transitions(uint8_t currentLevel, uint
     if (many_ptr->x <= 0)
     {
         int32_t many_mid_y = (many_ptr->y >> 8) + (MANY_COLLISION_HEIGHT / 2);
-        uint16_t many_ty = (uint16_t)(many_mid_y / TILE_SIZE);
+        uint16_t many_ty = (uint16_t)(many_mid_y >> 4);
         const BorderOpening *opening = level_border_find_opening_at(
             current_border->wall_left_openings,
             current_border->wall_left_openings_count,
@@ -1029,7 +1033,7 @@ LevelTransitionResult level_manager_check_transitions(uint8_t currentLevel, uint
     if ((int32_t)many_ptr->x >= room_max_x)
     {
         int32_t many_mid_y = (many_ptr->y >> 8) + (MANY_COLLISION_HEIGHT / 2);
-        uint16_t many_ty = (uint16_t)(many_mid_y / TILE_SIZE);
+        uint16_t many_ty = (uint16_t)(many_mid_y >> 4);
         const BorderOpening *opening = level_border_find_opening_at(
             current_border->wall_right_openings,
             current_border->wall_right_openings_count,
@@ -1067,7 +1071,7 @@ LevelTransitionResult level_manager_check_transitions(uint8_t currentLevel, uint
     if ((many_ptr->y >> 8) <= 0)
     {
         int32_t many_mid_x = (int32_t)many_ptr->x + (MANY_COLLISION_WIDTH / 2);
-        uint16_t many_tx = (uint16_t)(many_mid_x / TILE_SIZE);
+        uint16_t many_tx = (uint16_t)(many_mid_x >> 4);
         const BorderOpening *opening = level_border_find_opening_at(
             current_border->ceiling_openings,
             current_border->ceiling_openings_count,
@@ -1090,7 +1094,7 @@ LevelTransitionResult level_manager_check_transitions(uint8_t currentLevel, uint
     if ((many_ptr->y >> 8) >= room_max_y)
     {
         int32_t many_mid_x = (int32_t)many_ptr->x + (MANY_COLLISION_WIDTH / 2);
-        uint16_t many_tx = (uint16_t)(many_mid_x / TILE_SIZE);
+        uint16_t many_tx = (uint16_t)(many_mid_x >> 4);
         const BorderOpening *opening = level_border_find_opening_at(
             current_border->floor_openings,
             current_border->floor_openings_count,
