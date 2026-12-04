@@ -41,6 +41,7 @@ static void level_border_add_opening(
     openings[idx].start = start;
     openings[idx].size = size;
     openings[idx].active = 1;
+    openings[idx].progress_id = 0;
     (*count)++;
 }
 
@@ -267,6 +268,20 @@ const BorderOpening *level_border_find_opening_at(const BorderOpening *openings,
         }
     }
     return NULL;
+}
+
+bool level_border_has_opening_at(const BorderOpening *openings, uint8_t count, uint16_t pos)
+{
+    if (!openings || count == 0)
+        return false;
+
+    for (uint8_t i = 0; i < count; i++)
+    {
+        if (pos >= openings[i].start && pos < (openings[i].start + openings[i].size))
+            return true;
+    }
+
+    return false;
 }
 
 static inline bool is_in_opening(uint16_t pos, const BorderOpening *openings, uint8_t count)

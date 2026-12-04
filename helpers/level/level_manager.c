@@ -80,6 +80,205 @@ static void level_manager_progress_set(uint16_t progress_id)
     s_level_progress.flags[progress_id >> 3] |= (uint8_t)(1u << (progress_id & 7));
 }
 
+static void level_manager_progress_clear(uint16_t progress_id)
+{
+    if (progress_id == LEVEL_PROGRESS_ID_NONE || progress_id > LEVEL_PROGRESS_MAX_ID)
+        return;
+
+    s_level_progress.flags[progress_id >> 3] &= (uint8_t)~(1u << (progress_id & 7));
+}
+
+static BorderOpening *level_manager_get_openings(
+    LevelSkipBorder *border, LevelBorderSide side, uint8_t *count)
+{
+    if (!border || !count)
+        return NULL;
+
+    switch (side)
+    {
+    case LEVEL_BORDER_SIDE_FLOOR:
+        *count = border->floor_openings_count;
+        return border->floor_openings;
+    case LEVEL_BORDER_SIDE_CEILING:
+        *count = border->ceiling_openings_count;
+        return border->ceiling_openings;
+    case LEVEL_BORDER_SIDE_WALL_LEFT:
+        *count = border->wall_left_openings_count;
+        return border->wall_left_openings;
+    case LEVEL_BORDER_SIDE_WALL_RIGHT:
+        *count = border->wall_right_openings_count;
+        return border->wall_right_openings;
+    default:
+        return NULL;
+    }
+}
+
+static const BorderOpening *level_manager_get_const_openings(
+    const LevelSkipBorder *border, LevelBorderSide side, uint8_t *count)
+{
+    if (!border || !count)
+        return NULL;
+
+    switch (side)
+    {
+    case LEVEL_BORDER_SIDE_FLOOR:
+        *count = border->floor_openings_count;
+        return border->floor_openings;
+    case LEVEL_BORDER_SIDE_CEILING:
+        *count = border->ceiling_openings_count;
+        return border->ceiling_openings;
+    case LEVEL_BORDER_SIDE_WALL_LEFT:
+        *count = border->wall_left_openings_count;
+        return border->wall_left_openings;
+    case LEVEL_BORDER_SIDE_WALL_RIGHT:
+        *count = border->wall_right_openings_count;
+        return border->wall_right_openings;
+    default:
+        return NULL;
+    }
+}
+
+static int level_manager_apply_opening_progress(LevelSkipBorder *border)
+{
+    for (LevelBorderSide side = LEVEL_BORDER_SIDE_FLOOR;
+         side <= LEVEL_BORDER_SIDE_WALL_RIGHT;
+         side++)
+    {
+        uint8_t count = 0;
+        BorderOpening *openings = level_manager_get_openings(border, side, &count);
+        if (!openings || count > LEVEL_MAX_OPENINGS)
+            return -1;
+
+        for (uint8_t i = 0; i < count; i++)
+        {
+            if (openings[i].progress_id > LEVEL_PROGRESS_MAX_ID)
+                return -1;
+        }
+    }
+
+    for (LevelBorderSide side = LEVEL_BORDER_SIDE_FLOOR;
+         side <= LEVEL_BORDER_SIDE_WALL_RIGHT;
+         side++)
+    {
+        uint8_t count = 0;
+        BorderOpening *openings = level_manager_get_openings(border, side, &count);
+        for (uint8_t i = 0; i < count; i++)
+        {
+            if (openings[i].progress_id != LEVEL_PROGRESS_ID_NONE &&
+                level_manager_progress_has(openings[i].progress_id))
+            {
+                openings[i].active = !openings[i].active;
+            }
+        }
+    }
+
+    return 0;
+}
+
+static void level_manager_rebuild_current_room_geometry(void)
+{
+    LevelCamera camera = s_current_level.camera;
+    CD_TEXTURE backgrounds[BACKGROUND_MAX];
+    LevelDoor doors[LEVEL_MAX_DOORS];
+    uint8_t background_count = s_current_level.background_count;
+    uint8_t door_count = s_current_level.door_count;
+
+    memcpy(backgrounds, s_current_level.background, sizeof(backgrounds));
+    memcpy(doors, s_current_level.doors, sizeof(doors));
+
+    level_generate_base(
+        &s_current_level,
+        s_current_room_data.width_tiles,
+        s_current_room_data.height_tiles,
+        s_current_room_data.level_orientation,
+        &s_tileset_tim,
+        &s_default_theme,
+        s_current_room_data.skip_border);
+    level_draw(s_current_room_level, s_current_room_index, &s_current_level, &s_default_theme);
+
+    memcpy(s_current_level.background, backgrounds, sizeof(backgrounds));
+    s_current_level.background_count = background_count;
+    memcpy(s_current_level.doors, doors, sizeof(doors));
+    s_current_level.door_count = door_count;
+    s_current_level.camera = camera;
+}
+
+static uint8_t level_manager_player_overlaps_closed_opening(
+    LevelBorderSide side, const BorderOpening *opening, const LevelSkipBorder *border)
+{
+    int32_t opening_x;
+    int32_t opening_y;
+    int32_t opening_width;
+    int32_t opening_height;
+
+    if ((side == LEVEL_BORDER_SIDE_FLOOR && border->skip_floor) ||
+        (side == LEVEL_BORDER_SIDE_CEILING && border->skip_ceiling) ||
+        (side == LEVEL_BORDER_SIDE_WALL_LEFT && border->skip_wall_left) ||
+        (side == LEVEL_BORDER_SIDE_WALL_RIGHT && border->skip_wall_rigth))
+    {
+        return 0;
+    }
+
+    switch (side)
+    {
+    case LEVEL_BORDER_SIDE_FLOOR:
+        opening_x = (int32_t)opening->start * TILE_SIZE;
+        opening_y = (int32_t)s_current_level.pixel_height - (3 * TILE_SIZE);
+        opening_width = (int32_t)opening->size * TILE_SIZE;
+        opening_height = 3 * TILE_SIZE;
+        break;
+    case LEVEL_BORDER_SIDE_CEILING:
+        opening_x = (int32_t)opening->start * TILE_SIZE;
+        opening_y = 0;
+        opening_width = (int32_t)opening->size * TILE_SIZE;
+        opening_height = TILE_SIZE;
+        break;
+    case LEVEL_BORDER_SIDE_WALL_LEFT:
+        opening_x = 0;
+        opening_y = (int32_t)opening->start * TILE_SIZE;
+        opening_width = 2 * TILE_SIZE;
+        opening_height = (int32_t)opening->size * TILE_SIZE;
+        break;
+    case LEVEL_BORDER_SIDE_WALL_RIGHT:
+        opening_x = (int32_t)s_current_level.pixel_width - (2 * TILE_SIZE);
+        opening_y = (int32_t)opening->start * TILE_SIZE;
+        opening_width = 2 * TILE_SIZE;
+        opening_height = (int32_t)opening->size * TILE_SIZE;
+        break;
+    default:
+        return 0;
+    }
+
+    MANY_OBJECT *many_ptr = many_get_instance();
+    return check_collision_box_int(
+        many_ptr->x,
+        (int32_t)(many_ptr->y >> 8),
+        MANY_COLLISION_WIDTH,
+        MANY_COLLISION_HEIGHT,
+        opening_x,
+        opening_y,
+        opening_width,
+        opening_height);
+}
+
+static uint8_t level_manager_border_side_skipped(
+    const LevelSkipBorder *border, LevelBorderSide side)
+{
+    switch (side)
+    {
+    case LEVEL_BORDER_SIDE_FLOOR:
+        return border->skip_floor;
+    case LEVEL_BORDER_SIDE_CEILING:
+        return border->skip_ceiling;
+    case LEVEL_BORDER_SIDE_WALL_LEFT:
+        return border->skip_wall_left;
+    case LEVEL_BORDER_SIDE_WALL_RIGHT:
+        return border->skip_wall_rigth;
+    default:
+        return 1;
+    }
+}
+
 static LEVEL_DATA *level_manager_get_current_room_data(uint8_t currentLevel, uint8_t currentRoom)
 {
     if (currentLevel != s_current_room_level || currentRoom != s_current_room_index)
@@ -103,6 +302,77 @@ int level_manager_get_progress_state(LevelProgress *progress)
         return -1;
 
     memcpy(progress, &s_level_progress, sizeof(s_level_progress));
+    return 0;
+}
+
+int level_manager_set_opening_active(uint8_t level, uint8_t room, LevelBorderSide side,
+                                     uint8_t opening_index, uint8_t active)
+{
+    if (level < 1 || level > LEVELS_COUNT || active > 1)
+        return -1;
+
+    const LEVEL_WORLD *level_info = LEVELS_INFO[level - 1];
+    if (room < 1 || room > level_info->rooms)
+        return -1;
+
+    const LevelSkipBorder *base_border = &level_info->level_data[room - 1].skip_border;
+    uint8_t opening_count = 0;
+    const BorderOpening *base_openings =
+        level_manager_get_const_openings(base_border, side, &opening_count);
+    if (!base_openings || opening_count > LEVEL_MAX_OPENINGS || opening_index >= opening_count)
+        return -1;
+
+    const BorderOpening *base_opening = &base_openings[opening_index];
+    if (base_opening->progress_id > LEVEL_PROGRESS_MAX_ID)
+        return -1;
+
+    uint8_t is_current_room = (level == s_current_room_level && room == s_current_room_index);
+    BorderOpening *runtime_opening = NULL;
+    uint8_t current_active = base_opening->active;
+    if (is_current_room)
+    {
+        uint8_t runtime_count = 0;
+        BorderOpening *runtime_openings =
+            level_manager_get_openings(&s_current_room_data.skip_border, side, &runtime_count);
+        if (!runtime_openings || opening_index >= runtime_count)
+            return -1;
+
+        runtime_opening = &runtime_openings[opening_index];
+        current_active = runtime_opening->active;
+        if (!active && runtime_opening->active &&
+            level_manager_player_overlaps_closed_opening(side, runtime_opening, base_border))
+        {
+            return -1;
+        }
+    }
+    else if (base_opening->progress_id == LEVEL_PROGRESS_ID_NONE)
+    {
+        return -1;
+    }
+
+    if (!is_current_room && level_manager_progress_has(base_opening->progress_id))
+        current_active = !current_active;
+
+    if (active == current_active)
+        return 0;
+
+    if (level_manager_border_side_skipped(base_border, side))
+        return -1;
+
+    if (base_opening->progress_id != LEVEL_PROGRESS_ID_NONE)
+    {
+        if (active != base_opening->active)
+            level_manager_progress_set(base_opening->progress_id);
+        else
+            level_manager_progress_clear(base_opening->progress_id);
+    }
+
+    if (runtime_opening && runtime_opening->active != active)
+    {
+        runtime_opening->active = active;
+        level_manager_rebuild_current_room_geometry();
+    }
+
     return 0;
 }
 
@@ -467,6 +737,13 @@ int level_manager_load_room(uint8_t currentLevel, uint8_t currentRoom)
 
     memcpy(&s_current_room_data, &level_info->level_data[currentRoom - 1],
            sizeof(s_current_room_data));
+    if (level_manager_apply_opening_progress(&s_current_room_data.skip_border) != 0)
+    {
+        printf("Error: configuracion de aberturas invalida en nivel %u, habitacion %u\n",
+               currentLevel, currentRoom);
+        return -1;
+    }
+
     for (uint8_t i = 0; i < ARRAY_TWENTY; i++)
     {
         const MiscObject *misc = &s_current_room_data.miscObjects[i];
@@ -808,6 +1085,15 @@ LevelTransitionResult level_manager_check_transitions(uint8_t currentLevel, uint
             result.custom_spawn_y = (opening->target_y >= 0) ? opening->target_y : -1;
             return result;
         }
+        else if (!opening && !level_manager_border_side_skipped(
+                     current_border, LEVEL_BORDER_SIDE_WALL_LEFT) &&
+                 level_border_has_opening_at(
+                     current_border->wall_left_openings,
+                     current_border->wall_left_openings_count,
+                     many_ty))
+        {
+            return result;
+        }
         else if (currentRoom > 1)
         {
             result.triggered = 1;
@@ -845,6 +1131,15 @@ LevelTransitionResult level_manager_check_transitions(uint8_t currentLevel, uint
             result.spawn_at_exit = 0;
             result.custom_spawn_x = (opening->target_x >= 0) ? opening->target_x : -1;
             result.custom_spawn_y = (opening->target_y >= 0) ? opening->target_y : -1;
+            return result;
+        }
+        else if (!opening && !level_manager_border_side_skipped(
+                     current_border, LEVEL_BORDER_SIDE_WALL_RIGHT) &&
+                 level_border_has_opening_at(
+                     current_border->wall_right_openings,
+                     current_border->wall_right_openings_count,
+                     many_ty))
+        {
             return result;
         }
         else if (currentRoom < level_info->rooms)

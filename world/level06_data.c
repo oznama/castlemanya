@@ -10,8 +10,8 @@ const LEVEL_WORLD level06_data = {
 				.skip_border = {
 					.skip_wall_left = 1, .skip_wall_rigth = 1, .skip_ceiling = 1,
 					.floor_openings = {
-						{ .start = 7, .size = 6, .active = 1 },
-						{ .start = 20, .size = 6, .active = 1 }
+						{ .start = 7, .size = 6, .active = 1, .progress_id = LEVEL_PROGRESS_OPENING_L06_R01_FLOOR_0 },
+						{ .start = 20, .size = 6, .active = 1, .progress_id = LEVEL_PROGRESS_OPENING_L06_R01_FLOOR_1 }
 					},
 					.floor_openings_count = 2
 				}
@@ -20,7 +20,7 @@ const LEVEL_WORLD level06_data = {
 				.width_tiles = 30, .height_tiles = LEVEL_MAX_WIDTH, .level_orientation = LEVEL_VERTICAL,
 				.skip_border = {
 					.wall_left_openings = {
-						{ .start = 120, .size = 5, .active = 1 }
+						{ .start = 120, .size = 5, .active = 1, .progress_id = LEVEL_PROGRESS_OPENING_L06_R02_WALL_LEFT_0 }
 					},
 					.wall_left_openings_count = 1,
 				}

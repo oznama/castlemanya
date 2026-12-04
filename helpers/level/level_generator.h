@@ -97,6 +97,7 @@ typedef struct
     uint8_t target_level; /* 0 = mismo nivel, >0 = nivel especifico (1-based) */
     int16_t target_x;     /* Posicion X en pixeles en destino (-1 = automatico segun direccion) */
     int16_t target_y;     /* Posicion Y en pixeles en destino (-1 = automatico segun piso) */
+    uint16_t progress_id; /* 0 = solo runtime; el flag indica que active difiere de la configuracion base */
 } BorderOpening;
 
 /* Configuracion avanzada de bordes con soporte para omitir bordes completos
@@ -244,6 +245,7 @@ void level_border_add_wall_right_opening(LevelSkipBorder *border, uint16_t start
  * Retorna puntero a la abertura o NULL si ninguna coincide.
  */
 const BorderOpening *level_border_find_opening_at(const BorderOpening *openings, uint8_t count, uint16_t pos);
+bool level_border_has_opening_at(const BorderOpening *openings, uint8_t count, uint16_t pos);
 
 /**
  * Genera el perimetro del nivel: piso, techo y paredes con sus respectivas texturas.
