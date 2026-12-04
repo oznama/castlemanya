@@ -28,6 +28,22 @@ static const LevelTile *level_tile_at_const(
         : &level->tiles[ty][tx];
 }
 
+static void level_border_add_opening(
+    BorderOpening *openings,
+    uint8_t *count,
+    uint16_t start,
+    uint16_t size)
+{
+    if (!openings || !count || *count >= LEVEL_MAX_OPENINGS)
+        return;
+
+    uint8_t idx = *count;
+    openings[idx].start = start;
+    openings[idx].size = size;
+    openings[idx].active = 1;
+    (*count)++;
+}
+
 void level_init(DynamicLevel *level, uint16_t width_tiles, uint16_t height_tiles, LEVEL_ORIENTATION level_orientation, CD_TEXTURE *tileset_tim)
 {
     if (!level)
@@ -208,50 +224,34 @@ void level_set_exit_door(DynamicLevel *level, int32_t x, int32_t y, uint8_t rota
 
 void level_border_add_floor_opening(LevelSkipBorder *border, uint16_t start_tx, uint16_t size_tx)
 {
-    if (!border || border->floor_openings_count >= LEVEL_MAX_OPENINGS)
+    if (!border)
         return;
 
-    uint8_t idx = border->floor_openings_count;
-    border->floor_openings[idx].start = start_tx;
-    border->floor_openings[idx].size = size_tx;
-    border->floor_openings[idx].active = 1;
-    border->floor_openings_count++;
+    level_border_add_opening(border->floor_openings, &border->floor_openings_count, start_tx, size_tx);
 }
 
 void level_border_add_ceiling_opening(LevelSkipBorder *border, uint16_t start_tx, uint16_t size_tx)
 {
-    if (!border || border->ceiling_openings_count >= LEVEL_MAX_OPENINGS)
+    if (!border)
         return;
 
-    uint8_t idx = border->ceiling_openings_count;
-    border->ceiling_openings[idx].start = start_tx;
-    border->ceiling_openings[idx].size = size_tx;
-    border->ceiling_openings[idx].active = 1;
-    border->ceiling_openings_count++;
+    level_border_add_opening(border->ceiling_openings, &border->ceiling_openings_count, start_tx, size_tx);
 }
 
 void level_border_add_wall_left_opening(LevelSkipBorder *border, uint16_t start_ty, uint16_t size_ty)
 {
-    if (!border || border->wall_left_openings_count >= LEVEL_MAX_OPENINGS)
+    if (!border)
         return;
 
-    uint8_t idx = border->wall_left_openings_count;
-    border->wall_left_openings[idx].start = start_ty;
-    border->wall_left_openings[idx].size = size_ty;
-    border->wall_left_openings[idx].active = 1;
-    border->wall_left_openings_count++;
+    level_border_add_opening(border->wall_left_openings, &border->wall_left_openings_count, start_ty, size_ty);
 }
 
 void level_border_add_wall_right_opening(LevelSkipBorder *border, uint16_t start_ty, uint16_t size_ty)
 {
-    if (!border || border->wall_right_openings_count >= LEVEL_MAX_OPENINGS)
+    if (!border)
         return;
 
-    uint8_t idx = border->wall_right_openings_count;
-    border->wall_right_openings[idx].start = start_ty;
-    border->wall_right_openings[idx].size = size_ty;
-    border->wall_right_openings[idx].active = 1;
-    border->wall_right_openings_count++;
+    level_border_add_opening(border->wall_right_openings, &border->wall_right_openings_count, start_ty, size_ty);
 }
 
 const BorderOpening *level_border_find_opening_at(const BorderOpening *openings, uint8_t count, uint16_t pos)
