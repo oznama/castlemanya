@@ -88,9 +88,14 @@
 			<file name="MANYMISC.TIM" 	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/many/Many-misc.tim" />
 			<file name="BAT.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Bat-sprite.tim" />
 			<file name="ZOMBIE.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Zombie-sprite.tim" />
-			<file name="BLDZOMB.TIM" 	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Bloody-Zombie-sprite.tim" />
 			<file name="SKELETON.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Skeleton-sprite.tim" />
+			<file name="SKTSLD.TIM" 	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Skeleton-soldier.tim" />
 			<file name="EARTHDEM.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Earth-demon.tim" />
+			<file name="IORIBASE.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Iori-base.tim" />
+			<file name="IORIRUN.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Iori-run.tim" />
+			<file name="IORIATK.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Iori-attack.tim" />
+			<file name="IORIP1.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Iori-tonysha.tim" />
+			<file name="IORIP2.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Iori-gof.tim" />
 			<!--
 				This file is only required if you are using dynamic linking
 				(see the system/dynlink example). It contains the executable's

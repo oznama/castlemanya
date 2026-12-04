@@ -9,14 +9,14 @@ typedef enum
     ENEMY_NONE = 0,
     ENEMY_BAT,
     ENEMY_ZOMBIE,
-    ENEMY_BLOODY_ZOMBIE,
     ENEMY_SKELETON,
+    ENEMY_SKELETON_SOLDIER,
     ENEMY_FLYING_DEMON
 } EnemyType;
 
 typedef enum {
     WEAPON_TYPE_NONE = 0,
-    WEAPON_TYPE_ATTACHED,  /* Arma física acoplada al enemigo (ej. Cuchillo Bloody-Zombie) */
+    WEAPON_TYPE_ATTACHED,  /* Arma física acoplada al enemigo (ej. Cuchillo Skeleton soldier) */
     WEAPON_TYPE_PROJECTILE /* Arma arrojadiza/parabólica independiente (ej. Hueso Skeleton) */
 } EnemyWeaponType;
 

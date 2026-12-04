@@ -5,6 +5,8 @@
 
 // Proyectiles
 #define GROUND_ENEMY_FP_SHIFT 8
+#define GROUND_ENEMY_WEAPON_W 27
+#define GROUND_ENEMY_WEAPON_H 13
 
 typedef enum
 {

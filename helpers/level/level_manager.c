@@ -148,11 +148,11 @@ LEVEL_WORLD LEVELS_INFO[LEVELS_COUNT] = {
                 .width_tiles = 70, .height_tiles = 30, .level_orientation = LEVEL_HORIZONTAL,
                 .background_count = 1, .background_indices = {1},
                 .enemies = {
-                    [0] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 280, .y = 112 },
-                    [1] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 790, .y = 192 },
-                    [2] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 658, .y = 368 },
+                    [0] = { .type = ENEMY_SKELETON_SOLDIER, .active = 1, .x = 280, .y = 112 },
+                    [1] = { .type = ENEMY_SKELETON_SOLDIER, .active = 1, .x = 790, .y = 192 },
+                    [2] = { .type = ENEMY_SKELETON_SOLDIER, .active = 1, .x = 658, .y = 368 },
                     [3] = { .type = ENEMY_SKELETON, .active = 1, .x = 510, .y = 336 },
-                    [4] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 244, .y = 352 },
+                    [4] = { .type = ENEMY_SKELETON_SOLDIER, .active = 1, .x = 244, .y = 352 },
                     [5] = { .type = ENEMY_BAT, .active = 1, .x = 300, .y = 250 },
                     [6] = { .type = ENEMY_BAT, .active = 1, .x = 176, .y = 250 },
                     [7] = { .type = ENEMY_SKELETON, .active = 1, .x = 578, .y = 96 },
@@ -194,10 +194,10 @@ LEVEL_WORLD LEVELS_INFO[LEVELS_COUNT] = {
                     [0] = {.type = MISC_LIFEUP, .x = 1270, .y = 128, .vertical_direction = 1, .active = 1}
                 },
                 .enemies = {
-                    [0] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 600, .y = 64 },
-                    [1] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 1500, .y = 224 },
-                    [2] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 1300, .y = 384 },
-                    [3] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 500, .y = 416 },
+                    [0] = { .type = ENEMY_SKELETON_SOLDIER, .active = 1, .x = 600, .y = 64 },
+                    [1] = { .type = ENEMY_SKELETON_SOLDIER, .active = 1, .x = 1500, .y = 224 },
+                    [2] = { .type = ENEMY_SKELETON_SOLDIER, .active = 1, .x = 1300, .y = 384 },
+                    [3] = { .type = ENEMY_SKELETON_SOLDIER, .active = 1, .x = 500, .y = 416 },
                     [4] = { .type = ENEMY_SKELETON, .active = 1, .x = 600, .y = 656 },
                     [5] = { .type = ENEMY_SKELETON, .active = 1, .x = 1500, .y = 736 },
                     [6] = { .type = ENEMY_SKELETON, .active = 1, .x = 400, .y = 912 },
@@ -601,7 +601,14 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
                 enemy->projectile_y_fp >> GROUND_ENEMY_FP_SHIFT;
             int32_t projectile_screen_x = projectile_x - cam_x;
             int32_t projectile_screen_y = projectile_y - cam_y;
-            int32_t projectile_size = enemy->weapon_offset;
+            int32_t projectile_w = enemy->weapon_offset;
+            int32_t projectile_h = enemy->weapon_offset;
+
+            if (enemy->type == ENEMY_SKELETON)
+            {
+                projectile_w = GROUND_ENEMY_WEAPON_W;
+                projectile_h = GROUND_ENEMY_WEAPON_H;
+            }
 
             uint8_t touches_many =
                 many_ptr->hp > 0 &&
@@ -609,19 +616,19 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
                     (int32_t)many_ptr->x, many_full_y,
                     MANY_COLLISION_WIDTH, MANY_COLLISION_HEIGHT,
                     projectile_x, projectile_y,
-                    projectile_size, projectile_size);
+                    projectile_w, projectile_h);
 
             uint8_t outside_screen =
-                projectile_screen_x + projectile_size <= 0 ||
+                projectile_screen_x + projectile_w <= 0 ||
                 projectile_screen_x >= SCREEN_XRES ||
-                projectile_screen_y + projectile_size <= 0 ||
+                projectile_screen_y + projectile_h <= 0 ||
                 projectile_screen_y >= SCREEN_YRES;
 
             uint8_t hits_hurtbox = many_can_take_damage &&
                 check_collision_box_int(
                     many_hurt_x, many_hurt_y, many_hurt_w, many_hurt_h,
                     projectile_x, projectile_y,
-                    projectile_size, projectile_size);
+                    projectile_w, projectile_h);
 
             if (hits_hurtbox)
             {
