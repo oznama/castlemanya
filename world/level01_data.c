@@ -1,7 +1,7 @@
 #include "level_config.h"
 #include "level01.h"
 
-LEVEL_WORLD level01_data = {
+const LEVEL_WORLD level01_data = {
         .tilename = "TLSTEXT",.bgname = {"BGEXT", "BGCVRNG"},
 		.level_data = {
 			[0] = {
@@ -174,7 +174,7 @@ LEVEL_WORLD level01_data = {
                 .width_tiles = 30, .height_tiles = 15, .level_orientation = LEVEL_HORIZONTAL,
                 .background_count = 1, .background_indices = {1},
                 .miscObjects = {
-                    [0] = {.type = RELIC_VAMPIRE_KILLER, .x = 48, .y = 140, .vertical_direction = 1, .active = 1}
+                    [0] = {.type = RELIC_VAMPIRE_KILLER, .x = 48, .y = 140, .vertical_direction = 1, .active = 1, .progress_id = LEVEL_PROGRESS_VAMPIRE_KILLER}
                 },
                 .enemies = {
                     [0] = { .type = ENEMY_IORI, .active = 1, .x = 130, .y = 144 }

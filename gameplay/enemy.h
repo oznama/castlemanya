@@ -29,6 +29,7 @@ typedef struct
     EnemyWeaponType weaponType;
     uint8_t active;
     uint8_t state; // Estado interno del enemigo específico
+    uint16_t progress_id;
 
     // Posición y física
     int32_t x;          // Coordenada X en espacio de mundo

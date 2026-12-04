@@ -18,6 +18,10 @@
 
 /* Nivel dinámico alojado estáticamente en memoria BSS (evita ~8.5KB en el stack) */
 static DynamicLevel s_current_level;
+static LEVEL_DATA s_current_room_data;
+static uint8_t s_current_room_level;
+static uint8_t s_current_room_index;
+static LevelProgress s_level_progress;
 
 /* Caché de texturas para evitar lecturas redundantes del CD */
 static CD_TEXTURE s_tileset_tim;
@@ -57,6 +61,49 @@ const LevelThemeTextures *level_manager_get_default_theme(void)
 DynamicLevel *level_manager_get_current_level(void)
 {
     return &s_current_level;
+}
+
+static uint8_t level_manager_progress_has(uint16_t progress_id)
+{
+    if (progress_id == LEVEL_PROGRESS_ID_NONE || progress_id > LEVEL_PROGRESS_MAX_ID)
+        return 0;
+
+    return (s_level_progress.flags[progress_id >> 3] &
+            (uint8_t)(1u << (progress_id & 7))) != 0;
+}
+
+static void level_manager_progress_set(uint16_t progress_id)
+{
+    if (progress_id == LEVEL_PROGRESS_ID_NONE || progress_id > LEVEL_PROGRESS_MAX_ID)
+        return;
+
+    s_level_progress.flags[progress_id >> 3] |= (uint8_t)(1u << (progress_id & 7));
+}
+
+static LEVEL_DATA *level_manager_get_current_room_data(uint8_t currentLevel, uint8_t currentRoom)
+{
+    if (currentLevel != s_current_room_level || currentRoom != s_current_room_index)
+        return NULL;
+
+    return &s_current_room_data;
+}
+
+int level_manager_set_progress_state(const LevelProgress *progress)
+{
+    if (!progress)
+        return -1;
+
+    memcpy(&s_level_progress, progress, sizeof(s_level_progress));
+    return 0;
+}
+
+int level_manager_get_progress_state(LevelProgress *progress)
+{
+    if (!progress)
+        return -1;
+
+    memcpy(progress, &s_level_progress, sizeof(s_level_progress));
+    return 0;
 }
 
 void level_draw(uint8_t currentLevel, uint8_t currentRoom, DynamicLevel *level, const LevelThemeTextures *theme) {
@@ -109,11 +156,13 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
     if (currentLevel < 1 || currentLevel > LEVELS_COUNT)
         return;
 
-    LEVEL_WORLD *level_info = LEVELS_INFO[currentLevel - 1];
+    const LEVEL_WORLD *level_info = LEVELS_INFO[currentLevel - 1];
     if (currentRoom < 1 || currentRoom > level_info->rooms)
         return;
 
-    LEVEL_DATA *room_data = &level_info->level_data[currentRoom - 1];
+    LEVEL_DATA *room_data = level_manager_get_current_room_data(currentLevel, currentRoom);
+    if (!room_data)
+        return;
 
     /* Si hay un evento en pantalla activo (pausa SotN), solo renderizamos sin actualizar físicas ni combate */
     if (event_banner_is_active())
@@ -174,6 +223,7 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
             if (relic_touched)
             {
                 many_collect_relic(many_ptr, misc->type);
+                level_manager_progress_set(misc->progress_id);
             }
         }
         else
@@ -366,6 +416,11 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
                 if (killed)
                 {
                     many_add_exp(many_ptr, enemy->exp);
+                    if (enemy->progress_id != LEVEL_PROGRESS_ID_NONE)
+                    {
+                        level_manager_progress_set(enemy->progress_id);
+                        enemy->type = ENEMY_NONE;
+                    }
                     continue;
                 }
             }
@@ -406,11 +461,37 @@ int level_manager_load_room(uint8_t currentLevel, uint8_t currentRoom)
 
     misc_hit_effects_clear();
 
-    LEVEL_WORLD *level_info = LEVELS_INFO[currentLevel - 1];
+    const LEVEL_WORLD *level_info = LEVELS_INFO[currentLevel - 1];
     if (currentRoom < 1 || currentRoom > level_info->rooms)
         return -1;
 
-    LEVEL_DATA *room_data = &level_info->level_data[currentRoom - 1];
+    memcpy(&s_current_room_data, &level_info->level_data[currentRoom - 1],
+           sizeof(s_current_room_data));
+    for (uint8_t i = 0; i < ARRAY_TWENTY; i++)
+    {
+        const MiscObject *misc = &s_current_room_data.miscObjects[i];
+        if (misc->progress_id > LEVEL_PROGRESS_MAX_ID ||
+            (misc->type > 0 && misc->type < MISC_CANDLE &&
+             misc->progress_id == LEVEL_PROGRESS_ID_NONE))
+        {
+            printf("Error: configuracion de progreso invalida en nivel %u, habitacion %u, objeto %u\n",
+                   currentLevel, currentRoom, i);
+            return -1;
+        }
+    }
+    for (uint8_t i = 0; i < MAX_ROOM_ENEMIES; i++)
+    {
+        if (s_current_room_data.enemies[i].progress_id > LEVEL_PROGRESS_MAX_ID)
+        {
+            printf("Error: progress id invalido en nivel %u, habitacion %u, enemigo %u\n",
+                   currentLevel, currentRoom, i);
+            return -1;
+        }
+    }
+
+    s_current_room_level = currentLevel;
+    s_current_room_index = currentRoom;
+    LEVEL_DATA *room_data = &s_current_room_data;
 
     for (uint8_t i = 0; i < ARRAY_TWENTY; i++)
     {
@@ -452,6 +533,9 @@ int level_manager_load_room(uint8_t currentLevel, uint8_t currentRoom)
                 // misc->y -= 16;
             }
         }
+
+        if (level_manager_progress_has(misc->progress_id))
+            misc->active = 0;
     }
 
     /* Restablecer enemigos de la habitación a sus posiciones iniciales */
@@ -460,6 +544,13 @@ int level_manager_load_room(uint8_t currentLevel, uint8_t currentRoom)
         Enemy *enemy = &room_data->enemies[i];
         if (enemy->type != ENEMY_NONE)
         {
+            if (level_manager_progress_has(enemy->progress_id))
+            {
+                enemy->type = ENEMY_NONE;
+                enemy->active = 0;
+                continue;
+            }
+
             if (enemy->initial_x == 0 && enemy->initial_y == 0 && (enemy->x != 0 || enemy->y != 0))
             {
                 enemy->initial_x = enemy->x;
@@ -636,7 +727,14 @@ LevelTransitionResult level_manager_check_transitions(uint8_t currentLevel, uint
     if (currentLevel < 1 || currentLevel > LEVELS_COUNT)
         return result;
 
-    LEVEL_WORLD *level_info = LEVELS_INFO[currentLevel - 1];
+    const LEVEL_WORLD *level_info = LEVELS_INFO[currentLevel - 1];
+    if (currentRoom < 1 || currentRoom > level_info->rooms)
+        return result;
+
+    LEVEL_DATA *room_data = level_manager_get_current_room_data(currentLevel, currentRoom);
+    if (!room_data)
+        return result;
+
     MANY_OBJECT *many_ptr = many_get_instance();
 
     /* Bounding box de los pies de Many (enteros sin floats) */
@@ -687,7 +785,7 @@ LevelTransitionResult level_manager_check_transitions(uint8_t currentLevel, uint
     /* 2. Comprobar bordes de cuarto y aberturas/huecos configurados */
     LevelDoor *active_enter_door = level_get_enter_door(&s_current_level);
     LevelDoor *active_exit_door = level_get_exit_door(&s_current_level);
-    const LevelSkipBorder *current_border = &level_info->level_data[currentRoom - 1].skip_border;
+    const LevelSkipBorder *current_border = &room_data->skip_border;
 
     /* Borde Izquierdo */
     if (many_ptr->x <= 0)

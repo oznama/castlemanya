@@ -1,6 +1,6 @@
 #include "level_config.h"
 
-LEVEL_WORLD level05_data = {
+const LEVEL_WORLD level05_data = {
         .tilename = "TLSTCLD", .bgname = {"BGCOLD"},
 		.level_data = {
 			[0] = {

@@ -42,6 +42,7 @@ typedef struct
     uint8_t horizontal_direction;
     uint8_t active;
     uint8_t value;
+    uint16_t progress_id;
 } MiscObject;
 
 

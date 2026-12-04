@@ -1,7 +1,7 @@
 #include "level_config.h"
 #include "level06.h"
 
-LEVEL_WORLD level06_data = {
+const LEVEL_WORLD level06_data = {
         .tilename = "TLSTGRN", .bgname = {"BGGROUND"},
 		.exit_door = {.x = 442, .y = 80, .rotateu = 1, .open = 0, .active = 1},
 		.level_data = {

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <stdint.h>
+
 #include "level_generator.h"
 #include "../../gameplay/many.h"
 #include "../../gameplay/misc.h"
@@ -10,6 +12,19 @@
 #define LEVEL_MAX_ROOMS 10
 #define ARRAY_TWENTY 20
 #define MAX_ROOM_ENEMIES 12
+#define LEVEL_PROGRESS_MAX_ID 4095
+#define LEVEL_PROGRESS_FLAG_BYTES ((LEVEL_PROGRESS_MAX_ID + 8) / 8)
+
+typedef enum
+{
+    LEVEL_PROGRESS_ID_NONE = 0,
+    LEVEL_PROGRESS_VAMPIRE_KILLER = 1
+} LevelProgressId;
+
+typedef struct
+{
+    uint8_t flags[LEVEL_PROGRESS_FLAG_BYTES];
+} LevelProgress;
 
 typedef struct
 {
@@ -53,6 +68,10 @@ DynamicLevel *level_manager_get_current_level(void);
 
 /* Carga el tileset (con cache VRAM), fondos y construye el cuarto actual */
 int level_manager_load_room(uint8_t currentLevel, uint8_t currentRoom);
+
+/* Copia el progreso en memoria; cargarlo antes de construir una room lo aplica al entrar. */
+int level_manager_set_progress_state(const LevelProgress *progress);
+int level_manager_get_progress_state(LevelProgress *progress);
 
 /* Posiciona a Many según de dónde viene (inicio, nivel anterior/siguiente o hueco personalizado) */
 void level_manager_spawn_player(uint8_t currentLevel, uint8_t currentRoom,

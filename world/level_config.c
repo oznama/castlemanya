@@ -1,6 +1,6 @@
 #include "level_config.h"
 
-LEVEL_WORLD *const LEVELS_INFO[LEVELS_COUNT] = {
+const LEVEL_WORLD *const LEVELS_INFO[LEVELS_COUNT] = {
     [0] = &level01_data,
     [1] = &level02_data,
     [2] = &level03_data,

@@ -1,6 +1,6 @@
 #include "level_config.h"
 
-LEVEL_WORLD level04_data = {
+const LEVEL_WORLD level04_data = {
         .tilename = "TLSTCAS", .bgname = {"BGCASTLE"},
         .enter_door = {.x = 28, .y = 272, .rotateu = 0, .open = 0, .active = 1},
         .exit_door = {.x = 600, .y = 272, .rotateu = 1, .open = 0, .active = 1},
