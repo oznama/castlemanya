@@ -3,6 +3,7 @@
 #include "zombie.h"
 #include "ground_enemy.h"
 #include "flying_demon.h"
+#include "iori.h"
 
 void enemy_system_init(void)
 {
@@ -10,6 +11,7 @@ void enemy_system_init(void)
     zombie_init();
     ground_enemy_init();
     flying_demon_init();
+    iori_init();
 }
 
 void enemy_init(Enemy *enemy, EnemyType type, int32_t x, int32_t y)
@@ -38,6 +40,9 @@ void enemy_init(Enemy *enemy, EnemyType type, int32_t x, int32_t y)
         break;
     case ENEMY_FLYING_DEMON:
         flying_demon_setup(enemy, x, y);
+        break;
+    case ENEMY_IORI:
+        iori_setup(enemy, x, y);
         break;
     default:
         enemy->active = 0;
@@ -84,6 +89,9 @@ void enemy_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t level_w,
     case ENEMY_FLYING_DEMON:
         flying_demon_update(enemy, many_x, many_y, level_w, level_h);
         break;
+    case ENEMY_IORI:
+        iori_update(enemy, many_x, many_y, level_w, level_h);
+        break;
     default:
         break;
     }
@@ -111,6 +119,9 @@ void enemy_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
     case ENEMY_FLYING_DEMON:
         flying_demon_render(enemy, cam_x, cam_y);
         break;
+    case ENEMY_IORI:
+        iori_render(enemy, cam_x, cam_y);
+        break;
     default:
         break;
     }
@@ -125,6 +136,8 @@ uint8_t enemy_take_damage(Enemy *enemy, uint16_t damage)
     {
     case ENEMY_ZOMBIE:
         return zombie_take_damage(enemy, damage);
+    case ENEMY_IORI:
+        return iori_take_damage(enemy, damage);
     default:
         break;
     }

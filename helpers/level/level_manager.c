@@ -6,6 +6,7 @@
 #include "../../gameplay/many.h"
 #include "../../gameplay/zombie.h"
 #include "../../gameplay/ground_enemy.h"
+#include "../../gameplay/iori.h"
 #include "../../graphics/graphic.h"
 #include "../../helpers/utils.h"
 #include "../../ui/event_banner.h"
@@ -220,6 +221,9 @@ LEVEL_WORLD LEVELS_INFO[LEVELS_COUNT] = {
                 .background_count = 1, .background_indices = {1},
                 .miscObjects = {
                     [0] = {.type = RELIC_VAMPIRE_KILLER, .x = 48, .y = 140, .vertical_direction = 1, .active = 1}
+                },
+                .enemies = {
+                    [0] = { .type = ENEMY_IORI, .active = 1, .x = 130, .y = 144 }
                 },
                 .skip_border = {
                     .wall_right_openings = {
@@ -563,13 +567,26 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
         int32_t attached_weapon_w = 0;
         int32_t attached_weapon_h = 0;
 
-        uint8_t attached_weapon_active =
-            ground_enemy_get_attached_weapon_hitbox(
+        uint8_t attached_weapon_active = 0;
+        if (enemy->type == ENEMY_IORI)
+        {
+            attached_weapon_active = iori_get_attack_hitbox(
                 enemy,
                 &attached_weapon_x,
                 &attached_weapon_y,
                 &attached_weapon_w,
                 &attached_weapon_h);
+        }
+        else
+        {
+            attached_weapon_active =
+                ground_enemy_get_attached_weapon_hitbox(
+                    enemy,
+                    &attached_weapon_x,
+                    &attached_weapon_y,
+                    &attached_weapon_w,
+                    &attached_weapon_h);
+        }
 
         if (attached_weapon_active &&
             many_can_take_damage &&
@@ -592,7 +609,7 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
         }
 
         /* Comprobar colision de arma arrojadiza contra many */
-        if (enemy->weaponType == WEAPON_TYPE_PROJECTILE &&
+        if ((enemy->weaponType == WEAPON_TYPE_PROJECTILE || enemy->type == ENEMY_IORI) &&
             enemy->projectile_active)
         {
             int32_t projectile_x =
@@ -608,6 +625,11 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
             {
                 projectile_w = GROUND_ENEMY_WEAPON_W;
                 projectile_h = GROUND_ENEMY_WEAPON_H;
+            }
+            else if (enemy->type == ENEMY_IORI)
+            {
+                projectile_w = 24;
+                projectile_h = 16;
             }
 
             uint8_t touches_many =

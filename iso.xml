@@ -96,6 +96,7 @@
 			<file name="IORIATK.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Iori-attack.tim" />
 			<file name="IORIP1.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Iori-tonysha.tim" />
 			<file name="IORIP2.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Iori-gof.tim" />
+			<file name="IORISFX.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Iori-sfx.tim" />
 			<!--
 				This file is only required if you are using dynamic linking
 				(see the system/dynlink example). It contains the executable's

@@ -11,7 +11,8 @@ typedef enum
     ENEMY_ZOMBIE,
     ENEMY_SKELETON,
     ENEMY_SKELETON_SOLDIER,
-    ENEMY_FLYING_DEMON
+    ENEMY_FLYING_DEMON,
+    ENEMY_IORI
 } EnemyType;
 
 typedef enum {
