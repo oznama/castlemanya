@@ -15,7 +15,7 @@
 #define JUMP_SPEED (9 * FIXED_ONE)
 #define GRAVITY (FIXED_ONE / 2)
 #define MANY_SIZE MANY_COLLISION_HEIGHT
-#define BACKDASH_DISTANCE (4 * MANY_COLLISION_WIDTH)
+#define BACKDASH_DISTANCE (2 * MANY_COLLISION_WIDTH)
 #define HIGHJUMP_SPEED ((196 * FIXED_ONE) / 10)
 #define HIGHJUMP_INPUT_WINDOW 20
 #define HURT_KNOCKBACK_FRAMES 16
@@ -264,25 +264,25 @@ void many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, uint1
     uint8_t drop_through_requested = 0;
 
     // Accion para que many pueda bajar plataformas
-    // if (!many_is_state_locked() &&
-    //     many.grouded &&
-    //     (held_buttons & PAD_DOWN) &&
-    //     (pressed_buttons & PAD_CROSS))
-    // {
-    //     int32_t player_y = (int32_t)(many.y >> FIXED_SHIFT);
-    //     int32_t row = many_oneway_support_row(
-    //         level,
-    //         (int32_t)many.x,
-    //         player_y);
+    if (!many_is_state_locked() &&
+        many.grouded &&
+        (held_buttons & PAD_DOWN) &&
+        (pressed_buttons & PAD_CROSS))
+    {
+        int32_t player_y = (int32_t)(many.y >> FIXED_SHIFT);
+        int32_t row = many_oneway_support_row(
+            level,
+            (int32_t)many.x,
+            player_y);
 
-    //     if (row >= 0)
-    //     {
-    //         drop_through_row = row;
-    //         drop_through_requested = 1;
-    //         many.grouded = 0;
-    //         y_velocity = 0;
-    //     }
-    // }
+        if (row >= 0)
+        {
+            drop_through_row = row;
+            drop_through_requested = 1;
+            many.grouded = 0;
+            y_velocity = 0;
+        }
+    }
 
     // 1. Acciones de ataque y agacharse si no esta bloqueado
     uint8_t highjump_requested = 0;
@@ -311,7 +311,7 @@ void many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, uint1
             many_move_crouch(held_buttons);
         }
 
-        if (many.reliq.has_backdash && !many_is_state_locked() &&
+        if (!many_is_state_locked() &&
             many.current_state != MANY_STATE_CROUNCH &&
             many.grouded &&
             !highjump_requested &&
