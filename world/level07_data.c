@@ -1,0 +1,13 @@
+#include "level_config.h"
+
+LEVEL_WORLD level07_data = {
+        .tilename = "TLSTCAS", .bgname = {"BGCASTLE"},
+        .enter_door = {.x = 28, .y = 272, .rotateu = 0, .open = 0, .active = 1},
+        .exit_door = {.x = 600, .y = 272, .rotateu = 1, .open = 0, .active = 1},
+		.level_data = {
+			[0] = {
+				.width_tiles = 40, .height_tiles = 25, .level_orientation = LEVEL_HORIZONTAL,
+			}
+		},
+		.rooms = 1
+	};

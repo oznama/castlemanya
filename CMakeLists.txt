@@ -37,6 +37,15 @@ psn00bsdk_add_executable(
 	ui/pause_menu.c
 	ui/event_banner.c
 	ui/gameplay.c
+	world/level_config.c
+	world/level01_data.c
+	world/level02_data.c
+	world/level03_data.c
+	world/level04_data.c
+	world/level05_data.c
+	world/level06_data.c
+	world/level07_data.c
+	world/level08_data.c
 	world/level01.c
 	world/level02.c
 	world/level06.c

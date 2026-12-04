@@ -45,8 +45,6 @@ typedef struct
     int8_t transition_door_idx; /* Índice de la puerta involucrada en la transición */
 } LevelTransitionResult;
 
-extern LEVEL_WORLD LEVELS_INFO[LEVELS_COUNT];
-
 /* Retorna el tema de texturas estático por defecto para niveles */
 const LevelThemeTextures *level_manager_get_default_theme(void);
 
