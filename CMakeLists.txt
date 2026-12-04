@@ -32,6 +32,7 @@ psn00bsdk_add_executable(
 	helpers/level/level_generator.c
 	helpers/level/level_manager.c
 	helpers/utils.c
+	ui/frame.c
 	ui/menu.c
 	ui/pause_menu.c
 	ui/event_banner.c

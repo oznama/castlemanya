@@ -617,7 +617,7 @@ void many_collect_misc(MANY_OBJECT *many_ptr, uint8_t relic_type, uint8_t value)
         case 8: /* MISC_LIFE_UP */
             many_ptr->max_hp += 5;
             many_ptr->hp = many_ptr->max_hp;
-            event_banner_trigger(EVENT_BANNER_LIFE_UP, "LIFE UP!", "MAX HP +5", 70);
+            event_banner_trigger(EVENT_BANNER_LIFE_UP, "LIFE UP!", NULL, 70);
             break;
         case 9: /* MISC_POSITION */
             many_ptr->hp += 50;
@@ -757,9 +757,6 @@ void many_add_exp(MANY_OBJECT *many_ptr, uint16_t enemy_exp)
         many_ptr->max_hp+=diff;
         many_ptr->hp+=diff;
 
-        printf("Level up!, hp to increase: %d\n", diff);
-        char sub_buf[32];
-        sprintf(sub_buf, "LEVEL %d  HP +%d", (int)many_ptr->level, diff);
-        event_banner_trigger(EVENT_BANNER_LEVEL_UP, "LEVEL UP!", sub_buf, 90);
+        event_banner_trigger(EVENT_BANNER_LEVEL_UP, "LEVEL UP!", NULL, 90);
     }
 }

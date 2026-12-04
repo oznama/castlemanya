@@ -4,6 +4,7 @@
 #include <psxpad.h>
 
 #include "pause_menu.h"
+#include "frame.h"
 #include "../engine/input.h"
 #include "../graphics/graphic.h"
 
@@ -36,24 +37,6 @@ static void pause_menu_load_texture(void)
     many_texture.clut_x = (tim.mode & 0x8) ? tim.crect->x : 0;
     many_texture.clut_y = (tim.mode & 0x8) ? tim.crect->y : 0;
     s_texture_loaded = 1;
-}
-
-static void pause_menu_draw_frame(int x, int y, int w, int h, int r_bg, int g_bg, int b_bg)
-{
-    /* Fondo interior de la caja */
-    render_rect(x + 2, y + 2, w - 4, h - 4, r_bg, g_bg, b_bg);
-
-    /* Borde exterior superior e inferior (acento dorado / ámbar claro) */
-    render_rect(x, y, w, 2, 178, 148, 88);
-    render_rect(x, y + h - 2, w, 2, 178, 148, 88);
-
-    /* Borde exterior izquierdo y derecho */
-    render_rect(x, y + 2, 2, h - 4, 178, 148, 88);
-    render_rect(x + w - 2, y + 2, 2, h - 4, 178, 148, 88);
-
-    /* Bisel interior más oscuro */
-    render_rect(x + 2, y + 2, w - 4, 1, 80, 64, 32);
-    render_rect(x + 2, y + h - 3, w - 4, 1, 40, 32, 16);
 }
 
 void pause_menu_display(MANY_OBJECT *many_ptr)
@@ -115,11 +98,11 @@ void pause_menu_display(MANY_OBJECT *many_ptr)
         render_rect_z(0, 0, SCREEN_XRES, SCREEN_YRES, 10, 12, 28, 100);
 
         /* 2. Barra de encabezado */
-        // pause_menu_draw_frame(12, 10, 296, 26, 20, 24, 48);
+        // ui_frame_draw(12, 10, 296, 26, 20, 24, 48);
         // render_text(112, 18, 0, "PAUSE MENU");
 
         /* 3. Marco y Sprite del Jugador Many (lado izquierdo) */
-        pause_menu_draw_frame(12, 42, 136, 142, 16, 18, 36);
+        ui_frame_draw(12, 42, 136, 142, 16, 18, 36);
         if (s_texture_loaded)
         {
             render_sprt(many_texture, 48, 58, 64, 64, 0, 192, 128, 128, 128);
@@ -128,7 +111,7 @@ void pause_menu_display(MANY_OBJECT *many_ptr)
         render_text(48, 148, 0, str_level);
 
         /* 4. Marco de Estadísticas (lado derecho) */
-        pause_menu_draw_frame(154, 42, 154, 142, 20, 24, 48);
+        ui_frame_draw(154, 42, 154, 142, 20, 24, 48);
 
         uint8_t coord_y = 52;
         /* 5. Renderizado de las estadísticas del jugador */
