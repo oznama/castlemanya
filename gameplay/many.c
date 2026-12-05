@@ -578,19 +578,21 @@ void many_collect_relic(MANY_OBJECT *many_ptr, uint8_t relic_type)
 
     switch (relic_type)
     {
-    case 1: /* RELIC_VAMPIRE_KILLER */
+    case 1: /* RELIC_IORI_HIDEOUT_KEY */
+        break;
+    case 2: /* RELIC_VAMPIRE_KILLER */
         many_ptr->reliq.has_vampire_killer = 1;
         break;
-    case 2: /* RELIC_DOBLE_JUMP */
+    case 3: /* RELIC_DOBLE_JUMP */
         many_ptr->reliq.has_double_jump = 1;
         break;
-    case 3: /* RELIC_CROSS */
+    case 4: /* RELIC_CROSS */
         many_ptr->reliq.has_cross = 1;
         break;
-    case 4: /* RELIC_TAROT_CARD */
+    case 5: /* RELIC_TAROT_CARD */
         many_ptr->reliq.has_tarot_card = 1;
         break;
-    case 5: /* RELIC_HIGH_JUMP */
+    case 6: /* RELIC_HIGH_JUMP */
         many_ptr->reliq.has_high_jump = 1;
         break;
     default:
@@ -611,15 +613,15 @@ void many_collect_misc(MANY_OBJECT *many_ptr, uint8_t relic_type, uint8_t value)
 
     switch (relic_type)
     {
-        case 7: /* MISC_CASH */
+        case 8: /* MISC_CASH */
             many_ptr->money += value;
             break;
-        case 8: /* MISC_LIFE_UP */
+        case 9: /* MISC_LIFE_UP */
             many_ptr->max_hp += 5;
             many_ptr->hp = many_ptr->max_hp;
             event_banner_trigger(EVENT_BANNER_LIFE_UP, "LIFE UP!", NULL, 70);
             break;
-        case 9: /* MISC_POSITION */
+        case 10: /* MISC_POSITION */
             many_ptr->hp += 50;
             break;
         default:

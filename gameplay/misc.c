@@ -9,7 +9,7 @@
 #include "../helpers/collisions.h"
 
 #define HEALTH_BAR_SPRITES 3
-#define RELICS_SPRITES 6
+#define RELICS_SPRITES 7
 #define RELIC_AURA_FRAME_COUNT 4
 #define RELIC_AURA_FRAME_SPEED 8
 #define RELIC_AURA_SIZE 16
@@ -38,6 +38,17 @@ static HitEffect s_hit_effects[HIT_EFFECT_MAX];
 void misc_init(void)
 {
     cd_load_image("\\MANYMISC.TIM", &relics_tim);
+}
+
+void misc_render_icon(int32_t x, int32_t y, uint8_t u, uint8_t v, uint8_t width, uint8_t height)
+{
+    render_poly_ft4(
+        relics_tim,
+        x, y,
+        width, height,
+        u, v,
+        128, 128, 128,
+        0, 0);
 }
 
 uint8_t misc_hit_effect_spawn(int32_t center_x, int32_t center_y)
@@ -106,6 +117,7 @@ uint8_t relic_render_in_camera(MiscObject *relicObject, int32_t cam_x, int32_t c
 {
     SPRITE_OBJECT relic_sprites[RELICS_SPRITES] = {
         // El 0 se omite
+        [RELIC_IORI_HIDEOUT_KEY] = {.u = 112, .v = 128},
         [RELIC_VAMPIRE_KILLER] = {.u = 0, .v = 128},
         [RELIC_DOBLE_JUMP] = {.u = 16, .v = 128},
         [RELIC_CROSS] = {.u = 32, .v = 128},

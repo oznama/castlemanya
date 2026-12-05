@@ -90,14 +90,22 @@ typedef struct
 /* Hueco / abertura configurable en un borde del nivel */
 typedef struct
 {
-    uint16_t start;       /* Tile inicial del hueco (coordenada de tile en el eje correspondiente) */
+    uint16_t start;       /* Tile inicial del hueco en el eje correspondiente */
     uint16_t size;        /* Tamano del hueco en tiles */
     uint8_t active;       /* 1 si la abertura esta habilitada, 0 si no */
-    uint8_t target_room;  /* 0 = automatico (room -/+ 1), >0 = habitacion especifica (1-based) */
-    uint8_t target_level; /* 0 = mismo nivel, >0 = nivel especifico (1-based) */
-    int16_t target_x;     /* Posicion X en pixeles en destino (-1 = automatico segun direccion) */
-    int16_t target_y;     /* Posicion Y en pixeles en destino (-1 = automatico segun piso) */
-    uint16_t progress_id; /* 0 = solo runtime; el flag indica que active difiere de la configuracion base */
+    uint8_t target_room;  /* 0 = automatico, >0 = habitacion especifica */
+    uint8_t target_level; /* 0 = mismo nivel, >0 = nivel especifico */
+    int16_t target_x;     /* Posicion X destino (-1 = automatica) */
+    int16_t target_y;     /* Posicion Y destino (-1 = automatica) */
+    uint16_t progress_id; /* Progreso que guarda el estado de esta abertura */
+
+    uint8_t activation_enabled; /* 1 si la abertura tiene zona de activacion */
+    uint16_t activation_x;      /* Centro de la zona, en pixeles del mundo */
+    uint16_t activation_y;      /* Centro de la zona, en pixeles del mundo */
+    uint16_t activation_half_width;  /* Mitad del ancho de la zona, en pixeles */
+    uint16_t activation_half_height; /* Mitad del alto de la zona, en pixeles */
+    uint16_t required_progress_id;   /* Progreso requerido; 0 = sin requisito */
+    const char *activation_message;  /* Texto opcional; NULL = sin mensaje */
 } BorderOpening;
 
 /* Configuracion avanzada de bordes con soporte para omitir bordes completos

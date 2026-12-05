@@ -5,15 +5,16 @@
 
 typedef enum
 {
-    RELIC_VAMPIRE_KILLER = 1,
-    RELIC_DOBLE_JUMP = 2,
-    RELIC_CROSS = 3,
-    RELIC_TAROT_CARD = 4,
-    RELIC_HIGH_JUMP = 5,
-    MISC_CANDLE = 6,
-    MISC_CASH = 7,
-    MISC_LIFEUP = 8,
-    MISC_POSITION = 9
+    RELIC_IORI_HIDEOUT_KEY = 1,
+    RELIC_VAMPIRE_KILLER = 2,
+    RELIC_DOBLE_JUMP = 3,
+    RELIC_CROSS = 4,
+    RELIC_TAROT_CARD = 5,
+    RELIC_HIGH_JUMP = 6,
+    MISC_CANDLE = 7,
+    MISC_CASH = 8,
+    MISC_LIFEUP = 9,
+    MISC_POSITION = 10,
 } MISC_TYPE;
 
 typedef struct
@@ -54,3 +55,4 @@ void misc_update(MiscObject *miscObject, const DynamicLevel *level);
 uint8_t misc_hit_effect_spawn(int32_t center_x, int32_t center_y);
 void misc_hit_effects_render_in_camera(int32_t cam_x, int32_t cam_y);
 void misc_hit_effects_clear(void);
+void misc_render_icon(int32_t x, int32_t y, uint8_t u, uint8_t v, uint8_t width, uint8_t height);

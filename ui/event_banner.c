@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <psxgpu.h>
+#include <psxpad.h>
 #include "frame.h"
 #include "../graphics/graphic.h"
 #include "../gameplay/misc.h"
@@ -19,6 +20,7 @@ typedef struct
     char title[BANNER_MAX_TITLE_LEN];
     char subtitle[BANNER_MAX_SUBTITLE_LEN];
     uint8_t active;
+    uint8_t open_elapsed;
 } EventBannerState;
 
 static EventBannerState s_banner;
@@ -31,6 +33,7 @@ void event_banner_init(void)
     s_banner.title[0] = '\0';
     s_banner.subtitle[0] = '\0';
     s_banner.active = 0;
+    s_banner.open_elapsed = 0;
 }
 
 void event_banner_trigger(EventBannerType type, const char *title, const char *subtitle, uint16_t duration_frames)
@@ -39,6 +42,7 @@ void event_banner_trigger(EventBannerType type, const char *title, const char *s
     s_banner.duration = duration_frames > 0 ? duration_frames : 60;
     s_banner.timer = s_banner.duration;
     s_banner.active = 1;
+    s_banner.open_elapsed = 0;
 
     if (title)
     {
@@ -66,10 +70,25 @@ uint8_t event_banner_is_active(void)
     return s_banner.active;
 }
 
-void event_banner_update(void)
+void event_banner_update(uint16_t pressed_buttons)
 {
     if (!s_banner.active)
         return;
+
+    if (s_banner.type == EVENT_BANNER_MESSAGE || s_banner.type == EVENT_BANNER_CONVERSATION)
+    {
+        if (pressed_buttons & PAD_CROSS)
+        {
+            s_banner.active = 0;
+            s_banner.type = EVENT_BANNER_NONE;
+            return;
+        }
+
+        if (s_banner.open_elapsed < BANNER_ANIM_STEPS)
+            s_banner.open_elapsed++;
+
+        return;
+    }
 
     if (s_banner.timer > 0)
     {
@@ -101,13 +120,15 @@ void event_banner_render(void)
     int current_w = target_w;
     int current_h = target_h;
 
-    uint16_t elapsed = s_banner.duration - s_banner.timer;
+    uint16_t elapsed = s_banner.type == EVENT_BANNER_MESSAGE ? s_banner.open_elapsed : s_banner.duration - s_banner.timer;
+
     if (elapsed < BANNER_ANIM_STEPS)
     {
         current_w = (target_w * (elapsed + 1)) / BANNER_ANIM_STEPS;
         current_h = (target_h * (elapsed + 1)) / BANNER_ANIM_STEPS;
     }
-    else if (s_banner.timer < BANNER_ANIM_STEPS)
+    else if (s_banner.type != EVENT_BANNER_MESSAGE &&
+             s_banner.timer < BANNER_ANIM_STEPS)
     {
         current_w = (target_w * s_banner.timer) / BANNER_ANIM_STEPS;
         current_h = (target_h * s_banner.timer) / BANNER_ANIM_STEPS;
@@ -143,6 +164,14 @@ void event_banner_render(void)
         {
             render_text(title_x, box_y + 18, 0, s_banner.title);
         }
+
+        if ((s_banner.type == EVENT_BANNER_MESSAGE || s_banner.type == EVENT_BANNER_CONVERSATION) && current_w >= (target_w * 3) / 4)
+        {
+            int icon_x = box_x + current_w - 9 - 8;
+            int icon_y = box_y + current_h - 9 - 6;
+
+            misc_render_icon(icon_x, icon_y, 112, 144, 9, 9);
+        }
     }
 }
 
@@ -160,6 +189,8 @@ const char *event_banner_get_relic_name(uint8_t relic_type)
         return "TAROT CARD";
     case RELIC_HIGH_JUMP:
         return "GRAVITY BOOTS";
+    case RELIC_IORI_HIDEOUT_KEY:
+        return "FREAK'S LAIR KEY";
     default:
         return "ANCIENT RELIC";
     }

@@ -14,7 +14,7 @@ const LEVEL_WORLD level02_data = {
                 },
 				.skip_border = {
 					.wall_right_openings = {
-						{ .start = 7, .size = 5, .active = 1, .progress_id = LEVEL_PROGRESS_OPENING_L02_R01_WALL_RIGHT_0 }
+						{ .start = 7, .size = 5, .active = 1 }
 					},
 					.wall_right_openings_count = 1
 				}
@@ -23,11 +23,11 @@ const LEVEL_WORLD level02_data = {
 				.width_tiles = 30, .height_tiles = 40, .level_orientation = LEVEL_HORIZONTAL,
 				.skip_border = {
 					.wall_left_openings = {
-						{ .start = 32, .size = 5, .active = 1, .progress_id = LEVEL_PROGRESS_OPENING_L02_R02_WALL_LEFT_0}
+						{ .start = 32, .size = 5, .active = 1 }
 					},
 					.wall_left_openings_count = 1,
 					.wall_right_openings = {
-						{ .start = 1, .size = 5, .active = 1, .progress_id = LEVEL_PROGRESS_OPENING_L02_R02_WALL_RIGHT_0},
+						{ .start = 1, .size = 5, .active = 1 },
 					},
 					.wall_right_openings_count = 1
 				}
@@ -36,7 +36,7 @@ const LEVEL_WORLD level02_data = {
 				.width_tiles = 40, .height_tiles = 15, .level_orientation = LEVEL_HORIZONTAL,
 				.skip_border = {
 					.wall_left_openings = {
-						{ .start = 7, .size = 5, .active = 1, .target_room = 2, .target_x = 450, .target_y = 48, .progress_id = LEVEL_PROGRESS_OPENING_L02_R03_WALL_LEFT_0 }
+						{ .start = 7, .size = 5, .active = 1, .target_room = 2, .target_x = 450, .target_y = 48 }
 					},
 					.wall_left_openings_count = 1,
 				}

@@ -18,30 +18,11 @@
 typedef enum
 {
     LEVEL_PROGRESS_ID_NONE = 0,
-    LEVEL_PROGRESS_VAMPIRE_KILLER = 1,
-    LEVEL_PROGRESS_OPENING_L01_R01_WALL_RIGHT_0 = 2,
-    LEVEL_PROGRESS_OPENING_L01_R02_WALL_LEFT_0 = 3,
-    LEVEL_PROGRESS_OPENING_L01_R02_WALL_RIGHT_0 = 4,
-    LEVEL_PROGRESS_OPENING_L01_R02_WALL_RIGHT_1 = 5,
-    LEVEL_PROGRESS_OPENING_L01_R03_WALL_LEFT_0 = 6,
-    LEVEL_PROGRESS_OPENING_L01_R04_CEILING_0 = 7,
-    LEVEL_PROGRESS_OPENING_L01_R04_WALL_LEFT_0 = 8,
-    LEVEL_PROGRESS_OPENING_L01_R05_WALL_RIGHT_0 = 9,
-    LEVEL_PROGRESS_OPENING_L01_R05_WALL_RIGHT_1 = 10,
-    LEVEL_PROGRESS_OPENING_L01_R06_WALL_LEFT_0 = 11,
-    LEVEL_PROGRESS_OPENING_L01_R06_WALL_LEFT_1 = 12,
-    LEVEL_PROGRESS_OPENING_L01_R07_WALL_RIGHT_0 = 13,
-    LEVEL_PROGRESS_OPENING_L01_R07_WALL_RIGHT_1 = 14,
-    LEVEL_PROGRESS_OPENING_L01_R08_WALL_LEFT_0 = 15,
-    LEVEL_PROGRESS_OPENING_L01_R08_WALL_LEFT_1 = 16,
-    LEVEL_PROGRESS_OPENING_L01_R09_WALL_RIGHT_0 = 17,
-    LEVEL_PROGRESS_OPENING_L02_R01_WALL_RIGHT_0 = 18,
-    LEVEL_PROGRESS_OPENING_L02_R02_WALL_LEFT_0 = 19,
-    LEVEL_PROGRESS_OPENING_L02_R02_WALL_RIGHT_0 = 20,
-    LEVEL_PROGRESS_OPENING_L02_R03_WALL_LEFT_0 = 21,
-    LEVEL_PROGRESS_OPENING_L06_R01_FLOOR_0 = 22,
-    LEVEL_PROGRESS_OPENING_L06_R01_FLOOR_1 = 23,
-    LEVEL_PROGRESS_OPENING_L06_R02_WALL_LEFT_0 = 24
+    LEVEL_PROGRESS_IORI_HIDEOUT_KEY = 1,
+    LEVEL_PROGRESS_IORI_HIDEOUT_DOOR = 2,
+    LEVEL_PROGRESS_IORI_DEFEATED = 3,
+    LEVEL_PROGRESS_VAMPIRE_KILLER = 4,
+    LEVEL_PROGRESS_IORI_HIDEOUT_LIFEUP_01 = 5,
 } LevelProgressId;
 
 typedef struct
@@ -108,6 +89,16 @@ int level_manager_get_progress_state(LevelProgress *progress);
 /* Rechaza cerrar una abertura ocupada por Many o cambiar lados omitidos por skip_border. */
 int level_manager_set_opening_active(uint8_t level, uint8_t room, LevelBorderSide side,
                                      uint8_t opening_index, uint8_t active);
+
+#define LEVEL_OPENING_ANIMATION_DURATION_FRAMES 36
+
+/* Detecta zonas de activacion y actualiza la animacion.
+ * Devuelve 1 mientras una abertura se esta animando.
+ * out_message recibe el texto opcional al entrar en una zona.
+ */
+uint8_t level_manager_update_opening_activations(
+    const MANY_OBJECT *many_ptr,
+    const char **out_message);
 
 /* Posiciona a Many según de dónde viene (inicio, nivel anterior/siguiente o hueco personalizado) */
 void level_manager_spawn_player(uint8_t currentLevel, uint8_t currentRoom,

@@ -133,8 +133,16 @@ void gameplay_main(uint8_t currentLevel, uint8_t currentRoom)
 			uint16_t pressed_buttons;
 			input_read(&held_buttons, &pressed_buttons, buttons_history);
 
+			const char *opening_message = NULL;
+			uint8_t opening_animating = level_manager_update_opening_activations(many_ptr, &opening_message);
+
+			if (opening_message && !event_banner_is_active())
+			{
+				event_banner_trigger(EVENT_BANNER_MESSAGE, opening_message, NULL, LEVEL_OPENING_ANIMATION_DURATION_FRAMES);
+			}
+
 			/* 1. Menú de pausa con START */
-			if (pressed_buttons & PAD_START)
+			if ((pressed_buttons & PAD_START) && !event_banner_is_active() && !opening_animating)
 			{
 				pause_menu_display(many_ptr);
 				continue;
@@ -143,9 +151,9 @@ void gameplay_main(uint8_t currentLevel, uint8_t currentRoom)
 			/* 2. Congelamiento / Hitstop por evento en pantalla estilo SotN */
 			if (event_banner_is_active())
 			{
-				event_banner_update();
+				event_banner_update(pressed_buttons);
 			}
-			else
+			else if (!opening_animating)
 			{
 				/* 3. Actualizar físicas y colisiones de Many */
 				many_update_in_level(held_buttons, pressed_buttons, buttons_history, current_level);

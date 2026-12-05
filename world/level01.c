@@ -17,13 +17,13 @@ void level_01_builder(uint8_t currentRoom, DynamicLevel *level, const LevelTheme
         level_add_stairway(level, theme, 2, 14, 5, 1, 7, 2, 1, 1, STAIRWAY_LEFT);
         level_add_stairway(level, theme, level->width - 2, 14, 5, 1, 7, 2, 1, 1, STAIRWAY_RIGHT);
         // level_add_platform(level, level->width / 2 - 5, 12, 10, theme->pltfrml_tile, theme->pltfrmf_tile, theme->pltfrmr_tile, 1);
-        level_add_stairway(level, theme, level->width / 2, 25, 3, 1, 7, 3, 0, 0, STAIRWAY_RIGHT);
-        level_add_stairway(level, theme, level->width / 2, 25, 15, 1, 7, 3, 0, 0, STAIRWAY_LEFT);
+        level_add_stairway(level, theme, level->width / 2, 23, 3, 1, 5, 3, 0, 0, STAIRWAY_RIGHT);
+        level_add_stairway(level, theme, level->width / 2, 23, 3, 1, 5, 3, 0, 0, STAIRWAY_LEFT);
         // TODO Agregar a personaje en habitacion 3 que habilitara el acceso pagando 500 pesos
         // level_add_wall(level, 2, level->height - 1, 5, 1, theme->wall_tile, 0, theme->wall_tile, 0, theme->wall_tile);
         break;
     case 3: // 20 x 15
-        // level_add_wall(level, level->width - 6, level->height - 5, 4, 2, theme->wall_tile, 0, theme->hillf_tile, 0, theme->hillb_tile);
+        level_add_wall(level, level->width - 6, level->height - 5, 4, 2, theme->wall_tile, 0, theme->hillf_tile, 0, theme->hillb_tile);
         break;
     case 4: // 60 x 15
         level_add_platform(level, level->width - 4, 4, 2, theme->pltfrml_tile, theme->pltfrmf_tile, theme->pltfrmr_tile, 1);
