@@ -600,11 +600,7 @@ void many_collect_relic(MANY_OBJECT *many_ptr, uint8_t relic_type)
     }
 
     /* Disparar aviso visual estilo Symphony of the Night */
-    event_banner_trigger(
-        EVENT_BANNER_RELIC,
-        "RELIC OBTAINED",
-        event_banner_get_relic_name(relic_type),
-        90);
+    event_banner_trigger(EVENT_BANNER_RELIC, "RELIC OBTAINED", event_banner_get_relic_name(relic_type), 120);
 }
 void many_collect_misc(MANY_OBJECT *many_ptr, uint8_t relic_type, uint8_t value)
 {
@@ -619,7 +615,7 @@ void many_collect_misc(MANY_OBJECT *many_ptr, uint8_t relic_type, uint8_t value)
         case 9: /* MISC_LIFE_UP */
             many_ptr->max_hp += 5;
             many_ptr->hp = many_ptr->max_hp;
-            event_banner_trigger(EVENT_BANNER_LIFE_UP, "LIFE UP!", NULL, 70);
+            event_banner_trigger(EVENT_BANNER_LIFE_UP, "LIFE UP!", NULL, 90);
             break;
         case 10: /* MISC_POSITION */
             many_ptr->hp += 50;

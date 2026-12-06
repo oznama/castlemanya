@@ -138,7 +138,7 @@ void gameplay_main(uint8_t currentLevel, uint8_t currentRoom)
 
 			if (opening_message && !event_banner_is_active())
 			{
-				event_banner_trigger(EVENT_BANNER_MESSAGE, opening_message, NULL, LEVEL_OPENING_ANIMATION_DURATION_FRAMES);
+				event_banner_trigger(EVENT_BANNER_MESSAGE, opening_message, NULL, 0);
 			}
 
 			/* 1. Menú de pausa con START */

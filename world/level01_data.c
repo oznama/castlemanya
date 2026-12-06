@@ -204,7 +204,7 @@ const LEVEL_WORLD level01_data = {
                     .wall_right_openings = {
 						{
                             .start = 7, .size = 5, .active = 0,
-                            .activation_enabled = 1, .activation_x = 550, .activation_y = 144, .activation_half_width = 24, .activation_half_height = 24, .required_progress_id = LEVEL_PROGRESS_VAMPIRE_KILLER, .activation_message = "Only a true Belmont can pass."
+                            .activation_enabled = 1, .activation_x = 550, .activation_y = 144, .activation_half_width = 24, .activation_half_height = 24, .required_progress_id = LEVEL_PROGRESS_VAMPIRE_KILLER, .activation_message = "Only a true Belmont can pass"
                         }
 					},
 					.wall_right_openings_count = 1,

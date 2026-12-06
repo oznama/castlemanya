@@ -128,6 +128,22 @@ void render_text(int x, int y, uint8_t z, const char *text) {
 	assert(db_nextpri <= &(buffer->p[PACKET_LEN]));
 }
 
+void render_text_wave(int x, int y, uint8_t z, const char *text, uint8_t phase) {
+    static const int8_t wave[16] = {
+         0,  1,  1,  2,  2,  1,  1,  0,
+         0, -1, -1, -2, -2, -1, -1,  0
+    };
+    char glyph[2] = { '\0', '\0' };
+
+    for (int i = 0; text[i] != '\0'; i++) {
+        if (text[i] == ' ')
+            continue;
+
+        glyph[0] = text[i];
+        render_text(x + i * 8, y + wave[(phase + i * 2) & 15], z, glyph);
+    }
+}
+
 void render_sprt(CD_TEXTURE tim, int x, int y, uint32_t w, uint32_t h, uint8_t u, uint8_t v, uint8_t r, uint8_t g, uint8_t b) {
 	render_sprt_z(tim, x, y, w, h, u, v, r, g, b, 0);
 }

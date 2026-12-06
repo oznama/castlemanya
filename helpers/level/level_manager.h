@@ -90,8 +90,6 @@ int level_manager_get_progress_state(LevelProgress *progress);
 int level_manager_set_opening_active(uint8_t level, uint8_t room, LevelBorderSide side,
                                      uint8_t opening_index, uint8_t active);
 
-#define LEVEL_OPENING_ANIMATION_DURATION_FRAMES 36
-
 /* Detecta zonas de activacion y actualiza la animacion.
  * Devuelve 1 mientras una abertura se esta animando.
  * out_message recibe el texto opcional al entrar en una zona.

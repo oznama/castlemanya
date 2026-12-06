@@ -111,66 +111,77 @@ void event_banner_render(void)
     if (!s_banner.active)
         return;
 
-    /* 1. Capa oscura semitransparente para oscurecer suavemente el fondo */
+    /* Capa oscura semitransparente para oscurecer suavemente el fondo */
     // graphic_fade_overlay(1); // Lo usaremos para mostrar el mapa
 
-    /* 2. Cálculo de animación de apertura / cierre en los bordes de tiempo */
-    const int target_w = 230;
-    const int target_h = 46;
-    int current_w = target_w;
-    int current_h = target_h;
+    uint16_t elapsed = s_banner.duration - s_banner.timer;
 
-    uint16_t elapsed = s_banner.type == EVENT_BANNER_MESSAGE ? s_banner.open_elapsed : s_banner.duration - s_banner.timer;
-
-    if (elapsed < BANNER_ANIM_STEPS)
-    {
-        current_w = (target_w * (elapsed + 1)) / BANNER_ANIM_STEPS;
-        current_h = (target_h * (elapsed + 1)) / BANNER_ANIM_STEPS;
-    }
-    else if (s_banner.type != EVENT_BANNER_MESSAGE &&
-             s_banner.timer < BANNER_ANIM_STEPS)
-    {
-        current_w = (target_w * s_banner.timer) / BANNER_ANIM_STEPS;
-        current_h = (target_h * s_banner.timer) / BANNER_ANIM_STEPS;
-    }
-
-    if (current_w < 16)
-        current_w = 16;
-    if (current_h < 8)
-        current_h = 8;
-
-    int box_x = (SCREEN_XRES - current_w) / 2;
-    int box_y = 92 + (target_h - current_h) / 2;
-
-    /* 3. Dibujar marco con la paleta gótica SotN */
-    ui_frame_draw(box_x, box_y, current_w, current_h, 16, 18, 36);
-
-    /* 4. Renderizar texto si la caja ya abrió lo suficiente */
-    if (current_w >= (target_w * 3) / 4)
+    if (s_banner.type == EVENT_BANNER_LEVEL_UP || s_banner.type == EVENT_BANNER_LIFE_UP)
     {
         int title_len = (int)strlen(s_banner.title);
-        int subtitle_len = (int)strlen(s_banner.subtitle);
-
-        /* Cada caracter de FntSort mide aproximadamente 8 pixeles de ancho */
         int title_x = (SCREEN_XRES - (title_len * 8)) / 2;
-        int sub_x = (SCREEN_XRES - (subtitle_len * 8)) / 2;
+        render_text_wave(title_x, 116, 0, s_banner.title, (uint8_t)elapsed);
+    }
+    else
+    {
 
-        if (title_len > 0 && subtitle_len > 0)
+        /* 1. Cálculo de animación de apertura / cierre en los bordes de tiempo */
+        const int target_w = 230;
+        const int target_h = 46;
+        int current_w = target_w;
+        int current_h = target_h;
+
+        if ( s_banner.type == EVENT_BANNER_MESSAGE ) elapsed = s_banner.open_elapsed;
+
+        if (elapsed < BANNER_ANIM_STEPS)
         {
-            render_text(title_x, box_y + 10, 0, s_banner.title);
-            render_text(sub_x, box_y + 26, 0, s_banner.subtitle);
+            current_w = (target_w * (elapsed + 1)) / BANNER_ANIM_STEPS;
+            current_h = (target_h * (elapsed + 1)) / BANNER_ANIM_STEPS;
         }
-        else if (title_len > 0)
+        else if (s_banner.type != EVENT_BANNER_MESSAGE && s_banner.timer < BANNER_ANIM_STEPS)
         {
-            render_text(title_x, box_y + 18, 0, s_banner.title);
+            current_w = (target_w * s_banner.timer) / BANNER_ANIM_STEPS;
+            current_h = (target_h * s_banner.timer) / BANNER_ANIM_STEPS;
         }
 
-        if ((s_banner.type == EVENT_BANNER_MESSAGE || s_banner.type == EVENT_BANNER_CONVERSATION) && current_w >= (target_w * 3) / 4)
-        {
-            int icon_x = box_x + current_w - 9 - 8;
-            int icon_y = box_y + current_h - 9 - 6;
+        if (current_w < 16)
+            current_w = 16;
+        if (current_h < 8)
+            current_h = 8;
 
-            misc_render_icon(icon_x, icon_y, 112, 144, 9, 9);
+        int box_x = (SCREEN_XRES - current_w) / 2;
+        int box_y = 92 + (target_h - current_h) / 2;
+
+        /* 2. Dibujar marco con la paleta gótica SotN */
+        ui_frame_draw(box_x, box_y, current_w, current_h, 16, 18, 36);
+
+        /* 3. Renderizar texto si la caja ya abrió lo suficiente */
+        if (current_w >= (target_w * 3) / 4)
+        {
+            int title_len = (int)strlen(s_banner.title);
+            int subtitle_len = (int)strlen(s_banner.subtitle);
+
+            /* Cada caracter de FntSort mide aproximadamente 8 pixeles de ancho */
+            int title_x = (SCREEN_XRES - (title_len * 8)) / 2;
+            int sub_x = (SCREEN_XRES - (subtitle_len * 8)) / 2;
+
+            if (title_len > 0 && subtitle_len > 0)
+            {
+                render_text(title_x, box_y + 10, 0, s_banner.title);
+                render_text(sub_x, box_y + 26, 0, s_banner.subtitle);
+            }
+            else if (title_len > 0)
+            {
+                render_text(title_x, box_y + 18, 0, s_banner.title);
+            }
+
+            if ((s_banner.type == EVENT_BANNER_MESSAGE || s_banner.type == EVENT_BANNER_CONVERSATION) && current_w >= (target_w * 3) / 4)
+            {
+                int icon_x = box_x + current_w - 9 - 8;
+                int icon_y = box_y + current_h - 9 - 6;
+
+                misc_render_icon(icon_x, icon_y, 112, 144, 9, 9);
+            }
         }
     }
 }
