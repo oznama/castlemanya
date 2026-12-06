@@ -9,6 +9,7 @@
 #include "../engine/input.h"
 #include "../engine/loader.h"
 #include "../gameplay/many.h"
+#include "../gameplay/oziel.h" // TODO cambiar a mecanismo para npc asi como misc y enemies
 #include "../graphics/door.h"
 #include "../graphics/graphic.h"
 #include "../helpers/level/level_generator.h"
@@ -46,6 +47,10 @@ static void gameplay_render_room(
 
 	/* 6. Renderizar entidades del nivel (misceláneos, reliquias, enemigos y combate) */
     level_manager_render_entities(currentLevel, currentRoom, cam_x, cam_y, many_ptr);
+	if (currentLevel == 1 && currentRoom == 3) { // TODO cambiar a mecanismo para npc asi como misc y enemies
+		oziel_render(190, 128);
+		oziel_render_face(190 ,32);
+	}
 
 	render_health_bar(many_ptr->max_hp, many_ptr->hp, many_ptr->max_mp, many_ptr->mp);
 
@@ -73,9 +78,10 @@ void gameplay_main(uint8_t currentLevel, uint8_t currentRoom)
 	graphic_init();
 	input_init();
 	many_init();
+	oziel_init(); // TODO cambiar a mecanismo para npc asi como misc y enemies
 	door_init();
 	misc_init();
-	enemy_system_init();
+	enemy_system_init(currentLevel, currentRoom); // TODO Ajustar el sistema de carga de enemigos
 	event_banner_init();
 
 	uint8_t fade_in_pending = 0;

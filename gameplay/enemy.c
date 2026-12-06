@@ -5,13 +5,26 @@
 #include "flying_demon.h"
 #include "iori.h"
 
-void enemy_system_init(void)
+void enemy_system_init(uint8_t currentLevel, uint8_t currentRoom)
 {
-    bat_init();
-    zombie_init();
-    ground_enemy_init();
-    flying_demon_init();
-    iori_init();
+    switch (currentLevel)
+    {
+    case 1:
+        if (currentRoom == 8)
+        {
+            iori_init();
+        }
+        else
+        {
+            bat_init();
+            zombie_init();
+            ground_enemy_init();
+            flying_demon_init();
+        }
+        break;
+    default:
+        break;
+    }
 }
 
 void enemy_init(Enemy *enemy, EnemyType type, int32_t x, int32_t y)

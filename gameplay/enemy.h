@@ -71,7 +71,7 @@ typedef struct
 } Enemy;
 
 /* Inicializa el sistema global de enemigos */
-void enemy_system_init(void);
+void enemy_system_init(uint8_t currentLevel, uint8_t currentRoom);
 
 /* Inicializa un enemigo según su tipo con valores predeterminados */
 void enemy_init(Enemy *enemy, EnemyType type, int32_t x, int32_t y);
