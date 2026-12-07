@@ -19,7 +19,7 @@ typedef enum
 } IoriState;
 
 /* Carga las 5 texturas TIM de Iori desde el CD */
-void iori_init(void);
+uint8_t iori_init(void);
 
 /* Configura los datos de Iori en la estructura Enemy */
 void iori_setup(Enemy *enemy, int32_t x, int32_t y);

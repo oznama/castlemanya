@@ -46,19 +46,20 @@ static int32_t isqrt(int32_t n)
     return x;
 }
 
-void flying_demon_init(void)
+uint8_t flying_demon_init(void)
 {
-    if (!s_demon_tim_loaded)
+    if (s_demon_tim_loaded)
+        return 1;
+
+    int result = cd_load_image("\\EARTHDEM.TIM", &s_demon_tim);
+    if (result == 0)
     {
-        if (cd_load_image("\\EARTHDEM.TIM", &s_demon_tim) == 0)
-        {
-            s_demon_tim_loaded = 1;
-        }
-        else
-        {
-            printf("Error cargando EARTHDEM.TIM\n");
-        }
+        s_demon_tim_loaded = 1;
+        return 1;
     }
+
+    printf("Error cargando EARTHDEM.TIM (codigo %d)\n", result);
+    return 0;
 }
 
 void flying_demon_setup(Enemy *enemy, int32_t x, int32_t y)

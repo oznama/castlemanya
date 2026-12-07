@@ -1,30 +1,81 @@
+#include <stdio.h>
 #include "enemy.h"
 #include "bat.h"
 #include "zombie.h"
 #include "ground_enemy.h"
 #include "flying_demon.h"
 #include "iori.h"
+#include "oziel.h"
+#include "../world/level_config.h"
 
-void enemy_system_init(uint8_t currentLevel, uint8_t currentRoom)
+int enemy_system_init(uint8_t currentLevel, uint8_t currentRoom)
 {
-    switch (currentLevel)
+    if (currentLevel < 1 || currentLevel > LEVELS_COUNT)
+        return -1;
+
+    const LEVEL_WORLD *level = LEVELS_INFO[currentLevel - 1];
+    if (!level || currentRoom < 1 || currentRoom > level->rooms)
+        return -1;
+
+    const LEVEL_DATA *room_data = &level->level_data[currentRoom - 1];
+
+    uint8_t need_bat = 0;
+    uint8_t need_zombie = 0;
+    uint8_t need_ground_enemy = 0;
+    uint8_t need_flying_demon = 0;
+    uint8_t need_iori = 0;
+    uint8_t need_oziel = 0;
+
+    for (uint8_t i = 0; i < MAX_ROOM_ENEMIES; i++)
     {
-    case 1:
-        if (currentRoom == 8)
+        switch (room_data->enemies[i].type)
         {
-            iori_init();
+        case ENEMY_NONE:
+            break;
+        case ENEMY_BAT:
+            need_bat = 1;
+            break;
+        case ENEMY_ZOMBIE:
+            need_zombie = 1;
+            break;
+        case ENEMY_SKELETON:
+        case ENEMY_SKELETON_SOLDIER:
+            need_ground_enemy = 1;
+            break;
+        case ENEMY_FLYING_DEMON:
+            need_flying_demon = 1;
+            break;
+        case ENEMY_IORI:
+            need_iori = 1;
+            break;
+        case ENEMY_OZIEL:
+            need_oziel = 1;
+            break;
+        default:
+            printf("Tipo de enemigo invalido (%d), nivel %u, habitacion %u\n",
+                   (int)room_data->enemies[i].type,
+                   (unsigned)currentLevel,
+                   (unsigned)currentRoom);
+            return -1;
         }
-        else
-        {
-            bat_init();
-            zombie_init();
-            ground_enemy_init();
-            flying_demon_init();
-        }
-        break;
-    default:
-        break;
     }
+
+    uint8_t all_loaded = 1;
+
+    if (need_bat && !bat_init())
+        all_loaded = 0;
+    if (need_zombie && !zombie_init())
+        all_loaded = 0;
+    if (need_ground_enemy && !ground_enemy_init())
+        all_loaded = 0;
+    if (need_flying_demon && !flying_demon_init())
+        all_loaded = 0;
+    if (need_iori && !iori_init())
+        all_loaded = 0;
+    if (need_oziel && !oziel_init())
+        all_loaded = 0;
+
+    return all_loaded ? 0 : -1;
 }
 
 void enemy_init(Enemy *enemy, EnemyType type, int32_t x, int32_t y)
@@ -56,6 +107,9 @@ void enemy_init(Enemy *enemy, EnemyType type, int32_t x, int32_t y)
         break;
     case ENEMY_IORI:
         iori_setup(enemy, x, y);
+        break;
+    case ENEMY_OZIEL:
+        oziel_setup(enemy, x, y);
         break;
     default:
         enemy->active = 0;
@@ -105,6 +159,9 @@ void enemy_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t level_w,
     case ENEMY_IORI:
         iori_update(enemy, many_x, many_y, level_w, level_h);
         break;
+    case ENEMY_OZIEL:
+        oziel_update(enemy);
+        break;
     default:
         break;
     }
@@ -135,6 +192,9 @@ void enemy_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
     case ENEMY_IORI:
         iori_render(enemy, cam_x, cam_y);
         break;
+    case ENEMY_OZIEL:
+        oziel_render(enemy, cam_x, cam_y);
+        break;
     default:
         break;
     }
@@ -151,6 +211,8 @@ uint8_t enemy_take_damage(Enemy *enemy, uint16_t damage)
         return zombie_take_damage(enemy, damage);
     case ENEMY_IORI:
         return iori_take_damage(enemy, damage);
+    case ENEMY_OZIEL:
+        return oziel_take_damage(enemy, damage);
     default:
         break;
     }

@@ -52,6 +52,9 @@ const LEVEL_WORLD level01_data = {
                 .miscObjects = {
                     [0] = {.type = RELIC_IORI_HIDEOUT_KEY, .x = 256, .y = 140, .vertical_direction = 1, .active = 1, .progress_id = LEVEL_PROGRESS_IORI_HIDEOUT_KEY }
                 },
+                .enemies = {
+                    [0] = { .type = ENEMY_OZIEL, .active = 1, .x = 190, .y = 128 }
+                },
 				.skip_border = {
 					.wall_left_openings = {
 						{ .start = 7, .size = 5, .active = 1, .target_room = 2, .target_x = 600, .target_y = 304 }

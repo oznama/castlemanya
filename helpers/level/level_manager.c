@@ -948,8 +948,7 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
         {
             uint8_t can_damage =
                 enemy->invulnerable_timer == 0 &&
-                (enemy->type != ENEMY_ZOMBIE ||
-                enemy->state == ZOMBIE_STATE_WALKING);
+                (enemy->type != ENEMY_ZOMBIE || enemy->state == ZOMBIE_STATE_WALKING);
 
             if (can_damage)
             {
@@ -976,16 +975,18 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
         /* Comprobar colisión del enemigo contra el hurtbox de Many para infligir daño */
         /* Nota: el zombie solo hace daño cuando ya ha emergido y está caminando */
         uint8_t deals_contact_damage;
-        if (ground_enemy_supports_type(enemy->type))
+        if (enemy->type == ENEMY_OZIEL && !enemy->hp) {
+            deals_contact_damage = 0;
+        }
+        else if (ground_enemy_supports_type(enemy->type))
         {
             deals_contact_damage = 1;
         }
         else
         {
-            deals_contact_damage =
-                enemy->type != ENEMY_ZOMBIE ||
-                enemy->state == ZOMBIE_STATE_WALKING;
+            deals_contact_damage = enemy->type != ENEMY_ZOMBIE || enemy->state == ZOMBIE_STATE_WALKING;
         }
+
         if (enemy->active && deals_contact_damage && many_can_take_damage &&
             check_collision_box_int(many_hurt_x, many_hurt_y, many_hurt_w, many_hurt_h,
                                     enemy->x, enemy->y, enemy->col_w, enemy->col_h))

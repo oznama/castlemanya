@@ -12,7 +12,8 @@ typedef enum
     ENEMY_SKELETON,
     ENEMY_SKELETON_SOLDIER,
     ENEMY_FLYING_DEMON,
-    ENEMY_IORI
+    ENEMY_IORI,
+    ENEMY_OZIEL
 } EnemyType;
 
 typedef enum {
@@ -70,8 +71,11 @@ typedef struct
     int32_t projectile_vy_fp;
 } Enemy;
 
-/* Inicializa el sistema global de enemigos */
-void enemy_system_init(uint8_t currentLevel, uint8_t currentRoom);
+/* 
+ * Inicializa el sistema global de enemigos
+ * Retorna 0 si los recursos de la habitación se cargaron; -1 si hubo error.
+ */
+int enemy_system_init(uint8_t currentLevel, uint8_t currentRoom);
 
 /* Inicializa un enemigo según su tipo con valores predeterminados */
 void enemy_init(Enemy *enemy, EnemyType type, int32_t x, int32_t y);

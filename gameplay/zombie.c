@@ -52,19 +52,20 @@ static uint16_t zombie_rand(void)
     return (uint16_t)((s_zombie_rand_seed >> 16) & 0x7FFF);
 }
 
-void zombie_init(void)
+uint8_t zombie_init(void)
 {
-    if (!s_zombie_tim_loaded)
+    if (s_zombie_tim_loaded)
+        return 1;
+
+    int result = cd_load_image("\\ZOMBIE.TIM", &s_zombie_tim);
+    if (result == 0)
     {
-        if (cd_load_image("\\ZOMBIE.TIM", &s_zombie_tim) == 0)
-        {
-            s_zombie_tim_loaded = 1;
-        }
-        else
-        {
-            printf("Error cargando ZOMBIE.TIM\n");
-        }
+        s_zombie_tim_loaded = 1;
+        return 1;
     }
+
+    printf("Error cargando ZOMBIE.TIM (codigo %d)\n", result);
+    return 0;
 }
 
 /*

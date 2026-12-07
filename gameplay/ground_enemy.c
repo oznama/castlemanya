@@ -94,8 +94,7 @@ static const GroundEnemyConfig s_ground_enemy_configs[] = {
     }
 };
 
-#define GROUND_ENEMY_COUNT \
-    (sizeof(s_ground_enemy_configs) / sizeof(s_ground_enemy_configs[0]))
+#define GROUND_ENEMY_COUNT (sizeof(s_ground_enemy_configs) / sizeof(s_ground_enemy_configs[0]))
 
 static CD_TEXTURE s_ground_enemy_tims[GROUND_ENEMY_COUNT];
 static uint8_t s_ground_enemy_tim_loaded[GROUND_ENEMY_COUNT];
@@ -151,10 +150,15 @@ static void ground_enemy_animate_attack(Enemy *enemy, const GroundEnemyConfig *c
     }
 }
 
-void ground_enemy_init(void)
+uint8_t ground_enemy_init(void)
 {
+    uint8_t all_loaded = 1;
+
     for (uint16_t i = 0; i < GROUND_ENEMY_COUNT; i++)
     {
+        if (s_ground_enemy_tim_loaded[i])
+            continue;
+
         int result = cd_load_image(
             s_ground_enemy_configs[i].tim_path,
             &s_ground_enemy_tims[i]);
@@ -165,11 +169,13 @@ void ground_enemy_init(void)
         }
         else
         {
-            s_ground_enemy_tim_loaded[i] = 0;
+            all_loaded = 0;
             printf("Error cargando %s (codigo %d)\n",
                    s_ground_enemy_configs[i].tim_path, result);
         }
     }
+
+    return all_loaded;
 }
 
 uint8_t ground_enemy_supports_type(EnemyType type)

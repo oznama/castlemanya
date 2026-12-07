@@ -12,7 +12,7 @@ typedef enum
 } BatState;
 
 /* Carga la textura del murciélago en VRAM */
-void bat_init(void);
+uint8_t bat_init(void);
 
 /* Configura un enemigo con las propiedades específicas del murciélago */
 void bat_setup(Enemy *enemy, int32_t x, int32_t y);

@@ -96,10 +96,10 @@ static uint16_t iori_rand(void)
     return (uint16_t)((s_iori_rand_seed >> 16) & 0x7FFF);
 }
 
-void iori_init(void)
+uint8_t iori_init(void)
 {
     if (s_iori_tims_loaded)
-        return;
+        return 1;
 
     int r1 = cd_load_image("\\IORIBASE.TIM", &s_tim_base);
     int r2 = cd_load_image("\\IORIRUN.TIM", &s_tim_run);
@@ -108,14 +108,16 @@ void iori_init(void)
     int r5 = cd_load_image("\\IORIP2.TIM", &s_tim_p2);
     int r6 = cd_load_image("\\IORISFX.TIM", &s_tim_sfx);
 
-    if (r1 == 0 && r2 == 0 && r3 == 0 && r4 == 0 && r5 == 0 && r6 == 0)
+    if (r1 == 0 && r2 == 0 && r3 == 0 &&
+        r4 == 0 && r5 == 0 && r6 == 0)
     {
         s_iori_tims_loaded = 1;
+        return 1;
     }
-    else
-    {
-        printf("Error cargando texturas de Iori: %d, %d, %d, %d, %d, %d\n", r1, r2, r3, r4, r5, r6);
-    }
+
+    printf("Error cargando texturas de Iori: %d, %d, %d, %d, %d, %d\n",
+           r1, r2, r3, r4, r5, r6);
+    return 0;
 }
 
 void iori_setup(Enemy *enemy, int32_t x, int32_t y)

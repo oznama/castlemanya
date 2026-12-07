@@ -14,19 +14,20 @@
 static CD_TEXTURE s_bat_tim;
 static uint8_t s_bat_tim_loaded = 0;
 
-void bat_init(void)
+uint8_t bat_init(void)
 {
-    if (!s_bat_tim_loaded)
+    if (s_bat_tim_loaded)
+        return 1;
+
+    int result = cd_load_image("\\BAT.TIM", &s_bat_tim);
+    if (result == 0)
     {
-        if (cd_load_image("\\BAT.TIM", &s_bat_tim) == 0)
-        {
-            s_bat_tim_loaded = 1;
-        }
-        else
-        {
-            printf("Error cargando BAT.TIM\n");
-        }
+        s_bat_tim_loaded = 1;
+        return 1;
     }
+
+    printf("Error cargando BAT.TIM (codigo %d)\n", result);
+    return 0;
 }
 
 void bat_setup(Enemy *enemy, int32_t x, int32_t y)
