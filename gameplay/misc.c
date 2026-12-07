@@ -224,7 +224,7 @@ int16_t misc_render_in_camera(MiscObject *miscObject, int32_t cam_x, int32_t cam
     screen_y < SCREEN_YRES &&
     screen_y + 16 > 0)
     {
-        render_poly_ft4(
+        render_poly_ft4_z(
             relics_tim,
             screen_x, screen_y,
             16, 16,
@@ -233,7 +233,7 @@ int16_t misc_render_in_camera(MiscObject *miscObject, int32_t cam_x, int32_t cam
             miscObject->r ? miscObject->r : 128,
             miscObject->g ? miscObject->g : 128,
             miscObject->b ? miscObject->b : 128,
-            miscObject->horizontal_direction, 0);
+            miscObject->horizontal_direction, 0, Z_MISC);
     }
 
     return 0;

@@ -16,9 +16,10 @@
 #define Z_WHIP          2
 #define Z_BG_COL       32
 #define Z_BG_IMG       28
-#define Z_TL_SOLID     16
+#define Z_TL_SOLID      6
 #define Z_TL_TRANS     17
 #define Z_DOOR         14
+#define Z_MISC         16
 
 void graphic_init();
 void graphic_display();
