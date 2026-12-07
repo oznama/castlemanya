@@ -335,21 +335,10 @@ static void event_banner_render_conversation(void)
         if (row2[0] != '\0')
             render_text(text_x, box_y + 38, 0, row2);
 
-        /* Indicación visual de avance o cierre con PAD_CROSS */
-        if (s_conv.current_line + 1 < s_conv.line_count)
-        {
-            int prompt_x = box_x + current_w - 74;
-            int prompt_y = box_y + current_h - 15;
-            misc_render_icon(prompt_x, prompt_y, 112, 144, 9, 9);
-            render_text(prompt_x + 12, prompt_y + 1, 0, "AVANZAR");
-        }
-        else
-        {
-            int prompt_x = box_x + current_w - 66;
-            int prompt_y = box_y + current_h - 15;
-            misc_render_icon(prompt_x, prompt_y, 112, 144, 9, 9);
-            render_text(prompt_x + 12, prompt_y + 1, 0, "CERRAR");
-        }
+        /* Icono de avance/cierre alineado a la derecha */
+        int prompt_x = box_x + current_w - 9 - 8;
+        int prompt_y = box_y + current_h - 9 - 6;
+        misc_render_icon(prompt_x, prompt_y, 112, 144, 9, 9);
     }
 }
 
@@ -444,15 +433,15 @@ const char *event_banner_get_relic_name(uint8_t relic_type)
     case RELIC_VAMPIRE_KILLER:
         return "VAMPIRE KILLER";
     case RELIC_DOBLE_JUMP:
-        return "LEAP STONE";
+        return "DOBLE SALTO";
     case RELIC_CROSS:
-        return "HOLY CROSS";
+        return "CRUZ BENDITA";
     case RELIC_TAROT_CARD:
-        return "TAROT CARD";
+        return "CARTAS DEL TAROT";
     case RELIC_HIGH_JUMP:
-        return "GRAVITY BOOTS";
+        return "SUPER SALTO";
     case RELIC_IORI_HIDEOUT_KEY:
-        return "FREAK'S LAIR KEY";
+        return "LLAVE GUARIDA DEL LOCO";
     default:
         return "ANCIENT RELIC";
     }

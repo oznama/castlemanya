@@ -608,7 +608,7 @@ void many_collect_relic(MANY_OBJECT *many_ptr, uint8_t relic_type)
     }
 
     /* Disparar aviso visual estilo Symphony of the Night */
-    event_banner_trigger(EVENT_BANNER_RELIC, "RELIC OBTAINED", event_banner_get_relic_name(relic_type), 120);
+    event_banner_trigger(EVENT_BANNER_RELIC, "RELIQUIA OBTENIDA", event_banner_get_relic_name(relic_type), 120);
 }
 void many_collect_misc(MANY_OBJECT *many_ptr, uint8_t relic_type, uint8_t value)
 {

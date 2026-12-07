@@ -40,6 +40,7 @@ void oziel_setup(Enemy *enemy, int32_t x, int32_t y)
     enemy->initial_y = y;
     enemy->x = x;
     enemy->y = y;
+    enemy->direction = 0;
 
     enemy->col_w = OZIEL_COL_W;
     enemy->col_h = OZIEL_COL_H;
@@ -55,11 +56,16 @@ void oziel_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
     if (!enemy || !enemy->active || !s_oziel_tims_loaded)
         return;
 
-    render_sprt_z(
+    render_poly_ft4_z(
         s_tim_oziel,
         enemy->x - cam_x,
         enemy->y - cam_y,
-        20, 64, 0, 0, 128, 128, 128, Z_ENEMY);
+        enemy->col_w,
+        enemy->col_h,
+        0, 0,
+        128, 128, 128,
+        enemy->direction == 0 ? 1 : 0, 0,
+        Z_ENEMY);
 }
 
 void oziel_update(Enemy *enemy)

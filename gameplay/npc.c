@@ -55,8 +55,19 @@ uint8_t npc_is_in_interaction_range(const Enemy *enemy, const MANY_OBJECT *many_
     int32_t npc_cy = enemy->y + (npc_h / 2);
 
     /* Zona de interaccion rectangular en coordenadas del mundo */
-    int32_t zone_left = enemy->x - NPC_INTERACTION_MARGIN_X;
-    int32_t zone_right = enemy->x + npc_w + NPC_INTERACTION_MARGIN_X;
+    int32_t zone_left;
+    int32_t zone_right;
+    /* direction: 0 = izquierda, 1 = derecha */
+    if (enemy->direction)
+    {
+        zone_left = enemy->x + npc_w;
+        zone_right = zone_left + NPC_INTERACTION_MARGIN_X;
+    }
+    else
+    {
+        zone_left = enemy->x - NPC_INTERACTION_MARGIN_X;
+        zone_right = enemy->x;
+    }
     int32_t zone_top = enemy->y - NPC_INTERACTION_MARGIN_Y;
     int32_t zone_bottom = enemy->y + npc_h + NPC_INTERACTION_MARGIN_Y;
 
@@ -155,7 +166,7 @@ void npc_render_prompt(const NpcInteractTarget *target, int32_t cam_x, int32_t c
         return;
 
     /* Posición de la insignia centrada sobre la cabeza del NPC */
-    const int32_t prompt_w = 64;
+    const int32_t prompt_w = 15;
     const int32_t prompt_h = 13;
     int32_t prompt_x = sx + (w / 2) - (prompt_w / 2);
     int32_t prompt_y = sy - (prompt_h + 3);
@@ -168,12 +179,8 @@ void npc_render_prompt(const NpcInteractTarget *target, int32_t cam_x, int32_t c
     if (prompt_x > SCREEN_XRES - prompt_w - 8)
         prompt_x = SCREEN_XRES - prompt_w - 8;
 
-    /* Marco oscuro semitransparente detrás del texto */
-    render_rect_z(prompt_x, prompt_y, prompt_w, prompt_h, 16, 18, 36, 1);
-
     /* Ícono del botón cruz y texto */
     misc_render_icon(prompt_x + 3, prompt_y + 2, 112, 144, 9, 9);
-    render_text(prompt_x + 14, prompt_y + 3, 0, "HABLAR");
 }
 
 /* Diálogos estáticos y acotados para NPCs */
