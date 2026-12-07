@@ -26,6 +26,7 @@ psn00bsdk_add_executable(
 	gameplay/flying_demon.c
 	gameplay/iori.c
 	gameplay/oziel.c
+	gameplay/npc.c
 	graphics/animation.c
 	graphics/door.c
 	graphics/graphic.c

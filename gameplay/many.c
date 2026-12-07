@@ -254,6 +254,14 @@ void many_render_in_camera(int32_t cam_x, int32_t cam_y)
     many_draw_sprite(screen_x, screen_y);
 }
 
+void many_update_idle_animation(void)
+{
+    if (many.current_state != MANY_STATE_IDLE)
+        return;
+
+    (void)update_animation(&many.anim[MANY_STATE_IDLE]);
+}
+
 void many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, uint16_t buttons_history[10], void *dynamic_level_ptr)
 {
     DynamicLevel *level = (DynamicLevel *)dynamic_level_ptr;

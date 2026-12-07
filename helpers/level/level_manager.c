@@ -79,6 +79,15 @@ DynamicLevel *level_manager_get_current_level(void)
     return &s_current_level;
 }
 
+Enemy *level_manager_get_current_enemies(uint8_t *out_count)
+{
+    if (out_count)
+    {
+        *out_count = MAX_ROOM_ENEMIES;
+    }
+    return s_current_room_data.enemies;
+}
+
 static uint8_t level_manager_progress_has(uint16_t progress_id)
 {
     if (progress_id == LEVEL_PROGRESS_ID_NONE || progress_id > LEVEL_PROGRESS_MAX_ID)
@@ -948,6 +957,7 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
         {
             uint8_t can_damage =
                 enemy->invulnerable_timer == 0 &&
+                enemy->type != ENEMY_OZIEL &&
                 (enemy->type != ENEMY_ZOMBIE || enemy->state == ZOMBIE_STATE_WALKING);
 
             if (can_damage)
@@ -975,7 +985,7 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
         /* Comprobar colisión del enemigo contra el hurtbox de Many para infligir daño */
         /* Nota: el zombie solo hace daño cuando ya ha emergido y está caminando */
         uint8_t deals_contact_damage;
-        if (enemy->type == ENEMY_OZIEL && !enemy->hp) {
+        if (enemy->type == ENEMY_OZIEL) {
             deals_contact_damage = 0;
         }
         else if (ground_enemy_supports_type(enemy->type))

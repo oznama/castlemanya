@@ -104,6 +104,6 @@ uint8_t oziel_take_damage(Enemy *enemy, uint16_t damage)
 void oziel_render_face(int32_t x, int32_t y)
 {
     if (!s_oziel_tims_loaded) return;
-    // X, Y values: x=190 , y=32
-    render_sprt_z(s_tim_oziel_face, x, y, 64, 64, 0, 192, 128, 128, 128, 2);
+    /* Renderizado del retrato en primer plano de UI (z = 0) sobre el marco */
+    render_sprt_z(s_tim_oziel_face, x, y, 64, 64, 0, 192, 128, 128, 128, 0);
 }

@@ -78,6 +78,9 @@ const LevelThemeTextures *level_manager_get_default_theme(void);
 /* Retorna el puntero único estático al nivel actual (evita reservar ~8.5KB en el stack) */
 DynamicLevel *level_manager_get_current_level(void);
 
+/* Retorna el arreglo de enemigos de la sala actual y la cantidad configurada */
+Enemy *level_manager_get_current_enemies(uint8_t *out_count);
+
 /* Carga el tileset (con cache VRAM), fondos y construye el cuarto actual */
 int level_manager_load_room(uint8_t currentLevel, uint8_t currentRoom);
 

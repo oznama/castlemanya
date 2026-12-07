@@ -9,6 +9,7 @@
 #include "../engine/input.h"
 #include "../engine/loader.h"
 #include "../gameplay/many.h"
+#include "../gameplay/npc.h"
 #include "../graphics/door.h"
 #include "../graphics/graphic.h"
 #include "../helpers/level/level_generator.h"
@@ -19,7 +20,8 @@ static void gameplay_render_room(
     uint8_t currentRoom,
     DynamicLevel *current_level,
     MANY_OBJECT *many_ptr,
-    uint8_t fade_level)
+    uint8_t fade_level,
+    const NpcInteractTarget *prompt_target)
 {
     int32_t cam_x;
     int32_t cam_y;
@@ -47,7 +49,16 @@ static void gameplay_render_room(
 	/* 6. Renderizar entidades del nivel (misceláneos, reliquias, enemigos y combate) */
     level_manager_render_entities(currentLevel, currentRoom, cam_x, cam_y, many_ptr);
 
-	render_health_bar(many_ptr->max_hp, many_ptr->hp, many_ptr->max_mp, many_ptr->mp);
+    /* Renderizar indicación visual de interacción con NPC si corresponde */
+    if (prompt_target && fade_level == 0 && !event_banner_is_active())
+    {
+        npc_render_prompt(prompt_target, cam_x, cam_y);
+    }
+
+	if (!event_banner_get_conversation())
+	{
+		render_health_bar(many_ptr->max_hp, many_ptr->hp, many_ptr->max_mp, many_ptr->mp);
+	}
 
     sprintf(buffer, "X:%d", many_ptr->x);
     render_text(10, 230, 0, buffer);
@@ -119,11 +130,11 @@ void gameplay_main(uint8_t currentLevel, uint8_t currentRoom)
 			for (uint8_t level = GRAPHIC_FADE_STEPS; level > 0; level--)
 			{
 				gameplay_render_room(
-					currentLevel, currentRoom, current_level, many_ptr, level);
+					currentLevel, currentRoom, current_level, many_ptr, level, NULL);
 			}
 
 			gameplay_render_room(
-				currentLevel, currentRoom, current_level, many_ptr, 0);
+				currentLevel, currentRoom, current_level, many_ptr, 0, NULL);
 
 			fade_in_pending = 0;
 		}
@@ -139,40 +150,85 @@ void gameplay_main(uint8_t currentLevel, uint8_t currentRoom)
 			uint16_t pressed_buttons;
 			input_read(&held_buttons, &pressed_buttons, buttons_history);
 
+			/* 1. Prioridad máxima al banner activo: solo procesar diálogo/evento */
+			if (event_banner_is_active())
+			{
+				if (event_banner_get_conversation())
+				{
+					many_update_idle_animation();
+				}
+				event_banner_update(pressed_buttons);
+				if (!event_banner_is_active())
+				{
+					/* Limpiar el estado del NPC al concluir la conversación */
+					NpcInteractTarget target = {0};
+					if (npc_find_interactable_in_current_room(many_ptr, &target))
+					{
+						npc_end_conversation(target.enemy);
+					}
+				}
+				gameplay_render_room(currentLevel, currentRoom, current_level, many_ptr, 0, NULL);
+				continue;
+			}
+
+			/* 2. Actualizar aberturas si no hay banner */
 			const char *opening_message = NULL;
 			uint8_t opening_animating = level_manager_update_opening_activations(many_ptr, &opening_message);
 
-			if (opening_message && !event_banner_is_active())
+			if (opening_message)
 			{
 				event_banner_trigger(EVENT_BANNER_MESSAGE, opening_message, NULL, 0);
 			}
 
-			/* 1. Menú de pausa con START */
-			if ((pressed_buttons & PAD_START) && !event_banner_is_active() && !opening_animating)
+			/* 3. Menú de pausa con START */
+			if ((pressed_buttons & PAD_START) && !opening_animating)
 			{
 				pause_menu_display(many_ptr);
 				continue;
 			}
 
-			/* 2. Congelamiento / Hitstop por evento en pantalla estilo SotN */
-			if (event_banner_is_active())
-			{
-				event_banner_update(pressed_buttons);
-			}
-			else if (!opening_animating)
-			{
-				/* 3. Actualizar físicas y colisiones de Many */
-				many_update_in_level(held_buttons, pressed_buttons, buttons_history, current_level);
+			NpcInteractTarget prompt_target = {0};
+			uint8_t has_prompt = 0;
 
-				/* 4. Evaluar transiciones (puertas o bordes/huecos) usando enteros optimizados */
-				transition = level_manager_check_transitions(currentLevel, currentRoom);
-				if (transition.triggered)
+			if (!opening_animating)
+			{
+				/* 4. Detección de NPC interactuable al alcance en coordenadas enteras del mundo */
+				if (npc_find_interactable_in_current_room(many_ptr, &prompt_target))
 				{
-					break;
+					has_prompt = 1;
+					if (pressed_buttons & PAD_CROSS)
+					{
+						/* Many adopta postura idle y se orienta hacia el NPC */
+						many_change_state(MANY_STATE_IDLE);
+						if (prompt_target.enemy)
+						{
+							many_ptr->direction = (many_ptr->x < (uint32_t)prompt_target.enemy->x) ? 1 : 0;
+						}
+
+						/* Iniciar conversación consumiendo el botón para que Many no salte
+						 * y para que no se avance la primera línea en este frame */
+						npc_start_conversation(&prompt_target);
+						pressed_buttons &= (uint16_t)~PAD_CROSS;
+						held_buttons &= (uint16_t)~PAD_CROSS;
+						has_prompt = 0;
+					}
+				}
+
+				if (!event_banner_is_active())
+				{
+					/* 5. Actualizar físicas y colisiones de Many */
+					many_update_in_level(held_buttons, pressed_buttons, buttons_history, current_level);
+
+					/* 6. Evaluar transiciones (puertas o bordes/huecos) usando enteros optimizados */
+					transition = level_manager_check_transitions(currentLevel, currentRoom);
+					if (transition.triggered)
+					{
+						break;
+					}
 				}
 			}
 
-			gameplay_render_room(currentLevel, currentRoom, current_level, many_ptr, 0);
+			gameplay_render_room(currentLevel, currentRoom, current_level, many_ptr, 0, has_prompt ? &prompt_target : NULL);
 		}
 
 		/* Animación automática al cruzar puertas (si aplica) */
@@ -184,12 +240,12 @@ void gameplay_main(uint8_t currentLevel, uint8_t currentRoom)
 		for (uint8_t level = 1; level <= GRAPHIC_FADE_STEPS; level++)
 		{
 			gameplay_render_room(
-				currentLevel, currentRoom, current_level, many_ptr, level);
+				currentLevel, currentRoom, current_level, many_ptr, level, NULL);
 		}
 
 		/* Presenta una pantalla completamente negra antes de cargar el siguiente cuarto. */
 		gameplay_render_room(
-			currentLevel, currentRoom, current_level, many_ptr, GRAPHIC_FADE_BLACK);
+			currentLevel, currentRoom, current_level, many_ptr, GRAPHIC_FADE_BLACK, NULL);
 
 		fade_in_pending = 1;
 

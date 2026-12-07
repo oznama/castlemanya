@@ -1,0 +1,226 @@
+#include "npc.h"
+#include "oziel.h"
+#include "misc.h"
+#include "../graphics/graphic.h"
+#include "../helpers/level/level_manager.h"
+#include "../ui/event_banner.h"
+
+uint8_t npc_is_talkable_type(EnemyType type)
+{
+    switch (type)
+    {
+    case ENEMY_OZIEL:
+        return 1;
+    default:
+        return 0;
+    }
+}
+
+uint8_t npc_get_interaction_info(const Enemy *enemy, NpcDialogId *out_dialog_id, NpcPortraitId *out_portrait_id)
+{
+    if (!enemy || !enemy->active)
+        return 0;
+
+    switch (enemy->type)
+    {
+    case ENEMY_OZIEL:
+        if (out_dialog_id)
+            *out_dialog_id = NPC_DIALOG_OZIEL_INTRO;
+        if (out_portrait_id)
+            *out_portrait_id = NPC_PORTRAIT_OZIEL;
+        return 1;
+
+    default:
+        if (out_dialog_id)
+            *out_dialog_id = NPC_DIALOG_NONE;
+        if (out_portrait_id)
+            *out_portrait_id = NPC_PORTRAIT_NONE;
+        return 0;
+    }
+}
+
+uint8_t npc_is_in_interaction_range(const Enemy *enemy, const MANY_OBJECT *many_ptr, int32_t *out_dist_sq)
+{
+    if (!enemy || !enemy->active || !many_ptr)
+        return 0;
+
+    /* Centro del jugador Many en coordenadas de pixeles del mundo */
+    int32_t many_cx = (int32_t)many_ptr->x + (MANY_COLLISION_WIDTH / 2);
+    int32_t many_cy = (int32_t)(many_ptr->y >> 8) + (MANY_COLLISION_HEIGHT / 2);
+
+    /* Centro y dimensiones del NPC */
+    int32_t npc_w = enemy->col_w > 0 ? (int32_t)enemy->col_w : 20;
+    int32_t npc_h = enemy->col_h > 0 ? (int32_t)enemy->col_h : 48;
+    int32_t npc_cx = enemy->x + (npc_w / 2);
+    int32_t npc_cy = enemy->y + (npc_h / 2);
+
+    /* Zona de interaccion rectangular en coordenadas del mundo */
+    int32_t zone_left = enemy->x - NPC_INTERACTION_MARGIN_X;
+    int32_t zone_right = enemy->x + npc_w + NPC_INTERACTION_MARGIN_X;
+    int32_t zone_top = enemy->y - NPC_INTERACTION_MARGIN_Y;
+    int32_t zone_bottom = enemy->y + npc_h + NPC_INTERACTION_MARGIN_Y;
+
+    if (many_cx < zone_left || many_cx > zone_right ||
+        many_cy < zone_top || many_cy > zone_bottom)
+    {
+        return 0;
+    }
+
+    int32_t dx = many_cx - npc_cx;
+    int32_t dy = many_cy - npc_cy;
+    int32_t dist_sq = (dx * dx) + (dy * dy);
+
+    if (out_dist_sq)
+        *out_dist_sq = dist_sq;
+
+    return 1;
+}
+
+uint8_t npc_find_interactable(Enemy *enemies, uint8_t enemy_count, const MANY_OBJECT *many_ptr, NpcInteractTarget *out_target)
+{
+    if (!enemies || enemy_count == 0 || !many_ptr)
+        return 0;
+
+    int32_t best_dist_sq = 0x7FFFFFFF;
+    int16_t best_index = -1;
+    NpcDialogId best_dialog = NPC_DIALOG_NONE;
+    NpcPortraitId best_portrait = NPC_PORTRAIT_NONE;
+
+    for (uint8_t i = 0; i < enemy_count; i++)
+    {
+        Enemy *enemy = &enemies[i];
+        if (!enemy->active || !npc_is_talkable_type(enemy->type))
+            continue;
+
+        NpcDialogId dialog_id = NPC_DIALOG_NONE;
+        NpcPortraitId portrait_id = NPC_PORTRAIT_NONE;
+        if (!npc_get_interaction_info(enemy, &dialog_id, &portrait_id))
+            continue;
+
+        int32_t dist_sq = 0;
+        if (npc_is_in_interaction_range(enemy, many_ptr, &dist_sq))
+        {
+            /* Seleccion determinista: el mas cercano; en empate, menor indice */
+            if (dist_sq < best_dist_sq)
+            {
+                best_dist_sq = dist_sq;
+                best_index = (int16_t)i;
+                best_dialog = dialog_id;
+                best_portrait = portrait_id;
+            }
+        }
+    }
+
+    if (best_index >= 0)
+    {
+        if (out_target)
+        {
+            out_target->enemy = &enemies[best_index];
+            out_target->enemy_index = best_index;
+            out_target->dialog_id = best_dialog;
+            out_target->portrait_id = best_portrait;
+            out_target->distance_sq = best_dist_sq;
+        }
+        return 1;
+    }
+
+    return 0;
+}
+
+uint8_t npc_find_interactable_in_current_room(const MANY_OBJECT *many_ptr, NpcInteractTarget *out_target)
+{
+    if (!many_ptr)
+        return 0;
+
+    uint8_t enemy_count = 0;
+    Enemy *enemies = level_manager_get_current_enemies(&enemy_count);
+    if (!enemies || enemy_count == 0)
+        return 0;
+
+    return npc_find_interactable(enemies, enemy_count, many_ptr, out_target);
+}
+
+void npc_render_prompt(const NpcInteractTarget *target, int32_t cam_x, int32_t cam_y)
+{
+    if (!target || !target->enemy || !target->enemy->active)
+        return;
+
+    int32_t sx = target->enemy->x - cam_x;
+    int32_t sy = target->enemy->y - cam_y;
+    int32_t w = target->enemy->col_w > 0 ? (int32_t)target->enemy->col_w : 20;
+    int32_t h = target->enemy->col_h > 0 ? (int32_t)target->enemy->col_h : 48;
+
+    /* Culling de pantalla */
+    if (sx + w < 0 || sx >= SCREEN_XRES || sy + h < 0 || sy >= SCREEN_YRES)
+        return;
+
+    /* Posición de la insignia centrada sobre la cabeza del NPC */
+    const int32_t prompt_w = 64;
+    const int32_t prompt_h = 13;
+    int32_t prompt_x = sx + (w / 2) - (prompt_w / 2);
+    int32_t prompt_y = sy - (prompt_h + 3);
+
+    if (prompt_y < 12)
+        prompt_y = sy + h + 4;
+
+    if (prompt_x < 8)
+        prompt_x = 8;
+    if (prompt_x > SCREEN_XRES - prompt_w - 8)
+        prompt_x = SCREEN_XRES - prompt_w - 8;
+
+    /* Marco oscuro semitransparente detrás del texto */
+    render_rect_z(prompt_x, prompt_y, prompt_w, prompt_h, 16, 18, 36, 1);
+
+    /* Ícono del botón cruz y texto */
+    misc_render_icon(prompt_x + 3, prompt_y + 2, 112, 144, 9, 9);
+    render_text(prompt_x + 14, prompt_y + 3, 0, "HABLAR");
+}
+
+/* Diálogos estáticos y acotados para NPCs */
+static const char *const s_oziel_dialog_intro_lines[] = {
+    "Saludos, Many.",
+    "El castillo ha despertado de nuevo.",
+    "Peligros ancestrales aguardan adelante.",
+    "Ten cautela en las profundidades."
+};
+#define OZIEL_INTRO_LINES_COUNT (sizeof(s_oziel_dialog_intro_lines) / sizeof(s_oziel_dialog_intro_lines[0]))
+
+void npc_start_conversation(const NpcInteractTarget *target)
+{
+    if (!target || !target->enemy)
+        return;
+
+    if (target->enemy->type == ENEMY_OZIEL)
+    {
+        target->enemy->state = OZIEL_STATE_TALK;
+        event_banner_start_conversation(
+            (uint16_t)target->dialog_id,
+            (uint8_t)target->portrait_id,
+            "OZIEL",
+            s_oziel_dialog_intro_lines,
+            (uint8_t)OZIEL_INTRO_LINES_COUNT);
+    }
+}
+
+void npc_render_portrait(uint8_t portrait_id, int32_t x, int32_t y)
+{
+    switch (portrait_id)
+    {
+    case NPC_PORTRAIT_OZIEL:
+        oziel_render_face(x, y);
+        break;
+    default:
+        break;
+    }
+}
+
+void npc_end_conversation(Enemy *enemy)
+{
+    if (!enemy)
+        return;
+
+    if (enemy->type == ENEMY_OZIEL)
+    {
+        enemy->state = OZIEL_STATE_IDLE;
+    }
+}
