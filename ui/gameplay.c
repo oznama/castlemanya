@@ -117,6 +117,12 @@ void gameplay_main(uint8_t currentLevel, uint8_t currentRoom)
 			return;
 		}
 
+		if (!many_load_face())
+		{
+			printf("Error cargando el retrato de Many desde Many-face.tim\n");
+			return;
+		}
+
 		/* 2. Ubicar a Many en la posición de spawn adecuada */
 		level_manager_spawn_player(currentLevel, currentRoom, spawn_at_exit, custom_spawn_x, custom_spawn_y);
 		custom_spawn_x = -1;
@@ -207,7 +213,10 @@ void gameplay_main(uint8_t currentLevel, uint8_t currentRoom)
 
 						/* Iniciar conversación consumiendo el botón para que Many no salte
 						 * y para que no se avance la primera línea en este frame */
-						npc_start_conversation(&prompt_target);
+						if (!npc_start_conversation(&prompt_target))
+						{
+							printf("Error iniciando dialogo NPC %u\n", (unsigned)prompt_target.dialog_id);
+						}
 						pressed_buttons &= (uint16_t)~PAD_CROSS;
 						held_buttons &= (uint16_t)~PAD_CROSS;
 						has_prompt = 0;

@@ -7,37 +7,7 @@
 #include "frame.h"
 #include "../engine/input.h"
 #include "../graphics/graphic.h"
-
-extern const uint32_t many_tim[];
-
-static CD_TEXTURE many_texture;
-static uint8_t s_texture_loaded = 0;
-
-static void pause_menu_load_texture(void)
-{
-    TIM_IMAGE tim;
-    RECT rect;
-
-    GetTimInfo(many_tim, &tim);
-
-    rect = *tim.prect;
-    LoadImage(&rect, tim.paddr);
-    DrawSync(0);
-
-    if (tim.mode & 0x8)
-    {
-        rect = *tim.crect;
-        LoadImage(&rect, tim.caddr);
-        DrawSync(0);
-    }
-
-    many_texture.mode = tim.mode;
-    many_texture.image_x = tim.prect->x;
-    many_texture.image_y = tim.prect->y;
-    many_texture.clut_x = (tim.mode & 0x8) ? tim.crect->x : 0;
-    many_texture.clut_y = (tim.mode & 0x8) ? tim.crect->y : 0;
-    s_texture_loaded = 1;
-}
+#include "../gameplay/many.h"
 
 void pause_menu_display(MANY_OBJECT *many_ptr)
 {
@@ -81,8 +51,6 @@ void pause_menu_display(MANY_OBJECT *many_ptr)
 
     while (pause_active)
     {
-        /* Carga la textura en VRAM cada frame antes de dibujar */
-        pause_menu_load_texture();
         uint16_t held_buttons;
         uint16_t pressed_buttons;
         input_read(&held_buttons, &pressed_buttons, buttons_history);
@@ -103,10 +71,7 @@ void pause_menu_display(MANY_OBJECT *many_ptr)
 
         /* 3. Marco y Sprite del Jugador Many (lado izquierdo) */
         ui_frame_draw(12, 42, 136, 142, 16, 18, 36);
-        if (s_texture_loaded)
-        {
-            render_sprt(many_texture, 48, 58, 64, 64, 0, 192, 128, 128, 128);
-        }
+        many_render_face(48, 58);
         render_text(48, 130, 0, "MANY");
         render_text(48, 148, 0, str_level);
 

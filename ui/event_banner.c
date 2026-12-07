@@ -27,6 +27,25 @@ typedef struct
 static EventBannerState s_banner;
 static ActiveConversation s_conv;
 
+static void event_banner_set_conversation_line(uint8_t line_index)
+{
+    const ConversationLine *line = &s_conv.lines[line_index];
+
+    s_conv.portrait_id = line->portrait_id;
+
+    strncpy(s_conv.speaker_name, line->speaker_name, CONVERSATION_MAX_SPEAKER_LEN - 1);
+    s_conv.speaker_name[CONVERSATION_MAX_SPEAKER_LEN - 1] = '\0';
+
+    strncpy(s_conv.current_text, line->text, CONVERSATION_MAX_LINE_LEN - 1);
+    s_conv.current_text[CONVERSATION_MAX_LINE_LEN - 1] = '\0';
+
+    strncpy(s_banner.title, s_conv.speaker_name, BANNER_MAX_TITLE_LEN - 1);
+    s_banner.title[BANNER_MAX_TITLE_LEN - 1] = '\0';
+
+    strncpy(s_banner.subtitle, s_conv.current_text, BANNER_MAX_SUBTITLE_LEN - 1);
+    s_banner.subtitle[BANNER_MAX_SUBTITLE_LEN - 1] = '\0';
+}
+
 void event_banner_init(void)
 {
     s_banner.type = EVENT_BANNER_NONE;
@@ -40,13 +59,27 @@ void event_banner_init(void)
     memset(&s_conv, 0, sizeof(s_conv));
 }
 
-void event_banner_start_conversation(
+uint8_t event_banner_start_conversation(
     uint16_t dialog_id,
-    uint8_t portrait_id,
-    const char *speaker_name,
-    const char *const *lines,
+    const ConversationLine *lines,
     uint8_t line_count)
 {
+    if (!lines || line_count == 0 || line_count > CONVERSATION_MAX_LINES)
+        return 0;
+
+    /* Evita truncar silenciosamente texto que exceda los buffers del banner. */
+    for (uint8_t i = 0; i < line_count; i++)
+    {
+        if (!lines[i].speaker_name || !lines[i].text ||
+            strlen(lines[i].speaker_name) >= CONVERSATION_MAX_SPEAKER_LEN ||
+            strlen(lines[i].text) >= CONVERSATION_MAX_LINE_LEN)
+        {
+            return 0;
+        }
+    }
+
+    memset(&s_conv, 0, sizeof(s_conv));
+
     s_banner.type = EVENT_BANNER_CONVERSATION;
     s_banner.duration = 0;
     s_banner.timer = 0;
@@ -54,45 +87,12 @@ void event_banner_start_conversation(
     s_banner.open_elapsed = 0;
 
     s_conv.dialog_id = dialog_id;
-    s_conv.portrait_id = portrait_id;
     s_conv.current_line = 0;
-
-    if (line_count > CONVERSATION_MAX_LINES)
-    {
-        line_count = CONVERSATION_MAX_LINES;
-    }
     s_conv.line_count = line_count;
+    s_conv.lines = lines;
 
-    if (speaker_name)
-    {
-        strncpy(s_conv.speaker_name, speaker_name, CONVERSATION_MAX_SPEAKER_LEN - 1);
-        s_conv.speaker_name[CONVERSATION_MAX_SPEAKER_LEN - 1] = '\0';
-    }
-    else
-    {
-        s_conv.speaker_name[0] = '\0';
-    }
-
-    for (uint8_t i = 0; i < line_count; i++)
-    {
-        s_conv.lines[i] = (lines && lines[i]) ? lines[i] : "";
-    }
-
-    if (line_count > 0 && s_conv.lines[0])
-    {
-        strncpy(s_conv.current_text, s_conv.lines[0], CONVERSATION_MAX_LINE_LEN - 1);
-        s_conv.current_text[CONVERSATION_MAX_LINE_LEN - 1] = '\0';
-    }
-    else
-    {
-        s_conv.current_text[0] = '\0';
-    }
-
-    /* Sincronizar título y subtítulo */
-    strncpy(s_banner.title, s_conv.speaker_name, BANNER_MAX_TITLE_LEN - 1);
-    s_banner.title[BANNER_MAX_TITLE_LEN - 1] = '\0';
-    strncpy(s_banner.subtitle, s_conv.current_text, BANNER_MAX_SUBTITLE_LEN - 1);
-    s_banner.subtitle[BANNER_MAX_SUBTITLE_LEN - 1] = '\0';
+    event_banner_set_conversation_line(0);
+    return 1;
 }
 
 const ActiveConversation *event_banner_get_conversation(void)
@@ -154,23 +154,10 @@ void event_banner_update(uint16_t pressed_buttons)
             if (s_conv.current_line + 1 < s_conv.line_count)
             {
                 s_conv.current_line++;
-                const char *next_line = s_conv.lines[s_conv.current_line];
-                if (next_line)
-                {
-                    strncpy(s_conv.current_text, next_line, CONVERSATION_MAX_LINE_LEN - 1);
-                    s_conv.current_text[CONVERSATION_MAX_LINE_LEN - 1] = '\0';
-                }
-                else
-                {
-                    s_conv.current_text[0] = '\0';
-                }
-
-                strncpy(s_banner.subtitle, s_conv.current_text, BANNER_MAX_SUBTITLE_LEN - 1);
-                s_banner.subtitle[BANNER_MAX_SUBTITLE_LEN - 1] = '\0';
+                event_banner_set_conversation_line(s_conv.current_line);
             }
             else
             {
-                /* Llegó al final de la conversación: cerrar de forma limpia */
                 s_banner.active = 0;
                 s_banner.type = EVENT_BANNER_NONE;
                 memset(&s_conv, 0, sizeof(s_conv));

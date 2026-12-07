@@ -184,35 +184,43 @@ void npc_render_prompt(const NpcInteractTarget *target, int32_t cam_x, int32_t c
 }
 
 /* Diálogos estáticos y acotados para NPCs */
-static const char *const s_oziel_dialog_intro_lines[] = {
-    "Saludos, Many.",
-    "El castillo ha despertado de nuevo.",
-    "Peligros ancestrales aguardan adelante.",
-    "Ten cautela en las profundidades."
+static const ConversationLine s_oziel_dialog_intro_lines[] = {
+    {"OZIEL", NPC_PORTRAIT_OZIEL, "Pedos, Paguer!"},
+    {"MANY", NPC_PORTRAIT_MANY, "Verga no puedo entrar!"},
+    {"OZIEL", NPC_PORTRAIT_OZIEL, "Tranquilo, afloja 500 varos y ya vemos"},
+    {"MANY", NPC_PORTRAIT_MANY, "Verga no mames, no traego varo!"},
+    {"OZIEL", NPC_PORTRAIT_OZIEL, "No hay pedo, dicen, que elias"},
+    {"OZIEL", NPC_PORTRAIT_OZIEL, "aveces esconde su dinero en las velas"},
+    {"MANY", NPC_PORTRAIT_MANY, "Verga que mamada!"}
 };
-#define OZIEL_INTRO_LINES_COUNT (sizeof(s_oziel_dialog_intro_lines) / sizeof(s_oziel_dialog_intro_lines[0]))
 
-void npc_start_conversation(const NpcInteractTarget *target)
+#define OZIEL_INTRO_LINES_COUNT \
+    (sizeof(s_oziel_dialog_intro_lines) / sizeof(s_oziel_dialog_intro_lines[0]))
+
+uint8_t npc_start_conversation(const NpcInteractTarget *target)
 {
-    if (!target || !target->enemy)
-        return;
+    if (!target || !target->enemy || target->enemy->type != ENEMY_OZIEL)
+        return 0;
 
-    if (target->enemy->type == ENEMY_OZIEL)
-    {
-        target->enemy->state = OZIEL_STATE_TALK;
-        event_banner_start_conversation(
+    if (!event_banner_start_conversation(
             (uint16_t)target->dialog_id,
-            (uint8_t)target->portrait_id,
-            "OZIEL",
             s_oziel_dialog_intro_lines,
-            (uint8_t)OZIEL_INTRO_LINES_COUNT);
+            (uint8_t)OZIEL_INTRO_LINES_COUNT))
+    {
+        return 0;
     }
+
+    target->enemy->state = OZIEL_STATE_TALK;
+    return 1;
 }
 
 void npc_render_portrait(uint8_t portrait_id, int32_t x, int32_t y)
 {
     switch (portrait_id)
     {
+    case NPC_PORTRAIT_MANY:
+        many_render_face(x, y);
+        break;
     case NPC_PORTRAIT_OZIEL:
         oziel_render_face(x, y);
         break;

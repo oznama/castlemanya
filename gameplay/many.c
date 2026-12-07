@@ -8,6 +8,55 @@
 #include "../helpers/level/level_generator.h"
 #include "../ui/event_banner.h"
 
+extern const uint32_t many_tim[];
+static CD_TEXTURE s_many_face_texture;
+static uint8_t s_many_face_loaded = 0;
+
+uint8_t many_load_face(void)
+{
+    TIM_IMAGE tim;
+    RECT rect;
+
+    s_many_face_loaded = 0;
+
+    if (GetTimInfo(many_tim, &tim) != 0)
+        return 0;
+
+    rect = *tim.prect;
+    LoadImage(&rect, tim.paddr);
+    DrawSync(0);
+
+    if (tim.mode & 0x8)
+    {
+        rect = *tim.crect;
+        LoadImage(&rect, tim.caddr);
+        DrawSync(0);
+    }
+
+    s_many_face_texture.mode = tim.mode;
+    s_many_face_texture.image_x = tim.prect->x;
+    s_many_face_texture.image_y = tim.prect->y;
+    s_many_face_texture.clut_x = (tim.mode & 0x8) ? tim.crect->x : 0;
+    s_many_face_texture.clut_y = (tim.mode & 0x8) ? tim.crect->y : 0;
+    s_many_face_loaded = 1;
+
+    return 1;
+}
+
+void many_render_face(int32_t x, int32_t y)
+{
+    if (!s_many_face_loaded)
+        return;
+
+    render_sprt_z(
+        s_many_face_texture,
+        x, y,
+        64, 64,
+        0, 192,
+        128, 128, 128,
+        0);
+}
+
 #define MOVE_SPEED 2
 #define RECOVERY_TIMER 6
 #define FIXED_SHIFT 8

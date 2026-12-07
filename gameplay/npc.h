@@ -19,7 +19,8 @@
 typedef enum
 {
     NPC_PORTRAIT_NONE = 0,
-    NPC_PORTRAIT_OZIEL = 1
+    NPC_PORTRAIT_MANY = 1,
+    NPC_PORTRAIT_OZIEL = 2
 } NpcPortraitId;
 
 /* Identificadores de dialogos asociados */
@@ -79,7 +80,7 @@ void npc_render_prompt(const NpcInteractTarget *target, int32_t cam_x, int32_t c
  * Inicia la conversacion con el NPC objetivo, actualizando su estado e invocando
  * el banner de dialogo.
  */
-void npc_start_conversation(const NpcInteractTarget *target);
+uint8_t npc_start_conversation(const NpcInteractTarget *target);
 
 /*
  * Punto de acceso para renderizado de retratos: delega al módulo del personaje correspondiente
