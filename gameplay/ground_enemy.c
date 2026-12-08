@@ -48,7 +48,7 @@ typedef struct
 static const GroundEnemyConfig s_ground_enemy_configs[] = {
     {
         .type = ENEMY_SKELETON,
-        .tim_path = "\\SKELETON.TIM",
+        .tim_path = "\\ASSETS\\IMG\\ENEMIES\\SKELETON.TIM",
         .sheet_u = 0,
         .walk_speed = 1,
         .vision_range = 100,
@@ -71,7 +71,7 @@ static const GroundEnemyConfig s_ground_enemy_configs[] = {
     },
     {
         .type = ENEMY_SKELETON_SOLDIER,
-        .tim_path = "\\SKTSLD.TIM",
+        .tim_path = "\\ASSETS\\IMG\\ENEMIES\\SKTSLD.TIM",
         .sheet_u = 0,
         .walk_speed = 1,
         .vision_range = 32,

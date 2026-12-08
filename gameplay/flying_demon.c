@@ -51,7 +51,7 @@ uint8_t flying_demon_init(void)
     if (s_demon_tim_loaded)
         return 1;
 
-    int result = cd_load_image("\\EARTHDEM.TIM", &s_demon_tim);
+    int result = cd_load_image("\\ASSETS\\IMG\\ENEMIES\\EARTHDEM.TIM", &s_demon_tim);
     if (result == 0)
     {
         s_demon_tim_loaded = 1;

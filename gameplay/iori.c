@@ -102,13 +102,13 @@ uint8_t iori_init(void)
     if (s_iori_tims_loaded)
         return 1;
 
-    int r1 = cd_load_image("\\ASSETS\\IMG\\IORI\\IORIBASE.TIM", &s_tim_iori_base);
-    int r2 = cd_load_image("\\ASSETS\\IMG\\IORI\\IORIRUN.TIM", &s_tim_iori_run);
-    int r3 = cd_load_image("\\ASSETS\\IMG\\IORI\\IORIATK.TIM", &s_tim_iori_attack);
-    int r4 = cd_load_image("\\ASSETS\\IMG\\IORI\\IORIP1.TIM", &s_tim_iori_p1);
-    int r5 = cd_load_image("\\ASSETS\\IMG\\IORI\\IORIP2.TIM", &s_tim_iori_p2);
-    int r6 = cd_load_image("\\ASSETS\\IMG\\IORI\\IORISFX.TIM", &s_tim_iori_sfx);
-    int r7 = cd_load_image("\\ASSETS\\IMG\\IORI\\IORIFACE.TIM", &s_tim_iori_face);
+    int r1 = cd_load_image("\\ASSETS\\IMG\\ENEMIES\\IORI\\IORIBASE.TIM", &s_tim_iori_base);
+    int r2 = cd_load_image("\\ASSETS\\IMG\\ENEMIES\\IORI\\IORIRUN.TIM", &s_tim_iori_run);
+    int r3 = cd_load_image("\\ASSETS\\IMG\\ENEMIES\\IORI\\IORIATK.TIM", &s_tim_iori_attack);
+    int r4 = cd_load_image("\\ASSETS\\IMG\\ENEMIES\\IORI\\IORIP1.TIM", &s_tim_iori_p1);
+    int r5 = cd_load_image("\\ASSETS\\IMG\\ENEMIES\\IORI\\IORIP2.TIM", &s_tim_iori_p2);
+    int r6 = cd_load_image("\\ASSETS\\IMG\\ENEMIES\\IORI\\IORISFX.TIM", &s_tim_iori_sfx);
+    int r7 = cd_load_image("\\ASSETS\\IMG\\ENEMIES\\IORI\\IORIFACE.TIM", &s_tim_iori_face);
 
     if (r1 == 0 && r2 == 0 && r3 == 0 &&
         r4 == 0 && r5 == 0 && r6 == 0 && r7 == 0)

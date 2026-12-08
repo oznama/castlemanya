@@ -40,7 +40,7 @@ const LEVEL_WORLD level01_data = {
                     .floor_openings = {
                         {
                             .start = 2, .size = 5, .active = 0, .target_level = 2, .target_room = 1, .target_x = 860, .target_y = 16, .progress_id = LEVEL_PROGRESS_IORI_HIDEOUT_DOOR,
-                            .activation_enabled = 1, .activation_x = 160, .activation_y = 304, .activation_half_width = 24, .activation_half_height = 24, .required_progress_id = LEVEL_PROGRESS_IORI_HIDEOUT_KEY
+                            .activation_enabled = 1, .activation_x = 110, .activation_y = 304, .activation_half_width = 24, .activation_half_height = 24, .required_progress_id = LEVEL_PROGRESS_IORI_HIDEOUT_KEY
                         }
                     },
                     .floor_openings_count = 1

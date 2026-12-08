@@ -37,7 +37,7 @@ static HitEffect s_hit_effects[HIT_EFFECT_MAX];
 
 void misc_init(void)
 {
-    cd_load_image("\\MANYMISC.TIM", &relics_tim);
+    cd_load_image("\\ASSETS\\IMG\\MANY\\MANYMISC.TIM", &relics_tim);
 }
 
 void misc_render_icon(int32_t x, int32_t y, uint8_t u, uint8_t v, uint8_t width, uint8_t height)

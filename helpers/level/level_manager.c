@@ -1169,7 +1169,7 @@ int level_manager_load_room(uint8_t currentLevel, uint8_t currentRoom)
         /* Cargar tileset si difiere del actual en VRAM */
         if (strcmp(s_cached_tilename, level_info->tilename) != 0)
         {
-            sprintf(buffer, "\\%s.TIM", level_info->tilename);
+            sprintf(buffer, "\\ASSETS\\IMG\\TEXTURES\\TILESETS\\%s.TIM", level_info->tilename);
             int res = cd_load_image(buffer, &s_tileset_tim);
             if (res != 0)
             {
@@ -1187,7 +1187,7 @@ int level_manager_load_room(uint8_t currentLevel, uint8_t currentRoom)
             if (level_info->bgname[i][0] == '\0')
                 continue;
 
-            sprintf(buffer, "\\%s.TIM", level_info->bgname[i]);
+            sprintf(buffer, "\\ASSETS\\IMG\\TEXTURES\\BCKG\\%s.TIM", level_info->bgname[i]);
             int result = cd_load_image(buffer, &s_background_tim[s_background_count]);
             if (result != 0)
             {

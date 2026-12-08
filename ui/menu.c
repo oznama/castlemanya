@@ -33,7 +33,7 @@ GameState menu_display()
 
     // Load logo image
     CD_TEXTURE texture;
-    cd_load_image("\\LOGO.TIM", &texture);
+    cd_load_image("\\ASSETS\\IMG\\LOGO.TIM", &texture);
 
     uint16_t buttons_history[10] = {0};
     // Main cycle

@@ -57,7 +57,7 @@ uint8_t zombie_init(void)
     if (s_zombie_tim_loaded)
         return 1;
 
-    int result = cd_load_image("\\ZOMBIE.TIM", &s_zombie_tim);
+    int result = cd_load_image("\\ASSETS\\IMG\\ENEMIES\\ZOMBIE.TIM", &s_zombie_tim);
     if (result == 0)
     {
         s_zombie_tim_loaded = 1;

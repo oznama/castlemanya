@@ -2,11 +2,10 @@
 #include "level02.h"
 
 const LEVEL_WORLD level02_data = {
-        .tilename = "TLSTEXT",.bgname = {"BGEXT", "BGCVRNG"},
+        .tilename = "TLSTEXT",.bgname = {"BGCVRNG"},
 		.level_data = {
             [0] = {
                 .width_tiles = 60, .height_tiles = 15, .level_orientation = LEVEL_HORIZONTAL,
-                .background_count = 1, .background_indices = {1},
                 .enemies = {
                     [0] = {.type = ENEMY_BAT, .active = 1, .x = 390, .y = 16},
                     [1] = {.type = ENEMY_BAT, .active = 1, .x = 410, .y = 16},
@@ -30,7 +29,6 @@ const LEVEL_WORLD level02_data = {
             },
             [1] = {
                 .width_tiles = 25, .height_tiles = 59, .level_orientation = LEVEL_VERTICAL,
-                .background_count = 1, .background_indices = {1},
                 .enemies = {
                     [0] = {.type = ENEMY_BAT, .active = 1, .x = 120, .y = 16},
                     [1] = {.type = ENEMY_BAT, .active = 1, .x = 300, .y = 128},
@@ -51,7 +49,6 @@ const LEVEL_WORLD level02_data = {
             },
             [2] = {
                 .width_tiles = 70, .height_tiles = 30, .level_orientation = LEVEL_HORIZONTAL,
-                .background_count = 1, .background_indices = {1},
                 .enemies = {
                     [0] = { .type = ENEMY_SKELETON_SOLDIER, .active = 1, .x = 280, .y = 112 },
                     [1] = { .type = ENEMY_SKELETON_SOLDIER, .active = 1, .x = 790, .y = 192 },
@@ -73,7 +70,6 @@ const LEVEL_WORLD level02_data = {
             },
             [3] = {
                 .width_tiles = 40, .height_tiles = 74, .level_orientation = LEVEL_VERTICAL,
-                .background_count = 1, .background_indices = {1},
                 .enemies = {
                     [0] = { .type = ENEMY_ZOMBIE, .active = 1, .x = 450, .y = 544 },
                     [1] = { .type = ENEMY_BAT, .active = 1, .x = 390, .y = 16 },
@@ -94,7 +90,6 @@ const LEVEL_WORLD level02_data = {
             },
             [4] = {
                 .width_tiles = 128, .height_tiles = 64, .level_orientation = LEVEL_HORIZONTAL,
-                .background_count = 1, .background_indices = {1},
                 .miscObjects = {
                     [0] = {.type = MISC_LIFEUP, .x = 1270, .y = 128, .vertical_direction = 1, .active = 1, .progress_id = LEVEL_PROGRESS_IORI_HIDEOUT_LIFEUP_01}
                 },
@@ -122,7 +117,6 @@ const LEVEL_WORLD level02_data = {
             },
             [5] = {
                 .width_tiles = 30, .height_tiles = 15, .level_orientation = LEVEL_HORIZONTAL,
-                .background_count = 1, .background_indices = {1},
                 .miscObjects = {
                     [0] = {.type = RELIC_VAMPIRE_KILLER, .x = 48, .y = 140, .vertical_direction = 1, .active = 1, .progress_id = LEVEL_PROGRESS_VAMPIRE_KILLER}
                 },

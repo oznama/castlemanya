@@ -19,7 +19,7 @@ uint8_t bat_init(void)
     if (s_bat_tim_loaded)
         return 1;
 
-    int result = cd_load_image("\\BAT.TIM", &s_bat_tim);
+    int result = cd_load_image("\\ASSETS\\IMG\\ENEMIES\\BAT.TIM", &s_bat_tim);
     if (result == 0)
     {
         s_bat_tim_loaded = 1;

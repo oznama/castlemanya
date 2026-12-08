@@ -171,9 +171,9 @@ static void many_draw_whip(int32_t x, int32_t y)
 
 void many_init(void)
 {
-    cd_load_image("\\MANYBAS.TIM", &many_base_tim);
-    cd_load_image("\\MANYACT.TIM", &many_action_tim);
-    cd_load_image("\\MANYATK.TIM", &many_attack_tim);
+    cd_load_image("\\ASSETS\\IMG\\MANY\\MANYBAS.TIM", &many_base_tim);
+    cd_load_image("\\ASSETS\\IMG\\MANY\\MANYACT.TIM", &many_action_tim);
+    cd_load_image("\\ASSETS\\IMG\\MANY\\MANYATK.TIM", &many_attack_tim);
 }
 
 void many_change_state(ManyState new_state)

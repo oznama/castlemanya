@@ -25,7 +25,7 @@ SPRITE_OBJECT door_sprites[DOOR_SPRITES] = {
 };
 
 void door_init(void) {
-	cd_load_image("\\DOOR.TIM", &door_tim);
+	cd_load_image("\\ASSETS\\IMG\\TEXTURES\\DOOR.TIM", &door_tim);
 }
 
 static uint8_t current_frame, timer;
