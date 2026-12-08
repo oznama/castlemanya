@@ -14,7 +14,7 @@ typedef enum
     MISC_CANDLE = 7,
     MISC_CASH = 8,
     MISC_LIFEUP = 9,
-    MISC_POSITION = 10,
+    MISC_POTION = 10,
 } MISC_TYPE;
 
 typedef struct

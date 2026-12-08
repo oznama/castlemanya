@@ -674,7 +674,7 @@ void many_collect_misc(MANY_OBJECT *many_ptr, uint8_t relic_type, uint8_t value)
             many_ptr->hp = many_ptr->max_hp;
             event_banner_trigger(EVENT_BANNER_LIFE_UP, "LIFE UP!", NULL, 90);
             break;
-        case 10: /* MISC_POSITION */
+        case 10: /* MISC_POTION */
             many_ptr->hp += 50;
             break;
         default:
