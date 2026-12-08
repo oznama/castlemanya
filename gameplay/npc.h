@@ -14,7 +14,6 @@
 /* Margen de la zona de interaccion en el mundo (en pixeles) */
 #define NPC_INTERACTION_MARGIN_X 32
 #define NPC_INTERACTION_MARGIN_Y 24
-#define NPC_INTERACTION_AUTO_MARGIN_X 96
 
 /* Identificadores de retratos de NPCs para el banner superior */
 typedef enum
@@ -42,9 +41,6 @@ typedef struct
     NpcPortraitId portrait_id; /* ID del retrato a mostrar en el banner */
     int32_t distance_sq;       /* Distancia al cuadrado hasta Many */
 } NpcInteractTarget;
-
-/* Retorna 1 si el tipo de enemigo es un NPC que puede hablar, 0 en caso contrario */
-uint8_t npc_is_talkable_type(EnemyType type);
 
 /*
  * Obtiene el dialogo y retrato asociados a un NPC sin anadir campos extras a Enemy.

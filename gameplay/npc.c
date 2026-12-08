@@ -6,46 +6,23 @@
 #include "../helpers/level/level_manager.h"
 #include "../ui/event_banner.h"
 
-uint8_t npc_is_talkable_type(EnemyType type)
-{
-    switch (type)
-    {
-    case ENEMY_OZIEL:
-    case ENEMY_IORI:
-        return 1;
-    default:
-        return 0;
-    }
-}
-
 uint8_t npc_get_interaction_info(const Enemy *enemy, NpcDialogId *out_dialog_id, NpcPortraitId *out_portrait_id)
 {
-    if (!enemy || !enemy->active)
-        return 0;
-
-    switch (enemy->type)
+    if (!enemy || !enemy->active || enemy->conversation_id == NPC_DIALOG_NONE)
     {
-    case ENEMY_OZIEL:
-        if (out_dialog_id)
-            *out_dialog_id = NPC_DIALOG_OZIEL_INTRO;
-        if (out_portrait_id)
-            *out_portrait_id = NPC_PORTRAIT_OZIEL;
-        return 1;
-    case ENEMY_IORI:
-        if (enemy->state != IORI_STATE_WAIT_DIALOG)
-            return 0;
-        if (out_dialog_id)
-            *out_dialog_id = NPC_DIALOG_IORI_INTRO;
-        if (out_portrait_id)
-            *out_portrait_id = NPC_PORTRAIT_IORI;
-        return 1;
-    default:
         if (out_dialog_id)
             *out_dialog_id = NPC_DIALOG_NONE;
         if (out_portrait_id)
             *out_portrait_id = NPC_PORTRAIT_NONE;
         return 0;
     }
+
+    if (out_dialog_id)
+        *out_dialog_id = (NpcDialogId)enemy->conversation_id;
+    if (out_portrait_id)
+        *out_portrait_id = (NpcPortraitId)enemy->conversation_portrait_id;
+
+    return 1;
 }
 
 uint8_t npc_is_in_interaction_range(const Enemy *enemy, const MANY_OBJECT *many_ptr, int32_t *out_dist_sq)
@@ -66,7 +43,7 @@ uint8_t npc_is_in_interaction_range(const Enemy *enemy, const MANY_OBJECT *many_
     /* Zona de interaccion rectangular en coordenadas del mundo */
     int32_t zone_left;
     int32_t zone_right;
-    int32_t margin_x = enemy->type == ENEMY_IORI ? NPC_INTERACTION_AUTO_MARGIN_X : NPC_INTERACTION_MARGIN_X;
+    int32_t margin_x = enemy->conversation_range_x > 0 ? enemy->conversation_range_x : NPC_INTERACTION_MARGIN_X;
     /* direction: 0 = izquierda, 1 = derecha */
     if (enemy->direction)
     {
@@ -110,7 +87,7 @@ uint8_t npc_find_interactable(Enemy *enemies, uint8_t enemy_count, const MANY_OB
     for (uint8_t i = 0; i < enemy_count; i++)
     {
         Enemy *enemy = &enemies[i];
-        if (!enemy->active || !npc_is_talkable_type(enemy->type))
+        if (!enemy->active)
             continue;
 
         NpcDialogId dialog_id = NPC_DIALOG_NONE;
@@ -217,41 +194,58 @@ static const ConversationLine s_iori_dialog_intro_lines[] = {
 #define IORI_INTRO_LINES_COUNT \
     (sizeof(s_iori_dialog_intro_lines) / sizeof(s_iori_dialog_intro_lines[0]))
 
+typedef struct
+{
+    NpcDialogId id;
+    const ConversationLine *lines;
+    uint8_t line_count;
+} NpcDialogDefinition;
+
+static const NpcDialogDefinition s_dialog_definitions[] = {
+    {
+        NPC_DIALOG_OZIEL_INTRO,
+        s_oziel_dialog_intro_lines,
+        (uint8_t)OZIEL_INTRO_LINES_COUNT
+    },
+    {
+        NPC_DIALOG_IORI_INTRO,
+        s_iori_dialog_intro_lines,
+        (uint8_t)IORI_INTRO_LINES_COUNT
+    }
+};
+
+static const NpcDialogDefinition *npc_find_dialog(NpcDialogId dialog_id)
+{
+    for (uint8_t i = 0;
+         i < sizeof(s_dialog_definitions) / sizeof(s_dialog_definitions[0]);
+         i++)
+    {
+        if (s_dialog_definitions[i].id == dialog_id)
+            return &s_dialog_definitions[i];
+    }
+
+    return NULL;
+}
+
 uint8_t npc_start_conversation(const NpcInteractTarget *target)
 {
     if (!target || !target->enemy)
         return 0;
 
-    switch (target->enemy->type)
+    const NpcDialogDefinition *dialog = npc_find_dialog(target->dialog_id);
+    if (!dialog)
+        return 0;
+
+    if (!event_banner_start_conversation(
+            (uint16_t)dialog->id,
+            dialog->lines,
+            dialog->line_count))
     {
-    case ENEMY_OZIEL:
-        if (!event_banner_start_conversation(
-                (uint16_t)target->dialog_id,
-                s_oziel_dialog_intro_lines,
-                (uint8_t)OZIEL_INTRO_LINES_COUNT))
-        {
-            return 0;
-        }
-
-        target->enemy->state = OZIEL_STATE_TALK;
-        return 1;
-
-    case ENEMY_IORI:
-        if (target->dialog_id != NPC_DIALOG_IORI_INTRO ||
-            !event_banner_start_conversation(
-                (uint16_t)target->dialog_id,
-                s_iori_dialog_intro_lines,
-                (uint8_t)IORI_INTRO_LINES_COUNT))
-        {
-            return 0;
-        }
-
-        target->enemy->state = IORI_STATE_WAIT_DIALOG;
-        return 1;
-
-    default:
         return 0;
     }
+
+    target->enemy->state = target->enemy->conversation_start_state;
+    return 1;
 }
 
 void npc_render_portrait(uint8_t portrait_id, int32_t x, int32_t y)
@@ -274,20 +268,11 @@ void npc_render_portrait(uint8_t portrait_id, int32_t x, int32_t y)
 
 void npc_end_conversation(Enemy *enemy)
 {
-    if (!enemy)
+    if (!enemy || enemy->conversation_id == NPC_DIALOG_NONE)
         return;
 
-    switch (enemy->type)
-    {
-    case ENEMY_OZIEL:
-        enemy->state = OZIEL_STATE_IDLE;
-        break;
+    enemy->state = enemy->conversation_end_state;
 
-    case ENEMY_IORI:
-        enemy->state = IORI_STATE_THINKING;
-        break;
-
-    default:
-        break;
-    }
+    if (!enemy->conversation_repeatable)
+        enemy->conversation_id = NPC_DIALOG_NONE;
 }

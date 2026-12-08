@@ -1,5 +1,7 @@
 #include "level_config.h"
 #include "level01.h"
+#include "../gameplay/npc.h"
+#include "../gameplay/oziel.h"
 
 const LEVEL_WORLD level01_data = {
         .tilename = "TLSTEXT",.bgname = {"BGEXT", "BGCVRNG"},
@@ -53,7 +55,19 @@ const LEVEL_WORLD level01_data = {
                     [0] = {.type = RELIC_IORI_HIDEOUT_KEY, .x = 256, .y = 140, .vertical_direction = 1, .active = 1, .progress_id = LEVEL_PROGRESS_IORI_HIDEOUT_KEY }
                 },
                 .enemies = {
-                    [0] = { .type = ENEMY_OZIEL, .active = 1, .x = 190, .y = 128 }
+                    [0] = {
+						.type = ENEMY_OZIEL,
+						.active = 1,
+						.x = 190,
+						.y = 128,
+						.conversation_id = NPC_DIALOG_OZIEL_INTRO,
+						.conversation_portrait_id = NPC_PORTRAIT_OZIEL,
+						.conversation_trigger = ENEMY_CONVERSATION_MANUAL,
+						.conversation_range_x = 32,
+						.conversation_start_state = OZIEL_STATE_TALK,
+						.conversation_end_state = OZIEL_STATE_IDLE,
+						.conversation_repeatable = 1
+					}
                 },
 				.skip_border = {
 					.wall_left_openings = {

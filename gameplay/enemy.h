@@ -16,6 +16,12 @@ typedef enum
     ENEMY_OZIEL
 } EnemyType;
 
+typedef enum
+{
+    ENEMY_CONVERSATION_MANUAL = 0,
+    ENEMY_CONVERSATION_AUTO
+} EnemyConversationTrigger;
+
 typedef enum {
     WEAPON_TYPE_NONE = 0,
     WEAPON_TYPE_ATTACHED,  /* Arma física acoplada al enemigo (ej. Cuchillo Skeleton soldier) */
@@ -31,6 +37,13 @@ typedef struct
     uint8_t active;
     uint8_t state; // Estado interno del enemigo específico
     uint16_t progress_id;
+    uint16_t conversation_id;
+    uint16_t conversation_range_x;
+    uint8_t conversation_portrait_id;
+    uint8_t conversation_trigger;
+    uint8_t conversation_start_state;
+    uint8_t conversation_end_state;
+    uint8_t conversation_repeatable;
 
     // Posición y física
     int32_t x;          // Coordenada X en espacio de mundo

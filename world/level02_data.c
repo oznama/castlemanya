@@ -1,5 +1,7 @@
 #include "level_config.h"
 #include "level02.h"
+#include "../gameplay/npc.h"
+#include "../gameplay/iori.h"
 
 const LEVEL_WORLD level02_data = {
         .tilename = "TLSTEXT",.bgname = {"BGCVRNG"},
@@ -121,7 +123,20 @@ const LEVEL_WORLD level02_data = {
                     [0] = {.type = RELIC_VAMPIRE_KILLER, .x = 48, .y = 140, .vertical_direction = 1, .active = 1, .progress_id = LEVEL_PROGRESS_VAMPIRE_KILLER}
                 },
                 .enemies = {
-                    [0] = { .type = ENEMY_IORI, .active = 1, .x = 130, .y = 144, .progress_id = LEVEL_PROGRESS_IORI_DEFEATED }
+                    [0] = {
+                        .type = ENEMY_IORI,
+                        .active = 1,
+                        .x = 130,
+                        .y = 144,
+                        .progress_id = LEVEL_PROGRESS_IORI_DEFEATED,
+                        .conversation_id = NPC_DIALOG_IORI_INTRO,
+                        .conversation_portrait_id = NPC_PORTRAIT_IORI,
+                        .conversation_trigger = ENEMY_CONVERSATION_AUTO,
+                        .conversation_range_x = 96,
+                        .conversation_start_state = IORI_STATE_WAIT_DIALOG,
+                        .conversation_end_state = IORI_STATE_THINKING,
+                        .conversation_repeatable = 0
+                    }
                 },
                 .skip_border = {
                     .wall_right_openings = {

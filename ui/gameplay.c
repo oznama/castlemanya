@@ -10,7 +10,6 @@
 #include "../engine/loader.h"
 #include "../gameplay/many.h"
 #include "../gameplay/npc.h"
-#include "../gameplay/iori.h"
 #include "../graphics/door.h"
 #include "../graphics/graphic.h"
 #include "../helpers/level/level_generator.h"
@@ -147,7 +146,6 @@ void gameplay_main(uint8_t currentLevel, uint8_t currentRoom)
 		}
 
 		uint16_t buttons_history[10] = {0};
-		char buffer[32];
 		LevelTransitionResult transition = {0};
 
 		/* Bucle principal de gameplay para el cuarto actual */
@@ -205,7 +203,7 @@ void gameplay_main(uint8_t currentLevel, uint8_t currentRoom)
 				if (npc_find_interactable_in_current_room(many_ptr, &prompt_target))
 				{
 					has_prompt = 1;
-					uint8_t auto_start = prompt_target.enemy->type == ENEMY_IORI && prompt_target.enemy->state == IORI_STATE_WAIT_DIALOG;
+					uint8_t auto_start = prompt_target.enemy->conversation_trigger == ENEMY_CONVERSATION_AUTO;
 
 					if (auto_start || (pressed_buttons & PAD_CROSS))
 					{
