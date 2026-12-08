@@ -27,6 +27,7 @@ psn00bsdk_add_executable(
 	gameplay/iori.c
 	gameplay/oziel.c
 	gameplay/npc.c
+	gameplay/event_system.c
 	graphics/animation.c
 	graphics/door.c
 	graphics/graphic.c

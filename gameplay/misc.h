@@ -44,6 +44,7 @@ typedef struct
     uint8_t active;
     uint8_t value;
     uint16_t progress_id;
+    uint16_t id; // ID estable único del objeto
 } MiscObject;
 
 

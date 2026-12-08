@@ -2,6 +2,7 @@
 #include "level01.h"
 #include "../gameplay/npc.h"
 #include "../gameplay/oziel.h"
+#include "../gameplay/event_system.h"
 
 const LEVEL_WORLD level01_data = {
         .tilename = "TLSTEXT",.bgname = {"BGEXT", "BGCVRNG"},
@@ -56,8 +57,10 @@ const LEVEL_WORLD level01_data = {
                 },
                 .enemies = {
                     [0] = {
+						.id = ENTITY_ID_L1_R3_OZIEL,
 						.type = ENEMY_OZIEL,
 						.active = 1,
+						.progress_id = LEVEL_PROGRESS_OZIEL_HIDDEN,
 						.x = 190,
 						.y = 128,
 						.conversation_id = NPC_DIALOG_OZIEL_INTRO,
@@ -88,6 +91,7 @@ const LEVEL_WORLD level01_data = {
 					.wall_left_openings_count = 1,
                     .wall_right_openings = {
 						[0] = {
+                            .id = OPENING_ID_L1_R4_BELMONT,
                             .start = 7, .size = 5, .active = 0,
                             .activation_enabled = 1, .activation_x = 550, .activation_y = 144, .activation_half_width = 24, .activation_half_height = 24, .required_progress_id = LEVEL_PROGRESS_VAMPIRE_KILLER, .activation_message = "Solo Belmonts pueden pasar"
                         }

@@ -32,6 +32,7 @@ typedef enum {
 typedef struct
 {
     // Identificación y tipo
+    uint16_t id; // ID estable único del enemigo
     EnemyType type;
     EnemyWeaponType weaponType;
     uint8_t active;

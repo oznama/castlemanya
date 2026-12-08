@@ -14,6 +14,7 @@
 #include "../graphics/graphic.h"
 #include "../helpers/level/level_generator.h"
 #include "../helpers/level/level_manager.h"
+#include "../gameplay/event_system.h"
 
 static void gameplay_render_room(
     uint8_t currentLevel,
@@ -79,6 +80,29 @@ static void gameplay_render_room(
     graphic_display();
 }
 
+static void on_event_system_action(const GameEventAction *action)
+{
+    if (!action)
+        return;
+
+    if (action->type == EVENT_ACTION_SET_ENTITY_VISIBILITY)
+    {
+        level_manager_apply_entity_visibility(
+            action->data.entity_visibility.level,
+            action->data.entity_visibility.room,
+            action->data.entity_visibility.entity_id,
+            action->data.entity_visibility.visible);
+    }
+    else if (action->type == EVENT_ACTION_ENABLE_OBJECT)
+    {
+        level_manager_apply_object_state(
+            action->data.object_state.level,
+            action->data.object_state.room,
+            action->data.object_state.object_id,
+            action->data.object_state.active);
+    }
+}
+
 void gameplay_main(uint8_t currentLevel, uint8_t currentRoom)
 {
 	graphic_init();
@@ -87,6 +111,8 @@ void gameplay_main(uint8_t currentLevel, uint8_t currentRoom)
 	door_init();
 	misc_init();
 	event_banner_init();
+	event_system_init();
+	event_system_set_action_handler(on_event_system_action);
 
 	uint8_t fade_in_pending = 0;
 	uint8_t spawn_at_exit = 0;
@@ -145,6 +171,10 @@ void gameplay_main(uint8_t currentLevel, uint8_t currentRoom)
 			fade_in_pending = 0;
 		}
 
+		/* Emitir hecho de entrada a sala una vez completada la transicion */
+		GameEventFact enter_fact = game_event_fact_room_enter(currentLevel, currentRoom);
+		event_system_emit(&enter_fact);
+
 		uint16_t buttons_history[10] = {0};
 		LevelTransitionResult transition = {0};
 
@@ -180,11 +210,12 @@ void gameplay_main(uint8_t currentLevel, uint8_t currentRoom)
 
 			/* 2. Actualizar aberturas si no hay banner */
 			const char *opening_message = NULL;
-			uint8_t opening_animating = level_manager_update_opening_activations(many_ptr, &opening_message);
+			uint16_t opening_id = 0;
+			uint8_t opening_animating = level_manager_update_opening_activations(many_ptr, &opening_message, &opening_id);
 
 			if (opening_message)
 			{
-				event_banner_trigger(EVENT_BANNER_MESSAGE, opening_message, NULL, 0);
+				event_banner_trigger_opening_message(opening_message, currentLevel, currentRoom, opening_id);
 			}
 
 			/* 3. Menú de pausa con START */

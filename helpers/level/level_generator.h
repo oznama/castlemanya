@@ -90,6 +90,7 @@ typedef struct
 /* Hueco / abertura configurable en un borde del nivel */
 typedef struct
 {
+    uint16_t id;          /* ID estable unico de la abertura */
     uint16_t start;       /* Tile inicial del hueco en el eje correspondiente */
     uint16_t size;        /* Tamano del hueco en tiles */
     uint8_t active;       /* 1 si la abertura esta habilitada, 0 si no */

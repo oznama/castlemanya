@@ -37,14 +37,8 @@ typedef struct
 
 void event_banner_init(void);
 void event_banner_trigger(EventBannerType type, const char *title, const char *subtitle, uint16_t duration_frames);
+void event_banner_trigger_opening_message(const char *message, uint8_t level, uint8_t room, uint16_t opening_id);
 uint8_t event_banner_start_conversation(uint16_t dialog_id, const ConversationLine *lines, uint8_t line_count);
-
-const ActiveConversation *event_banner_get_conversation(void);
-
-uint8_t event_banner_is_active(void);
-void event_banner_update(uint16_t pressed_buttons);
-void event_banner_render(void);
-const char *event_banner_get_relic_name(uint8_t relic_type);
 
 /* Retorna el puntero a la conversación activa, o NULL si no hay conversación */
 const ActiveConversation *event_banner_get_conversation(void);
@@ -53,3 +47,4 @@ uint8_t event_banner_is_active(void);
 void event_banner_update(uint16_t pressed_buttons);
 void event_banner_render(void);
 const char *event_banner_get_relic_name(uint8_t relic_type);
+uint8_t event_banner_check_message_acknowledged(uint16_t *out_opening_id);

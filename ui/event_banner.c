@@ -8,6 +8,7 @@
 #include "../graphics/graphic.h"
 #include "../gameplay/misc.h"
 #include "../gameplay/npc.h"
+#include "../gameplay/event_system.h"
 
 #define BANNER_MAX_TITLE_LEN 32
 #define BANNER_MAX_SUBTITLE_LEN 32
@@ -22,6 +23,11 @@ typedef struct
     char subtitle[BANNER_MAX_SUBTITLE_LEN];
     uint8_t active;
     uint8_t open_elapsed;
+    uint8_t source_level;
+    uint8_t source_room;
+    uint16_t source_opening_id;
+    uint8_t ack_pending;
+    uint16_t last_ack_id;
 } EventBannerState;
 
 static EventBannerState s_banner;
@@ -55,6 +61,11 @@ void event_banner_init(void)
     s_banner.subtitle[0] = '\0';
     s_banner.active = 0;
     s_banner.open_elapsed = 0;
+    s_banner.source_level = 0;
+    s_banner.source_room = 0;
+    s_banner.source_opening_id = 0;
+    s_banner.ack_pending = 0;
+    s_banner.last_ack_id = 0;
 
     memset(&s_conv, 0, sizeof(s_conv));
 }
@@ -111,6 +122,9 @@ void event_banner_trigger(EventBannerType type, const char *title, const char *s
     s_banner.timer = s_banner.duration;
     s_banner.active = 1;
     s_banner.open_elapsed = 0;
+    s_banner.source_level = 0;
+    s_banner.source_room = 0;
+    s_banner.source_opening_id = 0;
 
     if (title)
     {
@@ -131,6 +145,26 @@ void event_banner_trigger(EventBannerType type, const char *title, const char *s
     {
         s_banner.subtitle[0] = '\0';
     }
+}
+
+void event_banner_trigger_opening_message(const char *message, uint8_t level, uint8_t room, uint16_t opening_id)
+{
+    event_banner_trigger(EVENT_BANNER_MESSAGE, message, NULL, 0);
+    s_banner.source_level = level;
+    s_banner.source_room = room;
+    s_banner.source_opening_id = opening_id;
+}
+
+uint8_t event_banner_check_message_acknowledged(uint16_t *out_opening_id)
+{
+    if (s_banner.ack_pending)
+    {
+        s_banner.ack_pending = 0;
+        if (out_opening_id)
+            *out_opening_id = s_banner.last_ack_id;
+        return 1;
+    }
+    return 0;
 }
 
 uint8_t event_banner_is_active(void)
@@ -170,8 +204,24 @@ void event_banner_update(uint16_t pressed_buttons)
     {
         if (pressed_buttons & PAD_CROSS)
         {
+            uint8_t was_fully_open = (s_banner.open_elapsed >= BANNER_ANIM_STEPS);
+            uint8_t s_level = s_banner.source_level;
+            uint8_t s_room = s_banner.source_room;
+            uint16_t s_id = s_banner.source_opening_id;
+
             s_banner.active = 0;
             s_banner.type = EVENT_BANNER_NONE;
+            s_banner.source_level = 0;
+            s_banner.source_room = 0;
+            s_banner.source_opening_id = 0;
+
+            if (was_fully_open && s_id != 0)
+            {
+                s_banner.ack_pending = 1;
+                s_banner.last_ack_id = s_id;
+                GameEventFact fact = game_event_fact_opening_message_ack(s_level, s_room, s_id);
+                event_system_emit(&fact);
+            }
             return;
         }
 

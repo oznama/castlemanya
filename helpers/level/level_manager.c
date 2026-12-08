@@ -15,6 +15,7 @@
 #include "../../world/level01.h"
 #include "../../world/level02.h"
 #include "../../world/level07.h"
+#include "../../gameplay/event_system.h"
 
 /* Nivel dinámico alojado estáticamente en memoria BSS (evita ~8.5KB en el stack) */
 static DynamicLevel s_current_level;
@@ -88,29 +89,19 @@ Enemy *level_manager_get_current_enemies(uint8_t *out_count)
     return s_current_room_data.enemies;
 }
 
-static uint8_t level_manager_progress_has(uint16_t progress_id)
+uint8_t level_manager_progress_has(uint16_t progress_id)
 {
-    if (progress_id == LEVEL_PROGRESS_ID_NONE || progress_id > LEVEL_PROGRESS_MAX_ID)
-        return 0;
-
-    return (s_level_progress.flags[progress_id >> 3] &
-            (uint8_t)(1u << (progress_id & 7))) != 0;
+    return level_progress_has(&s_level_progress, progress_id);
 }
 
-static void level_manager_progress_set(uint16_t progress_id)
+void level_manager_progress_set(uint16_t progress_id)
 {
-    if (progress_id == LEVEL_PROGRESS_ID_NONE || progress_id > LEVEL_PROGRESS_MAX_ID)
-        return;
-
-    s_level_progress.flags[progress_id >> 3] |= (uint8_t)(1u << (progress_id & 7));
+    level_progress_set(&s_level_progress, progress_id);
 }
 
-static void level_manager_progress_clear(uint16_t progress_id)
+void level_manager_progress_clear(uint16_t progress_id)
 {
-    if (progress_id == LEVEL_PROGRESS_ID_NONE || progress_id > LEVEL_PROGRESS_MAX_ID)
-        return;
-
-    s_level_progress.flags[progress_id >> 3] &= (uint8_t)~(1u << (progress_id & 7));
+    level_progress_clear(&s_level_progress, progress_id);
 }
 
 static BorderOpening *level_manager_get_openings(
@@ -579,10 +570,13 @@ static uint8_t level_manager_advance_opening_animation(void)
 
 uint8_t level_manager_update_opening_activations(
     const MANY_OBJECT *many_ptr,
-    const char **out_message)
+    const char **out_message,
+    uint16_t *out_opening_id)
 {
     if (out_message)
         *out_message = NULL;
+    if (out_opening_id)
+        *out_opening_id = 0;
 
     if (!many_ptr || s_current_room_level == 0 || s_current_room_index == 0)
         return 0;
@@ -636,6 +630,8 @@ uint8_t level_manager_update_opening_activations(
                 opening->activation_message)
             {
                 *out_message = opening->activation_message;
+                if (out_opening_id)
+                    *out_opening_id = opening->id;
             }
 
             s_opening_zone_inside[side][i] = 1;
@@ -780,6 +776,10 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
                 {
                     level_manager_progress_set(misc->progress_id);
                 }
+                GameEventFact fact = game_event_fact_item_collected(
+                    s_current_room_level, s_current_room_index,
+                    misc->id, (uint8_t)misc->type, 0);
+                event_system_emit(&fact);
             }
         }
         else
@@ -815,6 +815,14 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
             {
                 misc->active = 0;
                 many_collect_misc(many_ptr, misc->type, misc->value);
+                if (misc->progress_id != LEVEL_PROGRESS_ID_NONE)
+                {
+                    level_manager_progress_set(misc->progress_id);
+                }
+                GameEventFact fact = game_event_fact_item_collected(
+                    s_current_room_level, s_current_room_index,
+                    misc->id, (uint8_t)misc->type, misc->value);
+                event_system_emit(&fact);
             }
         }
     }
@@ -972,6 +980,11 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
                 if (killed)
                 {
                     many_add_exp(many_ptr, enemy->exp);
+                    GameEventFact fact = game_event_fact_enemy_defeated(
+                        s_current_room_level, s_current_room_index,
+                        enemy->id, (uint8_t)enemy->type);
+                    event_system_emit(&fact);
+
                     if (enemy->progress_id != LEVEL_PROGRESS_ID_NONE)
                     {
                         level_manager_progress_set(enemy->progress_id);
@@ -1010,6 +1023,102 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
         enemy_render(enemy, cam_x, cam_y);
     }
     misc_hit_effects_render_in_camera(cam_x, cam_y);
+}
+
+void level_manager_apply_entity_visibility(uint8_t level, uint8_t room, uint16_t entity_id, uint8_t visible)
+{
+    if (entity_id == 0)
+        return;
+
+    if (level == s_current_room_level && room == s_current_room_index)
+    {
+        for (uint8_t i = 0; i < MAX_ROOM_ENEMIES; i++)
+        {
+            Enemy *enemy = &s_current_room_data.enemies[i];
+            if (enemy->id == entity_id)
+            {
+                enemy->active = visible;
+                if (!visible)
+                {
+                    enemy->type = ENEMY_NONE;
+                }
+                break;
+            }
+        }
+    }
+}
+
+void level_manager_apply_object_state(uint8_t level, uint8_t room, uint16_t object_id, uint8_t active)
+{
+    if (object_id == 0)
+        return;
+
+    if (level == s_current_room_level && room == s_current_room_index)
+    {
+        for (uint8_t i = 0; i < ARRAY_TWENTY; i++)
+        {
+            MiscObject *misc = &s_current_room_data.miscObjects[i];
+            if (misc->id == object_id)
+            {
+                /* Si ya se recolecto, mantener inactivo permanentemente */
+                if (misc->progress_id != LEVEL_PROGRESS_ID_NONE &&
+                    level_manager_progress_has(misc->progress_id))
+                {
+                    misc->active = 0;
+                    return;
+                }
+                misc->active = active;
+                break;
+            }
+        }
+    }
+}
+
+void level_manager_apply_room_event_actions(uint8_t currentLevel, uint8_t currentRoom)
+{
+    uint8_t rule_count = event_system_get_rule_count();
+    for (uint8_t r = 0; r < rule_count; r++)
+    {
+        const GameEventRule *rule = event_system_get_rule_by_index(r);
+        if (!rule)
+            continue;
+
+        uint8_t is_completed = event_system_is_rule_completed(rule->id);
+        if (!is_completed && rule->persistence_flag != 0)
+        {
+            is_completed = level_manager_progress_has(rule->persistence_flag);
+        }
+
+        if (is_completed)
+        {
+            for (uint8_t a = 0; a < rule->action_count; a++)
+            {
+                const GameEventAction *action = &rule->actions[a];
+                if (action->type == EVENT_ACTION_SET_ENTITY_VISIBILITY)
+                {
+                    if (action->data.entity_visibility.level == currentLevel &&
+                        action->data.entity_visibility.room == currentRoom)
+                    {
+                        level_manager_apply_entity_visibility(
+                            currentLevel, currentRoom,
+                            action->data.entity_visibility.entity_id,
+                            action->data.entity_visibility.visible);
+                    }
+                }
+                else if (action->type == EVENT_ACTION_ENABLE_OBJECT)
+                {
+                    if (action->data.object_state.level == currentLevel &&
+                        action->data.object_state.room == currentRoom)
+                    {
+                        level_manager_apply_object_state(
+                            currentLevel, currentRoom,
+                            action->data.object_state.object_id,
+                            action->data.object_state.active);
+                    }
+                }
+            }
+        }
+    }
 }
 
 int level_manager_load_room(uint8_t currentLevel, uint8_t currentRoom)
@@ -1097,8 +1206,9 @@ int level_manager_load_room(uint8_t currentLevel, uint8_t currentRoom)
     for (uint8_t i = 0; i < ARRAY_TWENTY; i++)
     {
         MiscObject *misc = &room_data->miscObjects[i];
+        uint8_t base_active = level_info->level_data[currentRoom - 1].miscObjects[i].active;
 
-        if (misc->initial_state_saved || misc->type >= MISC_CANDLE)
+        if (misc->initial_state_saved || (misc->type >= MISC_CANDLE && base_active))
         {
             if (!misc->initial_state_saved)
             {
@@ -1112,7 +1222,7 @@ int level_manager_load_room(uint8_t currentLevel, uint8_t currentRoom)
 
             misc->type = misc->initial_type;
             misc->y = misc->initial_y;
-            misc->active = 1;
+            misc->active = base_active;
             misc->velocity_y = 0;
             misc->falling = 0;
             misc->current_frame = 0;
@@ -1123,10 +1233,10 @@ int level_manager_load_room(uint8_t currentLevel, uint8_t currentRoom)
             misc->b = misc->initial_b;
         }
 
-        /* Las reliquias mantienen su estado; los demás misc reaparecen al entrar. */
+        /* Las reliquias mantienen su estado; los demás misc reaparecen al entrar si estaban activos inicialmente */
         if (misc->type >= MISC_CANDLE)
         {
-            misc->active = 1;
+            misc->active = base_active;
             if (misc->type == MISC_CASH)
             {
                 misc->type = MISC_CANDLE;
@@ -1160,6 +1270,9 @@ int level_manager_load_room(uint8_t currentLevel, uint8_t currentRoom)
             enemy_reset(enemy);
         }
     }
+
+    /* Aplicar acciones de eventos reconstruidas para la sala actual */
+    level_manager_apply_room_event_actions(currentLevel, currentRoom);
 
     char buffer[32];
 

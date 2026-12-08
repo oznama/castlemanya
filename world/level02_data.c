@@ -2,19 +2,31 @@
 #include "level02.h"
 #include "../gameplay/npc.h"
 #include "../gameplay/iori.h"
+#include "../gameplay/event_system.h"
 
 const LEVEL_WORLD level02_data = {
         .tilename = "TLSTEXT",.bgname = {"BGCVRNG"},
 		.level_data = {
             [0] = {
                 .width_tiles = 60, .height_tiles = 15, .level_orientation = LEVEL_HORIZONTAL,
+                .miscObjects = {
+                    [0] = {
+                        .id = ENTITY_ID_L2_R1_POTION,
+                        .type = MISC_POTION,
+                        .active = 0,
+                        .x = 440,
+                        .y = 176,
+                        .value = 50,
+                        .progress_id = LEVEL_PROGRESS_L2_R1_POTION_COLLECTED
+                    }
+                },
                 .enemies = {
-                    [0] = {.type = ENEMY_BAT, .active = 1, .x = 390, .y = 16},
-                    [1] = {.type = ENEMY_BAT, .active = 1, .x = 410, .y = 16},
-                    [2] = {.type = ENEMY_BAT, .active = 1, .x = 430, .y = 16},
-                    [3] = {.type = ENEMY_BAT, .active = 1, .x = 450, .y = 16},
-                    [4] = {.type = ENEMY_BAT, .active = 1, .x = 470, .y = 16},
-                    [5] = {.type = ENEMY_BAT, .active = 1, .x = 490, .y = 16},
+                    [0] = {.id = ENTITY_ID_L2_R1_BAT_1, .type = ENEMY_BAT, .active = 1, .x = 390, .y = 16},
+                    [1] = {.id = ENTITY_ID_L2_R1_BAT_2, .type = ENEMY_BAT, .active = 1, .x = 410, .y = 16},
+                    [2] = {.id = ENTITY_ID_L2_R1_BAT_3, .type = ENEMY_BAT, .active = 1, .x = 430, .y = 16},
+                    [3] = {.id = ENTITY_ID_L2_R1_BAT_4, .type = ENEMY_BAT, .active = 1, .x = 450, .y = 16},
+                    [4] = {.id = ENTITY_ID_L2_R1_BAT_5, .type = ENEMY_BAT, .active = 1, .x = 470, .y = 16},
+                    [5] = {.id = ENTITY_ID_L2_R1_BAT_6, .type = ENEMY_BAT, .active = 1, .x = 490, .y = 16},
                     [6] = {.type = ENEMY_ZOMBIE, .active = 1, .x = 150, .y = 144},
                     [7] = {.type = ENEMY_ZOMBIE, .active = 1, .x = 550, .y = 144}
                 },
