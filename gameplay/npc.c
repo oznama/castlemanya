@@ -5,6 +5,7 @@
 #include "../graphics/graphic.h"
 #include "../helpers/level/level_manager.h"
 #include "../ui/event_banner.h"
+#include "event_system.h"
 
 uint8_t npc_get_interaction_info(const Enemy *enemy, NpcDialogId *out_dialog_id, NpcPortraitId *out_portrait_id)
 {
@@ -95,6 +96,21 @@ uint8_t npc_find_interactable(Enemy *enemies, uint8_t enemy_count, const MANY_OB
         if (!npc_get_interaction_info(enemy, &dialog_id, &portrait_id))
             continue;
 
+        if (enemy->type == ENEMY_OZIEL && enemy->id == ENTITY_ID_L1_R3_OZIEL)
+        {
+            if (!level_manager_progress_has(LEVEL_PROGRESS_OZIEL_DIALOG_01_READ))
+                dialog_id = NPC_DIALOG_OZIEL_01;
+            else if (!level_manager_progress_has(LEVEL_PROGRESS_OZIEL_DIALOG_03_READ))
+                dialog_id = many_ptr->money >= 500 ? NPC_DIALOG_OZIEL_03 : NPC_DIALOG_OZIEL_02;
+            else if (level_manager_progress_has(LEVEL_PROGRESS_IORI_HIDEOUT_DOOR))
+                dialog_id = NPC_DIALOG_OZIEL_05;
+            else
+                dialog_id = NPC_DIALOG_OZIEL_04;
+
+            if (dialog_id == NPC_DIALOG_NONE)
+                continue;
+        }
+
         int32_t dist_sq = 0;
         if (npc_is_in_interaction_range(enemy, many_ptr, &dist_sq))
         {
@@ -171,14 +187,37 @@ void npc_render_prompt(const NpcInteractTarget *target, int32_t cam_x, int32_t c
 }
 
 /* Diálogos estáticos y acotados para NPCs */
-static const ConversationLine s_oziel_dialog_intro_lines[] = {
+static const ConversationLine s_oziel_dialog_01_lines[] = {
     {"OZIEL", NPC_PORTRAIT_OZIEL, "Pedos, Paguer!"},
-    {"MANY", NPC_PORTRAIT_MANY, "Verga no puedo entrar!"},
+    {"MANY", NPC_PORTRAIT_MANY, "Oziel, tu que verga haces aqui?"},
+    {"MANY", NPC_PORTRAIT_MANY, "No puedo entrar a la puta madre!"},
     {"OZIEL", NPC_PORTRAIT_OZIEL, "Tranquilo, afloja 500 varos y ya vemos"},
-    {"MANY", NPC_PORTRAIT_MANY, "Verga no mames, no traego varo!"},
-    {"OZIEL", NPC_PORTRAIT_OZIEL, "No hay pedo, dicen, que elias"},
+    {"MANY", NPC_PORTRAIT_MANY, "No mames!"},
+    {"MANY", NPC_PORTRAIT_MANY, "Por que todo tiene que ser dinero?"},
+    {"MANY", NPC_PORTRAIT_MANY, "No traego varo!"},
+    {"OZIEL", NPC_PORTRAIT_OZIEL, "No hay pedo"},
+};
+static const ConversationLine s_oziel_dialog_02_lines[] = {
+    {"OZIEL", NPC_PORTRAIT_OZIEL, "Dicen que, eliiiiaaaas"},
     {"OZIEL", NPC_PORTRAIT_OZIEL, "aveces esconde su dinero en las velas"},
     {"MANY", NPC_PORTRAIT_MANY, "Verga que mamada!"}
+};
+static const ConversationLine s_oziel_dialog_03_lines[] = {
+    {"MANY", NPC_PORTRAIT_MANY, "Aqui esta el puto dinero"},
+    {"MANY", NPC_PORTRAIT_MANY, "Y ahora que?"},
+    {"OZIEL", NPC_PORTRAIT_OZIEL, "Bendito sea Many"},
+    {"OZIEL", NPC_PORTRAIT_OZIEL, "Se 'dice', que para mostrar tu valia Belmont"},
+    {"OZIEL", NPC_PORTRAIT_OZIEL, "Debes derrotar al 'loco'"},
+    {"OZIEL", NPC_PORTRAIT_OZIEL, "Yo solo tengo la llave de su madriguera"},
+    {"MANY", NPC_PORTRAIT_MANY, "MMMMMMMMMMMMM!"},
+};
+static const ConversationLine s_oziel_dialog_04_lines[] = {
+    {"OZIEL", NPC_PORTRAIT_OZIEL, "Averigua donde usarla"},
+    {"MANY", NPC_PORTRAIT_MANY, "Verga Oziel, dime donde usarla"},
+    {"MANY", NPC_PORTRAIT_MANY, "Por dios, mi paciencia"},
+};
+static const ConversationLine s_oziel_dialog_05_lines[] = {
+    {"OZIEL", NPC_PORTRAIT_OZIEL, "A por ' el loco'  paguer"}
 };
 static const ConversationLine s_iori_dialog_intro_lines[] = {
     {"MANY", NPC_PORTRAIT_MANY, "Verga Yori no mames, tu que verga quieres aqui?"},
@@ -189,11 +228,6 @@ static const ConversationLine s_iori_dialog_intro_lines[] = {
     {"MANY", NPC_PORTRAIT_MANY, "LA VERGAAAA!"}
 };
 
-#define OZIEL_INTRO_LINES_COUNT \
-    (sizeof(s_oziel_dialog_intro_lines) / sizeof(s_oziel_dialog_intro_lines[0]))
-#define IORI_INTRO_LINES_COUNT \
-    (sizeof(s_iori_dialog_intro_lines) / sizeof(s_iori_dialog_intro_lines[0]))
-
 typedef struct
 {
     NpcDialogId id;
@@ -202,16 +236,12 @@ typedef struct
 } NpcDialogDefinition;
 
 static const NpcDialogDefinition s_dialog_definitions[] = {
-    {
-        NPC_DIALOG_OZIEL_INTRO,
-        s_oziel_dialog_intro_lines,
-        (uint8_t)OZIEL_INTRO_LINES_COUNT
-    },
-    {
-        NPC_DIALOG_IORI_INTRO,
-        s_iori_dialog_intro_lines,
-        (uint8_t)IORI_INTRO_LINES_COUNT
-    }
+    {NPC_DIALOG_OZIEL_01, s_oziel_dialog_01_lines, 8},
+    {NPC_DIALOG_OZIEL_02, s_oziel_dialog_02_lines, 3},
+    {NPC_DIALOG_OZIEL_03, s_oziel_dialog_03_lines, 7},
+    {NPC_DIALOG_OZIEL_04, s_oziel_dialog_04_lines, 3},
+    {NPC_DIALOG_OZIEL_05, s_oziel_dialog_05_lines, 1},
+    {NPC_DIALOG_IORI_INTRO, s_iori_dialog_intro_lines, 6}
 };
 
 static const NpcDialogDefinition *npc_find_dialog(NpcDialogId dialog_id)
@@ -244,6 +274,7 @@ uint8_t npc_start_conversation(const NpcInteractTarget *target)
         return 0;
     }
 
+    target->enemy->conversation_id = (uint16_t)dialog->id;
     target->enemy->state = target->enemy->conversation_start_state;
     return 1;
 }
@@ -272,6 +303,15 @@ void npc_end_conversation(Enemy *enemy)
         return;
 
     enemy->state = enemy->conversation_end_state;
+
+    if (enemy->type == ENEMY_OZIEL && enemy->id == ENTITY_ID_L1_R3_OZIEL &&
+        enemy->conversation_id >= NPC_DIALOG_OZIEL_01 &&
+        enemy->conversation_id <= NPC_DIALOG_OZIEL_05)
+    {
+        GameEventFact fact = game_event_fact_conversation_ack(
+            1, 3, enemy->conversation_id);
+        event_system_emit(&fact);
+    }
 
     if (!enemy->conversation_repeatable)
         enemy->conversation_id = NPC_DIALOG_NONE;

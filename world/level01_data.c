@@ -41,7 +41,7 @@ const LEVEL_WORLD level01_data = {
 					},
 					.wall_right_openings_count = 2,
                     .floor_openings = {
-                        {
+                        [0] = {
                             .start = 2, .size = 5, .active = 0, .target_level = 2, .target_room = 1, .target_x = 860, .target_y = 16, .progress_id = LEVEL_PROGRESS_IORI_HIDEOUT_DOOR,
                             .activation_enabled = 1, .activation_x = 110, .activation_y = 304, .activation_half_width = 24, .activation_half_height = 24, .required_progress_id = LEVEL_PROGRESS_IORI_HIDEOUT_KEY
                         }
@@ -62,7 +62,7 @@ const LEVEL_WORLD level01_data = {
 						.active = 0,
 						.x = 190,
 						.y = 128,
-						.conversation_id = NPC_DIALOG_OZIEL_INTRO,
+						.conversation_id = NPC_DIALOG_OZIEL_01,
 						.conversation_portrait_id = NPC_PORTRAIT_OZIEL,
 						.conversation_trigger = ENEMY_CONVERSATION_MANUAL,
 						.conversation_range_x = 32,

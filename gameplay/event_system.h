@@ -17,6 +17,7 @@ typedef enum
     GAME_EVENT_FACT_NONE = 0,
     GAME_EVENT_FACT_ROOM_ENTER,
     GAME_EVENT_FACT_OPENING_MESSAGE_ACK,
+    GAME_EVENT_FACT_CONVERSATION_ACK,
     GAME_EVENT_FACT_ENEMY_DEFEATED,
     GAME_EVENT_FACT_ITEM_COLLECTED
 } GameEventFactType;
@@ -47,6 +48,11 @@ typedef enum
 {
     EVENT_RULE_NONE = 0,
     EVENT_RULE_L1_SHOW_OZIEL = 1001,
+    EVENT_RULE_L1_OZIEL_DIALOG_01_READ = 1002,
+    EVENT_RULE_L1_OZIEL_DIALOG_02_READ = 1003,
+    EVENT_RULE_L1_OZIEL_DIALOG_03_READ = 1004,
+    EVENT_RULE_L1_OZIEL_DIALOG_04_READ = 1005,
+    EVENT_RULE_L1_OZIEL_DIALOG_05_READ = 1006,
     EVENT_RULE_L2_UNLOCK_POTION = 2001
 } GameEventRuleId;
 
@@ -227,6 +233,7 @@ uint32_t event_system_get_emit_count(void);
 /* Constructores de hechos con validacion de origen */
 GameEventFact game_event_fact_room_enter(uint8_t level, uint8_t room);
 GameEventFact game_event_fact_opening_message_ack(uint8_t level, uint8_t room, uint16_t opening_id);
+GameEventFact game_event_fact_conversation_ack(uint8_t level, uint8_t room, uint16_t dialog_id);
 GameEventFact game_event_fact_enemy_defeated(uint8_t level, uint8_t room, uint16_t enemy_id, uint8_t enemy_type);
 GameEventFact game_event_fact_item_collected(uint8_t level, uint8_t room, uint16_t item_id, uint8_t item_type, uint8_t value);
 

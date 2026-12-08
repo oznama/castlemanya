@@ -82,6 +82,53 @@ static const GameEventRule s_default_rules[] = {
 }
     },
 
+    /* Conversaciones de Oziel: se consideran leídas al cerrar la última línea. */
+    {
+        .id = EVENT_RULE_L1_OZIEL_DIALOG_01_READ,
+        .execution_policy = EVENT_EXEC_ONCE,
+        .persistence_flag = LEVEL_PROGRESS_OZIEL_DIALOG_01_READ,
+        .condition_count = 1,
+        .conditions = {[0] = {.type = EVENT_COND_FACT_OCCURRED,
+                              .data.fact = {.fact_type = GAME_EVENT_FACT_CONVERSATION_ACK,
+                                            .level = 1, .room = 3, .entity_id = 1}}}
+    },
+    {
+        .id = EVENT_RULE_L1_OZIEL_DIALOG_02_READ,
+        .execution_policy = EVENT_EXEC_ONCE,
+        .persistence_flag = LEVEL_PROGRESS_OZIEL_DIALOG_02_READ,
+        .condition_count = 1,
+        .conditions = {[0] = {.type = EVENT_COND_FACT_OCCURRED,
+                              .data.fact = {.fact_type = GAME_EVENT_FACT_CONVERSATION_ACK,
+                                            .level = 1, .room = 3, .entity_id = 2}}}
+    },
+    {
+        .id = EVENT_RULE_L1_OZIEL_DIALOG_03_READ,
+        .execution_policy = EVENT_EXEC_ONCE,
+        .persistence_flag = LEVEL_PROGRESS_OZIEL_DIALOG_03_READ,
+        .condition_count = 1,
+        .conditions = {[0] = {.type = EVENT_COND_FACT_OCCURRED,
+                              .data.fact = {.fact_type = GAME_EVENT_FACT_CONVERSATION_ACK,
+                                            .level = 1, .room = 3, .entity_id = 3}}}
+    },
+    {
+        .id = EVENT_RULE_L1_OZIEL_DIALOG_04_READ,
+        .execution_policy = EVENT_EXEC_ONCE,
+        .persistence_flag = LEVEL_PROGRESS_OZIEL_DIALOG_04_READ,
+        .condition_count = 1,
+        .conditions = {[0] = {.type = EVENT_COND_FACT_OCCURRED,
+                              .data.fact = {.fact_type = GAME_EVENT_FACT_CONVERSATION_ACK,
+                                            .level = 1, .room = 3, .entity_id = 4}}}
+    },
+    {
+        .id = EVENT_RULE_L1_OZIEL_DIALOG_05_READ,
+        .execution_policy = EVENT_EXEC_ONCE,
+        .persistence_flag = LEVEL_PROGRESS_OZIEL_DIALOG_05_READ,
+        .condition_count = 1,
+        .conditions = {[0] = {.type = EVENT_COND_FACT_OCCURRED,
+                              .data.fact = {.fact_type = GAME_EVENT_FACT_CONVERSATION_ACK,
+                                            .level = 1, .room = 3, .entity_id = 5}}}
+    },
+
     /* Ejemplo 2: Habilitar la poción en nivel 2, sala 1 tras derrotar a todos
      * los seis murciélagos configurados de la sala. */
     {.id = EVENT_RULE_L2_UNLOCK_POTION, .execution_policy = EVENT_EXEC_ONCE, .persistence_flag = LEVEL_PROGRESS_L2_R1_POTION_UNLOCKED, .condition_count = 1, .conditions = {[0] = {.type = EVENT_COND_ALL_ENTITIES_DEFEATED, .data.all_defeated = {.entity_count = 6, .entity_ids = {ENTITY_ID_L2_R1_BAT_1, ENTITY_ID_L2_R1_BAT_2, ENTITY_ID_L2_R1_BAT_3, ENTITY_ID_L2_R1_BAT_4, ENTITY_ID_L2_R1_BAT_5, ENTITY_ID_L2_R1_BAT_6}}}}, .action_count = 2, .actions = {[0] = {.type = EVENT_ACTION_SET_FLAG, .data.flag = {.flag_id = LEVEL_PROGRESS_L2_R1_POTION_UNLOCKED, .value = 1}}, [1] = {.type = EVENT_ACTION_ENABLE_OBJECT, .data.object_state = {.level = 2, .room = 1, .object_id = ENTITY_ID_L2_R1_POTION, .active = 1}}}}};
@@ -605,6 +652,17 @@ GameEventFact game_event_fact_opening_message_ack(uint8_t level, uint8_t room, u
     fact.entity_id = opening_id;
     fact.subtype = 0;
     fact.value = 0;
+    return fact;
+}
+
+GameEventFact game_event_fact_conversation_ack(uint8_t level, uint8_t room, uint16_t dialog_id)
+{
+    GameEventFact fact;
+    memset(&fact, 0, sizeof(fact));
+    fact.type = GAME_EVENT_FACT_CONVERSATION_ACK;
+    fact.level = level;
+    fact.room = room;
+    fact.entity_id = dialog_id;
     return fact;
 }
 

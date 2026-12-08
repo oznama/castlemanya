@@ -28,8 +28,12 @@ typedef enum
 typedef enum
 {
     NPC_DIALOG_NONE = 0,
-    NPC_DIALOG_OZIEL_INTRO = 1,
-    NPC_DIALOG_IORI_INTRO = 2
+    NPC_DIALOG_OZIEL_01 = 1,
+    NPC_DIALOG_OZIEL_02 = 2,
+    NPC_DIALOG_OZIEL_03 = 3,
+    NPC_DIALOG_OZIEL_04 = 4,
+    NPC_DIALOG_OZIEL_05 = 5,
+    NPC_DIALOG_IORI_INTRO = 6
 } NpcDialogId;
 
 /* Informacion de un objetivo NPC interactuable detectado en el mundo */

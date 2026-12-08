@@ -315,7 +315,7 @@ void test_event_rules_and_validation(void)
     event_system_init();
 
     /* 1. Verificar registro y contenido de las reglas por defecto */
-    assert(event_system_get_rule_count() == 2);
+    assert(event_system_get_rule_count() == 7);
 
     const GameEventRule *r_oziel = event_system_get_rule(EVENT_RULE_L1_SHOW_OZIEL);
     assert(r_oziel != NULL);
@@ -548,6 +548,30 @@ void test_step3_oziel_rule_lifecycle(void)
     assert(state->execution_count == 1);
 
     printf("test_step3_oziel_rule_lifecycle: PASS\n");
+}
+
+void test_oziel_conversation_acknowledgment_rules(void)
+{
+    event_system_init();
+
+    GameEventFact first_dialog = game_event_fact_conversation_ack(1, 3, 1);
+    event_system_emit(&first_dialog);
+    assert(event_system_is_rule_completed(EVENT_RULE_L1_OZIEL_DIALOG_01_READ) == 1);
+    assert(event_system_is_rule_completed(EVENT_RULE_L1_OZIEL_DIALOG_02_READ) == 0);
+
+    GameEventFact wrong_room = game_event_fact_conversation_ack(1, 2, 2);
+    event_system_emit(&wrong_room);
+    assert(event_system_is_rule_completed(EVENT_RULE_L1_OZIEL_DIALOG_02_READ) == 0);
+
+    GameEventFact second_dialog = game_event_fact_conversation_ack(1, 3, 2);
+    event_system_emit(&second_dialog);
+    assert(event_system_is_rule_completed(EVENT_RULE_L1_OZIEL_DIALOG_02_READ) == 1);
+
+    GameEventFact fifth_dialog = game_event_fact_conversation_ack(1, 3, 5);
+    event_system_emit(&fifth_dialog);
+    assert(event_system_is_rule_completed(EVENT_RULE_L1_OZIEL_DIALOG_05_READ) == 1);
+
+    printf("test_oziel_conversation_acknowledgment_rules: PASS\n");
 }
 
 void test_step3_potion_bats_defeat_and_room_transitions(void)
@@ -989,6 +1013,7 @@ int main(void)
     test_item_collection_emission();
     test_event_rules_and_validation();
     test_step3_oziel_rule_lifecycle();
+    test_oziel_conversation_acknowledgment_rules();
     test_step3_potion_bats_defeat_and_room_transitions();
     test_step3_persistent_counters_versioned();
     test_step3_chained_rules();

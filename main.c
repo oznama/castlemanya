@@ -19,7 +19,7 @@ int main() {
 		// TODO Load data
 		printf("Loading memory card\n");
 		currentLevel = 2;
-		currentRoom = 4;
+		currentRoom = 6;
 	}
 
 	gameplay_main(currentLevel, currentRoom);
