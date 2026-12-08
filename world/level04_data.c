@@ -1,12 +1,12 @@
 #include "level_config.h"
 
 const LEVEL_WORLD level04_data = {
-        .tilename = "TLSTCAS", .bgname = {"BGCASTLE"},
-        .enter_door = {.x = 28, .y = 272, .rotateu = 0, .open = 0, .active = 1},
-        .exit_door = {.x = 600, .y = 272, .rotateu = 1, .open = 0, .active = 1},
+        .tilename = "TLSTCSHW", .bgname = {"BGCSTHW1", "BGCSTHW2", "BGCSTHW3", "BGCSTHW4"},
+        .enter_door = {.x = 28, .y = 111, .rotateu = 0, .open = 0,.active = 1},
+        .exit_door = {.x = 984, .y = 111, .rotateu = 1, .open = 0, .active = 1},
 		.level_data = {
 			[0] = {
-				.width_tiles = 40, .height_tiles = 25, .level_orientation = LEVEL_HORIZONTAL,
+				.width_tiles = 64, .height_tiles = 15, .level_orientation = LEVEL_HORIZONTAL,
 			}
 		},
 		.rooms = 1

@@ -50,7 +50,7 @@ psn00bsdk_add_executable(
 	world/level08_data.c
 	world/level01.c
 	world/level02.c
-	world/level06.c
+	world/level07.c
 )
 
 psn00bsdk_add_cd_image(

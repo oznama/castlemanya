@@ -14,7 +14,7 @@
 
 #include "../../world/level01.h"
 #include "../../world/level02.h"
-#include "../../world/level06.h"
+#include "../../world/level07.h"
 
 /* Nivel dinámico alojado estáticamente en memoria BSS (evita ~8.5KB en el stack) */
 static DynamicLevel s_current_level;
@@ -669,8 +669,8 @@ void level_draw(uint8_t currentLevel, uint8_t currentRoom, DynamicLevel *level, 
 	case 2:
 		level_02_builder(currentRoom, level, theme);
 		break;
-    case 6:
-        level_06_builder(currentRoom, level, theme);
+    case 7:
+        level_07_builder(currentRoom, level, theme);
         break;
     default:
         break;
