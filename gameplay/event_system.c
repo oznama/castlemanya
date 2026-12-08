@@ -46,12 +46,12 @@ static uint8_t s_counter_count = 0;
 /* ========================================================================= */
 
 static const GameEventRule s_default_rules[] = {
-    /* Ejemplo 1: Ocultar a Oziel en nivel 1, sala 3 tras reconocer el mensaje
+    /* Ejemplo 1: Mostrar a Oziel en nivel 1, sala 3 tras reconocer el mensaje
      * de la abertura de Belmont en nivel 1, sala 4. */
     {
-        .id = EVENT_RULE_L1_HIDE_OZIEL,
+        .id = EVENT_RULE_L1_SHOW_OZIEL,
         .execution_policy = EVENT_EXEC_ONCE,
-        .persistence_flag = LEVEL_PROGRESS_OZIEL_HIDDEN,
+        .persistence_flag = LEVEL_PROGRESS_OZIEL_VISIBLE,
         .condition_count = 1,
         .conditions = {
             [0] = {
@@ -62,7 +62,25 @@ static const GameEventRule s_default_rules[] = {
                     .room = 4,
                     .entity_id = OPENING_ID_L1_R4_BELMONT}}},
         .action_count = 2,
-        .actions = {[0] = {.type = EVENT_ACTION_SET_FLAG, .data.flag = {.flag_id = LEVEL_PROGRESS_OZIEL_HIDDEN, .value = 1}}, [1] = {.type = EVENT_ACTION_SET_ENTITY_VISIBILITY, .data.entity_visibility = {.level = 1, .room = 3, .entity_id = ENTITY_ID_L1_R3_OZIEL, .visible = 0}}}},
+        .actions = {
+            [0] = {
+                .type = EVENT_ACTION_SET_FLAG,
+                .data.flag = {
+                    .flag_id = LEVEL_PROGRESS_OZIEL_VISIBLE,
+                    .value = 1
+                }
+            },
+            [1] = {
+                .type = EVENT_ACTION_SET_ENTITY_VISIBILITY,
+                .data.entity_visibility = {
+                    .level = 1,
+                    .room = 3,
+                    .entity_id = ENTITY_ID_L1_R3_OZIEL,
+                    .visible = 1
+                }
+            }
+}
+    },
 
     /* Ejemplo 2: Habilitar la poción en nivel 2, sala 1 tras derrotar a todos
      * los seis murciélagos configurados de la sala. */

@@ -35,7 +35,10 @@ typedef struct
     const ConversationLine *lines;
 } ActiveConversation;
 
+typedef void (*EventBannerAckCallback)(uint8_t level, uint8_t room, uint16_t opening_id);
+
 void event_banner_init(void);
+void event_banner_set_ack_callback(EventBannerAckCallback callback);
 void event_banner_trigger(EventBannerType type, const char *title, const char *subtitle, uint16_t duration_frames);
 void event_banner_trigger_opening_message(const char *message, uint8_t level, uint8_t room, uint16_t opening_id);
 uint8_t event_banner_start_conversation(uint16_t dialog_id, const ConversationLine *lines, uint8_t line_count);

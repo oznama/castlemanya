@@ -57,19 +57,19 @@ Crear un sistema declarativo de eventos que permita combinar condiciones y accio
 
 ### 5. Integrar el banner y los emisores de hechos
 
-- [ ] Pasar la identidad de la abertura desde `level_manager_update_opening_activations` hasta el banner.
-- [ ] Añadir una notificación explícita al cerrar un mensaje, o una API equivalente, para emitir el hecho de reconocimiento.
-- [ ] Definir “leído” como “el banner estuvo disponible para mostrarse y Many lo cerró con `PAD_CROSS`”.
-- [ ] Conectar la confirmación de muerte con el evento antes de que se pierda la identidad del enemigo.
-- [ ] Conectar el cambio de sala con el emisor de entrada a sala.
-- [ ] Confirmar que cerrar mensajes antes de que terminen de abrirse no registra una lectura válida, si esa es la definición deseada.
+- [x] Pasar la identidad de la abertura desde `level_manager_update_opening_activations` hasta el banner.
+- [x] Añadir una notificación explícita al cerrar un mensaje, o una API equivalente, para emitir el hecho de reconocimiento.
+- [x] Definir “leído” como “el banner estuvo disponible para mostrarse y Many lo cerró con `PAD_CROSS`”.
+- [x] Conectar la confirmación de muerte con el evento antes de que se pierda la identidad del enemigo.
+- [x] Conectar el cambio de sala con el emisor de entrada a sala.
+- [x] Confirmar que cerrar mensajes antes de que terminen de abrirse no registra una lectura válida, si esa es la definición deseada.
 **Criterio de salida:** el sistema puede distinguir entre mostrar el mensaje y que el jugador lo haya reconocido.
 
 ### 6. Validar y medir
 
-- [ ] Probar que Oziel se mantiene visible antes de reconocer el mensaje y se oculta después, incluso al volver a la sala 3.
-- [ ] Probar que la poción no aparece antes de derrotar a los seis murciélagos y aparece al derrotarlos.
-- [ ] Probar muertes parciales, salida y reingreso a la sala, y recolección de la poción.
+- [x] Probar que Oziel se mantiene visible antes de reconocer el mensaje y se oculta después, incluso al volver a la sala 3.
+- [x] Probar que la poción no aparece antes de derrotar a los seis murciélagos y aparece al derrotarlos.
+- [x] Probar muertes parciales, salida y reingreso a la sala, y recolección de la poción.
 - [ ] Probar dos eventos encadenados y reglas con más de una condición.
 - [ ] Probar IDs o índices inválidos y límites máximos con errores explícitos.
 - [ ] Compilar con PSn00bSDK y revisar el tamaño del estado estático.

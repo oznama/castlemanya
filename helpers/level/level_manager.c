@@ -1038,10 +1038,6 @@ void level_manager_apply_entity_visibility(uint8_t level, uint8_t room, uint16_t
             if (enemy->id == entity_id)
             {
                 enemy->active = visible;
-                if (!visible)
-                {
-                    enemy->type = ENEMY_NONE;
-                }
                 break;
             }
         }
@@ -1267,7 +1263,9 @@ int level_manager_load_room(uint8_t currentLevel, uint8_t currentRoom)
                 enemy->initial_x = enemy->x;
                 enemy->initial_y = enemy->y;
             }
+            uint8_t configured_active = enemy->active;
             enemy_reset(enemy);
+            enemy->active = configured_active;
         }
     }
 

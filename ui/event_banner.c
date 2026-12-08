@@ -32,6 +32,12 @@ typedef struct
 
 static EventBannerState s_banner;
 static ActiveConversation s_conv;
+static EventBannerAckCallback s_ack_callback = NULL;
+
+void event_banner_set_ack_callback(EventBannerAckCallback callback)
+{
+    s_ack_callback = callback;
+}
 
 static void event_banner_set_conversation_line(uint8_t line_index)
 {
@@ -54,6 +60,7 @@ static void event_banner_set_conversation_line(uint8_t line_index)
 
 void event_banner_init(void)
 {
+    s_ack_callback = NULL;
     s_banner.type = EVENT_BANNER_NONE;
     s_banner.timer = 0;
     s_banner.duration = 0;
@@ -219,6 +226,10 @@ void event_banner_update(uint16_t pressed_buttons)
             {
                 s_banner.ack_pending = 1;
                 s_banner.last_ack_id = s_id;
+                if (s_ack_callback)
+                {
+                    s_ack_callback(s_level, s_room, s_id);
+                }
                 GameEventFact fact = game_event_fact_opening_message_ack(s_level, s_room, s_id);
                 event_system_emit(&fact);
             }

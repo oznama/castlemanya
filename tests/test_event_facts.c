@@ -317,9 +317,9 @@ void test_event_rules_and_validation(void)
     /* 1. Verificar registro y contenido de las reglas por defecto */
     assert(event_system_get_rule_count() == 2);
 
-    const GameEventRule *r_oziel = event_system_get_rule(EVENT_RULE_L1_HIDE_OZIEL);
+    const GameEventRule *r_oziel = event_system_get_rule(EVENT_RULE_L1_SHOW_OZIEL);
     assert(r_oziel != NULL);
-    assert(r_oziel->id == EVENT_RULE_L1_HIDE_OZIEL);
+    assert(r_oziel->id == EVENT_RULE_L1_SHOW_OZIEL);
     assert(r_oziel->execution_policy == EVENT_EXEC_ONCE);
     assert(r_oziel->condition_count == 1);
     assert(r_oziel->conditions[0].type == EVENT_COND_FACT_OCCURRED);
@@ -331,7 +331,7 @@ void test_event_rules_and_validation(void)
     assert(r_oziel->actions[0].type == EVENT_ACTION_SET_FLAG);
     assert(r_oziel->actions[1].type == EVENT_ACTION_SET_ENTITY_VISIBILITY);
     assert(r_oziel->actions[1].data.entity_visibility.entity_id == ENTITY_ID_L1_R3_OZIEL);
-    assert(r_oziel->actions[1].data.entity_visibility.visible == 0);
+    assert(r_oziel->actions[1].data.entity_visibility.visible == 1);
 
     const GameEventRule *r_potion = event_system_get_rule(EVENT_RULE_L2_UNLOCK_POTION);
     assert(r_potion != NULL);
@@ -510,15 +510,15 @@ void test_step3_oziel_rule_lifecycle(void)
     event_system_set_action_handler(test_action_handler);
 
     /* Estado inicial: regla 1001 no completada */
-    assert(event_system_is_rule_completed(EVENT_RULE_L1_HIDE_OZIEL) == 0);
-    const GameEventRuleState *state = event_system_get_rule_state(EVENT_RULE_L1_HIDE_OZIEL);
+    assert(event_system_is_rule_completed(EVENT_RULE_L1_SHOW_OZIEL) == 0);
+    const GameEventRuleState *state = event_system_get_rule_state(EVENT_RULE_L1_SHOW_OZIEL);
     assert(state != NULL);
     assert(state->execution_count == 0);
 
     /* Hecho no relacionado (sala diferente o abertura diferente) -> no activa */
     GameEventFact unrelated = game_event_fact_opening_message_ack(1, 4, 999);
     event_system_emit(&unrelated);
-    assert(event_system_is_rule_completed(EVENT_RULE_L1_HIDE_OZIEL) == 0);
+    assert(event_system_is_rule_completed(EVENT_RULE_L1_SHOW_OZIEL) == 0);
     assert(s_action_call_count == 0);
 
     /* Hecho correcto: Ack de mensaje de Belmont en nivel 1 sala 4 */
@@ -526,15 +526,15 @@ void test_step3_oziel_rule_lifecycle(void)
     event_system_emit(&ack);
 
     /* Debe haberse ejecutado la regla */
-    assert(event_system_is_rule_completed(EVENT_RULE_L1_HIDE_OZIEL) == 1);
+    assert(event_system_is_rule_completed(EVENT_RULE_L1_SHOW_OZIEL) == 1);
     assert(state->execution_count == 1);
     assert(s_action_call_count == 2);
     assert(s_executed_actions[0].type == EVENT_ACTION_SET_FLAG);
-    assert(s_executed_actions[0].data.flag.flag_id == LEVEL_PROGRESS_OZIEL_HIDDEN);
+    assert(s_executed_actions[0].data.flag.flag_id == LEVEL_PROGRESS_OZIEL_VISIBLE);
     assert(s_executed_actions[0].data.flag.value == 1);
     assert(s_executed_actions[1].type == EVENT_ACTION_SET_ENTITY_VISIBILITY);
     assert(s_executed_actions[1].data.entity_visibility.entity_id == ENTITY_ID_L1_R3_OZIEL);
-    assert(s_executed_actions[1].data.entity_visibility.visible == 0);
+    assert(s_executed_actions[1].data.entity_visibility.visible == 1);
 
     /* Emitir nuevamente el mismo hecho -> regla ONCE NO debe repetirse */
     event_system_emit(&ack);
@@ -544,7 +544,7 @@ void test_step3_oziel_rule_lifecycle(void)
     /* Simular transición de sala (entrar a sala 3) -> regla sigue completada */
     GameEventFact room3 = game_event_fact_room_enter(1, 3);
     event_system_emit(&room3);
-    assert(event_system_is_rule_completed(EVENT_RULE_L1_HIDE_OZIEL) == 1);
+    assert(event_system_is_rule_completed(EVENT_RULE_L1_SHOW_OZIEL) == 1);
     assert(state->execution_count == 1);
 
     printf("test_step3_oziel_rule_lifecycle: PASS\n");
@@ -741,8 +741,6 @@ static void mock_apply_entity_visibility(uint8_t level, uint8_t room, uint16_t e
             if (s_mock_enemies[i].id == entity_id)
             {
                 s_mock_enemies[i].active = visible;
-                if (!visible)
-                    s_mock_enemies[i].type = 0; /* ENEMY_NONE */
                 break;
             }
         }
@@ -797,19 +795,18 @@ void test_step4_room_action_application(void)
     event_system_init();
     event_system_set_action_handler(mock_on_action);
 
-    /* 1. Prueba de Oziel: en Nivel 1 Sala 3, inicialmente visible */
+    /* 1. Prueba de Oziel: en Nivel 1 Sala 3, inicialmente oculto */
     s_mock_current_level = 1;
     s_mock_current_room = 3;
     memset(s_mock_enemies, 0, sizeof(s_mock_enemies));
     s_mock_enemies[0].id = ENTITY_ID_L1_R3_OZIEL;
     s_mock_enemies[0].type = 7; /* ENEMY_OZIEL */
-    s_mock_enemies[0].active = 1;
-    s_mock_enemies[0].progress_id = LEVEL_PROGRESS_OZIEL_HIDDEN;
+    s_mock_enemies[0].active = 0;
 
-    /* Many entra a sala 3 antes del mensaje -> Oziel sigue activo */
+    /* Many entra a sala 3 antes del mensaje -> Oziel sigue oculto */
     GameEventFact enter_l1r3 = game_event_fact_room_enter(1, 3);
     event_system_emit(&enter_l1r3);
-    assert(s_mock_enemies[0].active == 1);
+    assert(s_mock_enemies[0].active == 0);
     assert(s_mock_enemies[0].type == 7);
 
     /* Many viaja a sala 4 */
@@ -821,18 +818,17 @@ void test_step4_room_action_application(void)
     /* En sala 4, reconoce el mensaje de Belmont */
     GameEventFact ack = game_event_fact_opening_message_ack(1, 4, OPENING_ID_L1_R4_BELMONT);
     event_system_emit(&ack);
-    assert(event_system_is_rule_completed(EVENT_RULE_L1_HIDE_OZIEL) == 1);
+    assert(event_system_is_rule_completed(EVENT_RULE_L1_SHOW_OZIEL) == 1);
 
-    /* Many vuelve a sala 3 -> al cargar la sala, la acción reconstruida oculta a Oziel */
+    /* Many vuelve a sala 3: Oziel parte oculto desde los datos de la sala */
     s_mock_current_level = 1;
     s_mock_current_room = 3;
-    /* Al cargar habitacion 3 desde ROM: */
     s_mock_enemies[0].id = ENTITY_ID_L1_R3_OZIEL;
-    s_mock_enemies[0].type = 7;
-    s_mock_enemies[0].active = 1;
+    s_mock_enemies[0].type = 7; /* ENEMY_OZIEL */
+    s_mock_enemies[0].active = 0;
 
-    /* Aplicar acciones reconstruidas de la sala: */
-    const GameEventRule *r_oziel = event_system_get_rule(EVENT_RULE_L1_HIDE_OZIEL);
+    /* Reaplicar la acción persistente de la regla completada */
+    const GameEventRule *r_oziel = event_system_get_rule(EVENT_RULE_L1_SHOW_OZIEL);
     if (event_system_is_rule_completed(r_oziel->id))
     {
         for (int a = 0; a < r_oziel->action_count; a++)
@@ -840,8 +836,9 @@ void test_step4_room_action_application(void)
             mock_on_action(&r_oziel->actions[a]);
         }
     }
-    assert(s_mock_enemies[0].active == 0);
-    assert(s_mock_enemies[0].type == 0);
+
+    assert(s_mock_enemies[0].active == 1);
+    assert(s_mock_enemies[0].type == 7);
 
     /* 2. Prueba de la Poción: en Nivel 2 Sala 1, inicialmente inactiva */
     s_mock_current_level = 2;
@@ -905,6 +902,84 @@ void test_step4_room_action_application(void)
     printf("test_step4_room_action_application: PASS\n");
 }
 
+/* Callback tracking for Step 5 explicit notification */
+static uint8_t s_mock_ack_cb_called = 0;
+static uint8_t s_mock_ack_cb_level = 0;
+static uint8_t s_mock_ack_cb_room = 0;
+static uint16_t s_mock_ack_cb_id = 0;
+
+static void mock_explicit_ack_callback(uint8_t level, uint8_t room, uint16_t opening_id)
+{
+    s_mock_ack_cb_called++;
+    s_mock_ack_cb_level = level;
+    s_mock_ack_cb_room = room;
+    s_mock_ack_cb_id = opening_id;
+}
+
+void test_step5_banner_acknowledgment_distinction(void)
+{
+    event_system_init();
+    s_action_call_count = 0;
+    event_system_set_action_handler(mock_on_action);
+
+    s_mock_ack_cb_called = 0;
+    s_mock_ack_cb_level = 0;
+    s_mock_ack_cb_room = 0;
+    s_mock_ack_cb_id = 0;
+
+    MockBanner banner;
+    mock_banner_trigger(&banner, 1, 4, OPENING_ID_L1_R4_BELMONT);
+
+    /* 1. Mensaje en pantalla durante 4 frames: aun abriendose */
+    for (int i = 0; i < 4; i++)
+    {
+        mock_banner_update(&banner, 0);
+    }
+    assert(banner.active == 1);
+    assert(banner.open_elapsed == 4);
+    assert(event_system_is_rule_completed(EVENT_RULE_L1_SHOW_OZIEL) == 0);
+
+    /* 2. Intentar cerrar durante la apertura: PAD_CROSS antes de BANNER_ANIM_STEPS */
+    mock_banner_update(&banner, PAD_CROSS);
+    assert(banner.active == 0);
+    /* No se considera lectura valida -> no emite ni activa regla */
+    assert(event_system_is_rule_completed(EVENT_RULE_L1_SHOW_OZIEL) == 0);
+    assert(event_system_get_emit_count() == 0);
+
+    /* 3. Nuevo trigger: banner se despliega por completo (>= BANNER_ANIM_STEPS) */
+    mock_banner_trigger(&banner, 1, 4, OPENING_ID_L1_R4_BELMONT);
+    for (int i = 0; i < BANNER_ANIM_STEPS; i++)
+    {
+        mock_banner_update(&banner, 0);
+    }
+    assert(banner.open_elapsed >= BANNER_ANIM_STEPS);
+    assert(banner.active == 1);
+    /* Distincion: estar visible NO es estar leido / reconocido */
+    assert(event_system_is_rule_completed(EVENT_RULE_L1_SHOW_OZIEL) == 0);
+    assert(event_system_get_emit_count() == 0);
+
+    /* 4. Jugador presiona otro boton (no PAD_CROSS, ej. DPAD = 1) -> sigue abierto sin reconocer */
+    mock_banner_update(&banner, 1);
+    assert(banner.active == 1);
+    assert(event_system_is_rule_completed(EVENT_RULE_L1_SHOW_OZIEL) == 0);
+
+    /* 5. Jugador reconoce con PAD_CROSS tras despliegue completo */
+    mock_explicit_ack_callback(banner.source_level, banner.source_room, banner.source_opening_id);
+    mock_banner_update(&banner, PAD_CROSS);
+
+    assert(banner.active == 0);
+    assert(s_mock_ack_cb_called == 1);
+    assert(s_mock_ack_cb_level == 1);
+    assert(s_mock_ack_cb_room == 4);
+    assert(s_mock_ack_cb_id == OPENING_ID_L1_R4_BELMONT);
+
+    /* Reconocimiento emitido y regla 1001 ejecutada */
+    assert(event_system_is_rule_completed(EVENT_RULE_L1_SHOW_OZIEL) == 1);
+    assert(event_system_get_emit_count() == 1);
+
+    printf("test_step5_banner_acknowledgment_distinction: PASS\n");
+}
+
 int main(void)
 {
     printf("=== RUNNING EVENT SYSTEM TESTS ===\n");
@@ -918,6 +993,7 @@ int main(void)
     test_step3_persistent_counters_versioned();
     test_step3_chained_rules();
     test_step4_room_action_application();
+    test_step5_banner_acknowledgment_distinction();
     printf("=== ALL TESTS PASSED SUCCESSFULLY ===\n");
     return 0;
 }

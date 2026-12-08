@@ -46,7 +46,7 @@ typedef enum
 typedef enum
 {
     EVENT_RULE_NONE = 0,
-    EVENT_RULE_L1_HIDE_OZIEL = 1001,
+    EVENT_RULE_L1_SHOW_OZIEL = 1001,
     EVENT_RULE_L2_UNLOCK_POTION = 2001
 } GameEventRuleId;
 
