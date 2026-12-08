@@ -10,6 +10,7 @@
 #include "../engine/loader.h"
 #include "../gameplay/many.h"
 #include "../gameplay/npc.h"
+#include "../gameplay/iori.h"
 #include "../graphics/door.h"
 #include "../graphics/graphic.h"
 #include "../helpers/level/level_generator.h"
@@ -159,12 +160,14 @@ void gameplay_main(uint8_t currentLevel, uint8_t currentRoom)
 			/* 1. Prioridad máxima al banner activo: solo procesar diálogo/evento */
 			if (event_banner_is_active())
 			{
-				if (event_banner_get_conversation())
+				uint8_t conversation_was_active = event_banner_get_conversation() != NULL;
+
+				if (conversation_was_active)
 				{
 					many_update_idle_animation();
 				}
 				event_banner_update(pressed_buttons);
-				if (!event_banner_is_active())
+				if (conversation_was_active && !event_banner_is_active())
 				{
 					/* Limpiar el estado del NPC al concluir la conversación */
 					NpcInteractTarget target = {0};
@@ -202,7 +205,9 @@ void gameplay_main(uint8_t currentLevel, uint8_t currentRoom)
 				if (npc_find_interactable_in_current_room(many_ptr, &prompt_target))
 				{
 					has_prompt = 1;
-					if (pressed_buttons & PAD_CROSS)
+					uint8_t auto_start = prompt_target.enemy->type == ENEMY_IORI && prompt_target.enemy->state == IORI_STATE_WAIT_DIALOG;
+
+					if (auto_start || (pressed_buttons & PAD_CROSS))
 					{
 						/* Many adopta postura idle y se orienta hacia el NPC */
 						many_change_state(MANY_STATE_IDLE);

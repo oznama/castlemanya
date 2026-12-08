@@ -91,12 +91,6 @@
 			<file name="SKELETON.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Skeleton-sprite.tim" />
 			<file name="SKTSLD.TIM" 	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Skeleton-soldier.tim" />
 			<file name="EARTHDEM.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Earth-demon.tim" />
-			<file name="IORIBASE.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Iori-base.tim" />
-			<file name="IORIRUN.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Iori-run.tim" />
-			<file name="IORIATK.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Iori-attack.tim" />
-			<file name="IORIP1.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Iori-tonysha.tim" />
-			<file name="IORIP2.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Iori-gof.tim" />
-			<file name="IORISFX.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Iori-sfx.tim" />
 
 			<!--
 				This file is only required if you are using dynamic linking
@@ -107,8 +101,21 @@
 			<!--<file name="TEMPLATE.MAP"	type="data" source="template.map" />-->
 
 			<dir name="ASSETS">
-				<file name="OZSPRT.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/npc/Oziel-sprite.tim" />
-				<file name="OZFACE.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/npc/Oziel-face.tim" />
+				<dir name="IMG">
+					<dir name="OZ">
+						<file name="OZSPRT.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/npc/Oziel-sprite.tim" />
+						<file name="OZFACE.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/npc/Oziel-face.tim" />
+					</dir>
+					<dir name="IORI">
+						<file name="IORIBASE.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Iori-base.tim" />
+						<file name="IORIRUN.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Iori-run.tim" />
+						<file name="IORIATK.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Iori-attack.tim" />
+						<file name="IORIP1.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Iori-tonysha.tim" />
+						<file name="IORIP2.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Iori-gof.tim" />
+						<file name="IORISFX.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Iori-sfx.tim" />
+						<file name="IORIFACE.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Iori-face.tim" />
+					</dir>
+				</dir>
 			</dir>
 
 			<dummy sectors="1024"/>

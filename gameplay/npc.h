@@ -14,20 +14,23 @@
 /* Margen de la zona de interaccion en el mundo (en pixeles) */
 #define NPC_INTERACTION_MARGIN_X 32
 #define NPC_INTERACTION_MARGIN_Y 24
+#define NPC_INTERACTION_AUTO_MARGIN_X 96
 
 /* Identificadores de retratos de NPCs para el banner superior */
 typedef enum
 {
     NPC_PORTRAIT_NONE = 0,
     NPC_PORTRAIT_MANY = 1,
-    NPC_PORTRAIT_OZIEL = 2
+    NPC_PORTRAIT_OZIEL = 2,
+    NPC_PORTRAIT_IORI = 3
 } NpcPortraitId;
 
 /* Identificadores de dialogos asociados */
 typedef enum
 {
     NPC_DIALOG_NONE = 0,
-    NPC_DIALOG_OZIEL_INTRO = 1
+    NPC_DIALOG_OZIEL_INTRO = 1,
+    NPC_DIALOG_IORI_INTRO = 2
 } NpcDialogId;
 
 /* Informacion de un objetivo NPC interactuable detectado en el mundo */

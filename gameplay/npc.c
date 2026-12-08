@@ -1,5 +1,6 @@
 #include "npc.h"
 #include "oziel.h"
+#include "iori.h"
 #include "misc.h"
 #include "../graphics/graphic.h"
 #include "../helpers/level/level_manager.h"
@@ -10,6 +11,7 @@ uint8_t npc_is_talkable_type(EnemyType type)
     switch (type)
     {
     case ENEMY_OZIEL:
+    case ENEMY_IORI:
         return 1;
     default:
         return 0;
@@ -29,7 +31,14 @@ uint8_t npc_get_interaction_info(const Enemy *enemy, NpcDialogId *out_dialog_id,
         if (out_portrait_id)
             *out_portrait_id = NPC_PORTRAIT_OZIEL;
         return 1;
-
+    case ENEMY_IORI:
+        if (enemy->state != IORI_STATE_WAIT_DIALOG)
+            return 0;
+        if (out_dialog_id)
+            *out_dialog_id = NPC_DIALOG_IORI_INTRO;
+        if (out_portrait_id)
+            *out_portrait_id = NPC_PORTRAIT_IORI;
+        return 1;
     default:
         if (out_dialog_id)
             *out_dialog_id = NPC_DIALOG_NONE;
@@ -57,15 +66,16 @@ uint8_t npc_is_in_interaction_range(const Enemy *enemy, const MANY_OBJECT *many_
     /* Zona de interaccion rectangular en coordenadas del mundo */
     int32_t zone_left;
     int32_t zone_right;
+    int32_t margin_x = enemy->type == ENEMY_IORI ? NPC_INTERACTION_AUTO_MARGIN_X : NPC_INTERACTION_MARGIN_X;
     /* direction: 0 = izquierda, 1 = derecha */
     if (enemy->direction)
     {
         zone_left = enemy->x + npc_w;
-        zone_right = zone_left + NPC_INTERACTION_MARGIN_X;
+        zone_right = zone_left + margin_x;
     }
     else
     {
-        zone_left = enemy->x - NPC_INTERACTION_MARGIN_X;
+        zone_left = enemy->x - margin_x;
         zone_right = enemy->x;
     }
     int32_t zone_top = enemy->y - NPC_INTERACTION_MARGIN_Y;
@@ -193,25 +203,55 @@ static const ConversationLine s_oziel_dialog_intro_lines[] = {
     {"OZIEL", NPC_PORTRAIT_OZIEL, "aveces esconde su dinero en las velas"},
     {"MANY", NPC_PORTRAIT_MANY, "Verga que mamada!"}
 };
+static const ConversationLine s_iori_dialog_intro_lines[] = {
+    {"MANY", NPC_PORTRAIT_MANY, "Verga Yori no mames, tu que verga quieres aqui?"},
+    {"IORI YAGAMI", NPC_PORTRAIT_IORI, "Sugu raku ni shite yaru"},
+    {"MANY", NPC_PORTRAIT_MANY, "Vete a la verga"},
+    {"MANY", NPC_PORTRAIT_MANY, "A mi me hablas en espanish"},
+    {"IORI YAGAMI", NPC_PORTRAIT_IORI, "Kisama no shi o motte na!"},
+    {"MANY", NPC_PORTRAIT_MANY, "LA VERGAAAA!"}
+};
 
 #define OZIEL_INTRO_LINES_COUNT \
     (sizeof(s_oziel_dialog_intro_lines) / sizeof(s_oziel_dialog_intro_lines[0]))
+#define IORI_INTRO_LINES_COUNT \
+    (sizeof(s_iori_dialog_intro_lines) / sizeof(s_iori_dialog_intro_lines[0]))
 
 uint8_t npc_start_conversation(const NpcInteractTarget *target)
 {
-    if (!target || !target->enemy || target->enemy->type != ENEMY_OZIEL)
+    if (!target || !target->enemy)
         return 0;
 
-    if (!event_banner_start_conversation(
-            (uint16_t)target->dialog_id,
-            s_oziel_dialog_intro_lines,
-            (uint8_t)OZIEL_INTRO_LINES_COUNT))
+    switch (target->enemy->type)
     {
+    case ENEMY_OZIEL:
+        if (!event_banner_start_conversation(
+                (uint16_t)target->dialog_id,
+                s_oziel_dialog_intro_lines,
+                (uint8_t)OZIEL_INTRO_LINES_COUNT))
+        {
+            return 0;
+        }
+
+        target->enemy->state = OZIEL_STATE_TALK;
+        return 1;
+
+    case ENEMY_IORI:
+        if (target->dialog_id != NPC_DIALOG_IORI_INTRO ||
+            !event_banner_start_conversation(
+                (uint16_t)target->dialog_id,
+                s_iori_dialog_intro_lines,
+                (uint8_t)IORI_INTRO_LINES_COUNT))
+        {
+            return 0;
+        }
+
+        target->enemy->state = IORI_STATE_WAIT_DIALOG;
+        return 1;
+
+    default:
         return 0;
     }
-
-    target->enemy->state = OZIEL_STATE_TALK;
-    return 1;
 }
 
 void npc_render_portrait(uint8_t portrait_id, int32_t x, int32_t y)
@@ -224,6 +264,9 @@ void npc_render_portrait(uint8_t portrait_id, int32_t x, int32_t y)
     case NPC_PORTRAIT_OZIEL:
         oziel_render_face(x, y);
         break;
+    case NPC_PORTRAIT_IORI:
+        iori_render_face(x, y);
+        break;
     default:
         break;
     }
@@ -234,8 +277,17 @@ void npc_end_conversation(Enemy *enemy)
     if (!enemy)
         return;
 
-    if (enemy->type == ENEMY_OZIEL)
+    switch (enemy->type)
     {
+    case ENEMY_OZIEL:
         enemy->state = OZIEL_STATE_IDLE;
+        break;
+
+    case ENEMY_IORI:
+        enemy->state = IORI_STATE_THINKING;
+        break;
+
+    default:
+        break;
     }
 }

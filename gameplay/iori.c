@@ -23,12 +23,13 @@
  * 5. IORIP2:   240x176, 6 sprites de 80x88 en 2 filas x 3 columnas (Guof)
  * 6. IORISFX:  240x240, 9 sprites de 80x80 en 3 3 filas x 3 columnas
  */
-static CD_TEXTURE s_tim_base;
-static CD_TEXTURE s_tim_run;
-static CD_TEXTURE s_tim_attack;
-static CD_TEXTURE s_tim_p1;
-static CD_TEXTURE s_tim_p2;
-static CD_TEXTURE s_tim_sfx;
+static CD_TEXTURE s_tim_iori_base;
+static CD_TEXTURE s_tim_iori_run;
+static CD_TEXTURE s_tim_iori_attack;
+static CD_TEXTURE s_tim_iori_p1;
+static CD_TEXTURE s_tim_iori_p2;
+static CD_TEXTURE s_tim_iori_sfx;
+static CD_TEXTURE s_tim_iori_face;
 static uint8_t s_iori_tims_loaded = 0;
 
 /* Constantes de simulación y combate */
@@ -101,22 +102,23 @@ uint8_t iori_init(void)
     if (s_iori_tims_loaded)
         return 1;
 
-    int r1 = cd_load_image("\\IORIBASE.TIM", &s_tim_base);
-    int r2 = cd_load_image("\\IORIRUN.TIM", &s_tim_run);
-    int r3 = cd_load_image("\\IORIATK.TIM", &s_tim_attack);
-    int r4 = cd_load_image("\\IORIP1.TIM", &s_tim_p1);
-    int r5 = cd_load_image("\\IORIP2.TIM", &s_tim_p2);
-    int r6 = cd_load_image("\\IORISFX.TIM", &s_tim_sfx);
+    int r1 = cd_load_image("\\ASSETS\\IMG\\IORI\\IORIBASE.TIM", &s_tim_iori_base);
+    int r2 = cd_load_image("\\ASSETS\\IMG\\IORI\\IORIRUN.TIM", &s_tim_iori_run);
+    int r3 = cd_load_image("\\ASSETS\\IMG\\IORI\\IORIATK.TIM", &s_tim_iori_attack);
+    int r4 = cd_load_image("\\ASSETS\\IMG\\IORI\\IORIP1.TIM", &s_tim_iori_p1);
+    int r5 = cd_load_image("\\ASSETS\\IMG\\IORI\\IORIP2.TIM", &s_tim_iori_p2);
+    int r6 = cd_load_image("\\ASSETS\\IMG\\IORI\\IORISFX.TIM", &s_tim_iori_sfx);
+    int r7 = cd_load_image("\\ASSETS\\IMG\\IORI\\IORIFACE.TIM", &s_tim_iori_face);
 
     if (r1 == 0 && r2 == 0 && r3 == 0 &&
-        r4 == 0 && r5 == 0 && r6 == 0)
+        r4 == 0 && r5 == 0 && r6 == 0 && r7 == 0)
     {
         s_iori_tims_loaded = 1;
         return 1;
     }
 
-    printf("Error cargando texturas de Iori: %d, %d, %d, %d, %d, %d\n",
-           r1, r2, r3, r4, r5, r6);
+    printf("Error cargando texturas de Iori: %d, %d, %d, %d, %d, %d, %d\n",
+           r1, r2, r3, r4, r5, r6, r7);
     return 0;
 }
 
@@ -128,7 +130,7 @@ void iori_setup(Enemy *enemy, int32_t x, int32_t y)
     enemy->type = ENEMY_IORI;
     enemy->weaponType = WEAPON_TYPE_ATTACHED;
     enemy->active = 1;
-    enemy->state = IORI_STATE_IDLE;
+    enemy->state = IORI_STATE_WAIT_DIALOG;
 
     enemy->initial_x = x;
     enemy->initial_y = y;
@@ -215,6 +217,7 @@ static void iori_change_state(Enemy *enemy, IoriState new_state)
     {
     case IORI_STATE_IDLE:
     case IORI_STATE_THINKING:
+    IORI_STATE_WAIT_DIALOG:
         enemy->anim.w = 52;
         enemy->anim.h = 64;
         enemy->anim.u = 0;
@@ -456,6 +459,10 @@ void iori_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t level_w, 
     /* 1. Comportamiento según el estado */
     switch ((IoriState)enemy->state)
     {
+    case IORI_STATE_WAIT_DIALOG:
+        enemy->direction = (dx >= 0) ? 1 : 0;
+        update_animation(&enemy->anim);
+        break;
     case IORI_STATE_IDLE:
     {
         /* Orientación hacia Many */
@@ -733,7 +740,7 @@ void iori_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
     int32_t draw_x = enemy->x - cam_x;
     int32_t draw_y = enemy->y - cam_y;
 
-    CD_TEXTURE *cur_tim = &s_tim_base;
+    CD_TEXTURE *cur_tim = &s_tim_iori_base;
     uint8_t u = 0, v = 0;
     uint32_t w = enemy->anim.w;
     uint32_t h = enemy->anim.h;
@@ -742,8 +749,9 @@ void iori_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
     {
     case IORI_STATE_IDLE:
     case IORI_STATE_THINKING:
+    case IORI_STATE_WAIT_DIALOG:
     case IORI_STATE_RECOVERY:
-        cur_tim = &s_tim_base;
+        cur_tim = &s_tim_iori_base;
         w = 52;
         h = 64;
         u = (uint8_t)(enemy->anim.current_frame * 52);
@@ -760,7 +768,7 @@ void iori_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
 
     case IORI_STATE_RUN_FORWARD:
     case IORI_STATE_RUN_BACKWARD:
-        cur_tim = &s_tim_run;
+        cur_tim = &s_tim_iori_run;
         w = 80;
         h = 56;
         /* Cuadrícula 2x2: frames 0, 1 en fila 0; frames 2, 3 en fila 1 */
@@ -771,7 +779,7 @@ void iori_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
         break;
 
     case IORI_STATE_ATTACK_KICK:
-        cur_tim = &s_tim_attack;
+        cur_tim = &s_tim_iori_attack;
         w = 64;
         h = 80;
         u = (uint8_t)(enemy->anim.current_frame * 64);
@@ -781,7 +789,7 @@ void iori_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
         break;
 
     case IORI_STATE_ATTACK_PUNCH:
-        cur_tim = &s_tim_attack;
+        cur_tim = &s_tim_iori_attack;
         w = 64;
         h = 80;
         u = (uint8_t)(enemy->anim.current_frame * 64);
@@ -791,7 +799,7 @@ void iori_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
         break;
 
     case IORI_STATE_SPECIAL_TONYSHAK:
-        cur_tim = &s_tim_p1;
+        cur_tim = &s_tim_iori_p1;
         w = 48;
         h = 72;
         u = (uint8_t)(enemy->anim.current_frame * 48);
@@ -801,7 +809,7 @@ void iori_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
 
         if (enemy->anim.current_frame >= 1 && enemy->anim.current_frame <= 2) {
             render_poly_ft4_z(
-                s_tim_sfx,
+                s_tim_iori_sfx,
                 draw_x, draw_y,
                 48, 48,
                 enemy->anim.current_frame == 2 ? 80 : 0, 0,
@@ -812,7 +820,7 @@ void iori_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
         break;
 
     case IORI_STATE_SPECIAL_GUOF:
-        cur_tim = &s_tim_p2;
+        cur_tim = &s_tim_iori_p2;
         w = 80;
         h = 88;
         /* Cuadrícula 2 filas x 3 columnas */
@@ -823,7 +831,7 @@ void iori_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
 
         if (enemy->anim.current_frame >= 2 && enemy->anim.current_frame <= 4) {
             render_poly_ft4_z(
-                s_tim_sfx,
+                s_tim_iori_sfx,
                 draw_x, draw_y,
                 80, 80,
                 enemy->anim.current_frame == 4 ? 160 : enemy->anim.current_frame == 3 ? 80 : 0, 160,
@@ -834,7 +842,7 @@ void iori_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
         break;
 
     case IORI_STATE_HURT:
-        cur_tim = &s_tim_attack;
+        cur_tim = &s_tim_iori_attack;
         w = 64;
         h = 80;
         u = (uint8_t)(enemy->anim.current_frame * 64);
@@ -861,7 +869,7 @@ void iori_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
         /* Ráfaga de energía púrpura (KOF Yagami flame): núcleo púrpura brillante */
         uint8_t frame = (uint8_t)enemy->projectile_u;
         render_poly_ft4_z(
-            s_tim_sfx,
+            s_tim_iori_sfx,
             proj_scr_x, proj_scr_y,
             TONYSHAK_PROJECTILE_SIZE, TONYSHAK_PROJECTILE_SIZE,
             s_tonyshak_projectile_u[frame],
@@ -869,6 +877,12 @@ void iori_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
             128, 128, 128,
             flip_u, 0, Z_ENEMY_WEAPON);
         }
+}
+
+void iori_render_face(int32_t x, int32_t y)
+{
+    if (!s_iori_tims_loaded) return;
+    render_sprt_z(s_tim_iori_face, x, y, 64, 64, 0, 128, 128, 128, 128, 0);
 }
 
 uint8_t iori_take_damage(Enemy *enemy, uint16_t damage)

@@ -15,7 +15,8 @@ typedef enum
     IORI_STATE_SPECIAL_TONYSHAK, /* Ataque a distancia: Tonyshak (IORIP1 sprites 1, 2, 3, 4) */
     IORI_STATE_SPECIAL_GUOF,     /* Ataque antiaéreo ascendente: Guof (IORIP2 sprites 1 a 6) */
     IORI_STATE_RECOVERY,         /* Timer de recuperación post-ataque */
-    IORI_STATE_HURT              /* Recibiendo daño (IORIATK sprites 7, 8) */
+    IORI_STATE_HURT,              /* Recibiendo daño (IORIATK sprites 7, 8) */
+    IORI_STATE_WAIT_DIALOG       /* Espera la conversación inicial */
 } IoriState;
 
 /* Carga las 5 texturas TIM de Iori desde el CD */
@@ -35,3 +36,5 @@ uint8_t iori_take_damage(Enemy *enemy, uint16_t damage);
 
 /* Retorna si Iori tiene un hitbox activo de ataque físico (patada, puño o guof) */
 uint8_t iori_get_attack_hitbox(const Enemy *enemy, int32_t *out_x, int32_t *out_y, int32_t *out_w, int32_t *out_h);
+
+void iori_render_face(int32_t x, int32_t y);

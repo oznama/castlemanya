@@ -17,8 +17,8 @@ uint8_t oziel_init(void)
     if (s_oziel_tims_loaded)
         return 1;
 
-    int r1 = cd_load_image("\\ASSETS\\OZSPRT.TIM", &s_tim_oziel);
-    int r2 = cd_load_image("\\ASSETS\\OZFACE.TIM", &s_tim_oziel_face);
+    int r1 = cd_load_image("\\ASSETS\\IMG\\OZ\\OZSPRT.TIM", &s_tim_oziel);
+    int r2 = cd_load_image("\\ASSETS\\IMG\\OZ\\OZFACE.TIM", &s_tim_oziel_face);
 
     if (r1 == 0 && r2 == 0)
     {
@@ -111,5 +111,5 @@ void oziel_render_face(int32_t x, int32_t y)
 {
     if (!s_oziel_tims_loaded) return;
     /* Renderizado del retrato en primer plano de UI (z = 0) sobre el marco */
-    render_sprt_z(s_tim_oziel_face, x, y, 64, 64, 0, 192, 128, 128, 128, 0);
+    render_sprt_z(s_tim_oziel_face, x, y, 64, 64, 0, 128, 128, 128, 128, 0);
 }
