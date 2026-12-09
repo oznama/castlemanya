@@ -22,6 +22,7 @@
  * 4. IORIP1:   192x72, 4 sprites de 48x72 en 1 fila (Tonyshak)
  * 5. IORIP2:   240x176, 6 sprites de 80x88 en 2 filas x 3 columnas (Guof)
  * 6. IORISFX:  240x240, 9 sprites de 80x80 en 3 3 filas x 3 columnas
+ * 7. IORIDEF:  240x128, 5 sprites de 80x64 en 2 filas x 3 columnas (La ultima posicion de la fila 2 esta vacia)
  */
 static CD_TEXTURE s_tim_iori_base;
 static CD_TEXTURE s_tim_iori_run;
@@ -29,6 +30,7 @@ static CD_TEXTURE s_tim_iori_attack;
 static CD_TEXTURE s_tim_iori_p1;
 static CD_TEXTURE s_tim_iori_p2;
 static CD_TEXTURE s_tim_iori_sfx;
+static CD_TEXTURE s_tim_iori_defeated;
 static CD_TEXTURE s_tim_iori_face;
 static uint8_t s_iori_tims_loaded = 0;
 
@@ -108,17 +110,18 @@ uint8_t iori_init(void)
     int r4 = cd_load_image("\\ASSETS\\IMG\\ENEMIES\\IORI\\IORIP1.TIM", &s_tim_iori_p1);
     int r5 = cd_load_image("\\ASSETS\\IMG\\ENEMIES\\IORI\\IORIP2.TIM", &s_tim_iori_p2);
     int r6 = cd_load_image("\\ASSETS\\IMG\\ENEMIES\\IORI\\IORISFX.TIM", &s_tim_iori_sfx);
-    int r7 = cd_load_image("\\ASSETS\\IMG\\ENEMIES\\IORI\\IORIFACE.TIM", &s_tim_iori_face);
+    int r7 = cd_load_image("\\ASSETS\\IMG\\ENEMIES\\IORI\\IORIDEF.TIM", &s_tim_iori_defeated);
+    int r8 = cd_load_image("\\ASSETS\\IMG\\ENEMIES\\IORI\\IORIFACE.TIM", &s_tim_iori_face);
 
-    if (r1 == 0 && r2 == 0 && r3 == 0 &&
-        r4 == 0 && r5 == 0 && r6 == 0 && r7 == 0)
+    if (r1 == 0 && r2 == 0 && r3 == 0 && r4 == 0
+        && r5 == 0 && r6 == 0 && r7 == 0 && r8 == 0)
     {
         s_iori_tims_loaded = 1;
         return 1;
     }
 
-    printf("Error cargando texturas de Iori: %d, %d, %d, %d, %d, %d, %d\n",
-           r1, r2, r3, r4, r5, r6, r7);
+    printf("Error cargando texturas de Iori: %d, %d, %d, %d, %d, %d, %d, %d\n",
+           r1, r2, r3, r4, r5, r6, r7, r8);
     return 0;
 }
 
