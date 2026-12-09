@@ -12,6 +12,12 @@ const LEVEL_WORLD level03_data = {
                     [1] = {.type = MISC_CANDLE, .active = 1, .x = 960, .y = 80, .r = 128, .g = 128, .b = 128},
                     [2] = {.type = MISC_CANDLE, .active = 1, .x = 1600, .y = 80, .r = 128, .g = 128, .b = 128},
                 },
+				.enemies = {
+                    [0] = {.type = ENEMY_ZOMBIE, .active = 1, .x = 400, .y = 144},
+                    [1] = {.type = ENEMY_ZOMBIE, .active = 1, .x = 800, .y = 144},
+					[3] = {.type = ENEMY_ZOMBIE, .active = 1, .x = 1200, .y = 144},
+					[4] = {.type = ENEMY_ZOMBIE, .active = 1, .x = 1600, .y = 144},
+                },
 				.skip_border = {
 					.wall_right_openings = {
 						{ .start = 7, .size = 5, .active = 1 }

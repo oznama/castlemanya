@@ -33,6 +33,7 @@ static uint8_t s_cached_level = 0;
 
 #define OPENING_ANIMATION_STEPS 12
 #define OPENING_ANIMATION_TICK_FRAMES 3
+#define OPENING_REQUESTS_MAX ((LEVEL_BORDER_SIDE_WALL_RIGHT + 1) * LEVEL_MAX_OPENINGS)
 
 typedef struct
 {
@@ -41,11 +42,21 @@ typedef struct
     uint8_t opening_index;
     uint8_t step;
     uint8_t timer;
+    uint8_t target_active;
     uint16_t hidden_positions;
 } LevelOpeningAnimation;
 
+typedef struct
+{
+    LevelBorderSide side;
+    uint8_t opening_index;
+    uint8_t active;
+} LevelOpeningRequest;
+
 static LevelOpeningAnimation s_opening_animation;
 static uint8_t s_opening_zone_inside[LEVEL_BORDER_SIDE_WALL_RIGHT + 1][LEVEL_MAX_OPENINGS];
+static LevelOpeningRequest s_opening_requests[OPENING_REQUESTS_MAX];
+static uint8_t s_opening_request_count;
 
 /* Texturas base de tema por defecto (almacenadas como constante estática) */
 static const LevelThemeTextures s_default_theme = {
@@ -392,6 +403,78 @@ int level_manager_set_opening_active(uint8_t level, uint8_t room, LevelBorderSid
     return 0;
 }
 
+int level_manager_request_opening_state(
+    uint8_t level,
+    uint8_t room,
+    LevelBorderSide side,
+    uint8_t opening_index,
+    uint8_t active)
+{
+    uint8_t opening_count = 0;
+    BorderOpening *openings;
+
+    if (active > 1 ||
+        level != s_current_room_level ||
+        room != s_current_room_index ||
+        side < LEVEL_BORDER_SIDE_FLOOR ||
+        side > LEVEL_BORDER_SIDE_WALL_RIGHT)
+    {
+        return -1;
+    }
+
+    openings = level_manager_get_openings(
+        &s_current_room_data.skip_border,
+        side,
+        &opening_count);
+
+    if (!openings ||
+        opening_count > LEVEL_MAX_OPENINGS ||
+        opening_index >= opening_count ||
+        level_manager_border_side_skipped(
+            &s_current_room_data.skip_border, side))
+    {
+        return -1;
+    }
+
+    if (openings[opening_index].progress_id == LEVEL_PROGRESS_ID_NONE ||
+        openings[opening_index].progress_id > LEVEL_PROGRESS_MAX_ID)
+    {
+        return -1;
+    }
+
+    for (uint8_t i = 0; i < s_opening_request_count; i++)
+    {
+        LevelOpeningRequest *request = &s_opening_requests[i];
+
+        if (request->side == side &&
+            request->opening_index == opening_index)
+        {
+            request->active = active;
+            return 0;
+        }
+    }
+
+    if (s_opening_animation.active &&
+        s_opening_animation.side == side &&
+        s_opening_animation.opening_index == opening_index)
+    {
+        return s_opening_animation.target_active == active ? 0 : -1;
+    }
+
+    if (openings[opening_index].active == active)
+        return 0;
+
+    if (s_opening_request_count >= OPENING_REQUESTS_MAX)
+        return -1;
+
+    s_opening_requests[s_opening_request_count].side = side;
+    s_opening_requests[s_opening_request_count].opening_index = opening_index;
+    s_opening_requests[s_opening_request_count].active = active;
+    s_opening_request_count++;
+
+    return 0;
+}
+
 static LevelTile *level_manager_get_runtime_tile(uint16_t tx, uint16_t ty)
 {
     if (tx >= s_current_level.width || ty >= s_current_level.height)
@@ -482,13 +565,65 @@ static void level_manager_hide_opening_positions(
     }
 }
 
+static void level_manager_show_opening_positions(
+    const BorderOpening *opening,
+    LevelBorderSide side,
+    uint16_t from,
+    uint16_t to)
+{
+    uint16_t thickness = level_manager_opening_thickness(side);
+
+    for (uint16_t pos = from; pos < to; pos++)
+    {
+        uint16_t axis = opening->start + opening->size - 1 - pos;
+
+        for (uint16_t depth = 0; depth < thickness; depth++)
+        {
+            uint16_t tx;
+            uint16_t ty;
+
+            switch (side)
+            {
+            case LEVEL_BORDER_SIDE_FLOOR:
+                tx = axis;
+                ty = s_current_level.height - 1 - depth;
+                break;
+            case LEVEL_BORDER_SIDE_CEILING:
+                tx = axis;
+                ty = depth;
+                break;
+            case LEVEL_BORDER_SIDE_WALL_LEFT:
+                tx = depth;
+                ty = axis;
+                break;
+            case LEVEL_BORDER_SIDE_WALL_RIGHT:
+                tx = s_current_level.width - 1 - depth;
+                ty = axis;
+                break;
+            default:
+                return;
+            }
+
+            LevelTile *tile = level_manager_get_runtime_tile(tx, ty);
+            if (tile)
+                tile->active = 1;
+        }
+    }
+}
+
 static int level_manager_begin_opening_animation(
     LevelBorderSide side,
     uint8_t opening_index,
-    const BorderOpening *opening)
+    const BorderOpening *opening,
+    uint8_t target_active)
 {
-    if (!opening || opening->active || opening->size == 0)
+    if (!opening ||
+        target_active > 1 ||
+        opening->active == target_active ||
+        opening->size == 0)
+    {
         return -1;
+    }
 
     if (level_manager_border_side_skipped(
             &s_current_room_data.skip_border, side))
@@ -512,6 +647,96 @@ static int level_manager_begin_opening_animation(
     s_opening_animation.active = 1;
     s_opening_animation.side = side;
     s_opening_animation.opening_index = opening_index;
+    s_opening_animation.target_active = target_active;
+
+    if (!target_active)
+    {
+        if (level_manager_set_opening_active(
+                s_current_room_level,
+                s_current_room_index,
+                side,
+                opening_index,
+                0) != 0)
+        {
+            memset(&s_opening_animation, 0, sizeof(s_opening_animation));
+            return -1;
+        }
+
+        level_manager_hide_opening_positions(
+            opening, side, 0, opening->size);
+        s_opening_animation.hidden_positions = opening->size;
+    }
+
+    return 0;
+}
+
+static void level_manager_remove_opening_request(uint8_t index)
+{
+    for (uint8_t i = index; i + 1 < s_opening_request_count; i++)
+        s_opening_requests[i] = s_opening_requests[i + 1];
+
+    if (s_opening_request_count > 0)
+        s_opening_request_count--;
+}
+
+static uint8_t level_manager_start_pending_opening(
+    const MANY_OBJECT *many_ptr)
+{
+    const LEVEL_WORLD *level_info =
+        LEVELS_INFO[s_current_room_level - 1];
+    const LevelSkipBorder *base_border =
+        &level_info->level_data[s_current_room_index - 1].skip_border;
+
+    for (uint8_t i = 0; i < s_opening_request_count;)
+    {
+        LevelOpeningRequest request = s_opening_requests[i];
+        uint8_t opening_count = 0;
+        BorderOpening *openings = level_manager_get_openings(
+            &s_current_room_data.skip_border,
+            request.side,
+            &opening_count);
+
+        if (!openings ||
+            request.opening_index >= opening_count ||
+            opening_count > LEVEL_MAX_OPENINGS)
+        {
+            printf("Error: solicitud de abertura pendiente invalida\n");
+            level_manager_remove_opening_request(i);
+            continue;
+        }
+
+        BorderOpening *opening = &openings[request.opening_index];
+
+        if (opening->active == request.active)
+        {
+            level_manager_remove_opening_request(i);
+            continue;
+        }
+
+        if (!request.active &&
+            level_manager_player_overlaps_closed_opening(
+                request.side, opening, base_border))
+        {
+            i++;
+            continue;
+        }
+
+        if (level_manager_begin_opening_animation(
+                request.side,
+                request.opening_index,
+                opening,
+                request.active) != 0)
+        {
+            printf("Error: no se pudo iniciar la animacion de abertura\n");
+            level_manager_remove_opening_request(i);
+            continue;
+        }
+
+        level_manager_remove_opening_request(i);
+        return 1;
+    }
+
+    (void)many_ptr;
     return 0;
 }
 
@@ -539,21 +764,37 @@ static uint8_t level_manager_advance_opening_animation(void)
     animation->timer = 0;
     animation->step++;
 
-    uint16_t target_hidden = (uint16_t)(
+    uint16_t progress = (uint16_t)(
         ((uint32_t)opening->size * animation->step) /
         OPENING_ANIMATION_STEPS);
 
-    level_manager_hide_opening_positions(
-        opening,
-        animation->side,
-        animation->hidden_positions,
-        target_hidden);
-    animation->hidden_positions = target_hidden;
+    if (animation->target_active)
+    {
+        level_manager_hide_opening_positions(
+            opening,
+            animation->side,
+            animation->hidden_positions,
+            progress);
+        animation->hidden_positions = progress;
+    }
+    else
+    {
+        uint16_t visible_before =
+            opening->size - animation->hidden_positions;
+
+        level_manager_show_opening_positions(
+            opening,
+            animation->side,
+            visible_before,
+            progress);
+        animation->hidden_positions = opening->size - progress;
+    }
 
     if (animation->step < OPENING_ANIMATION_STEPS)
         return 1;
 
-    if (level_manager_set_opening_active(
+    if (animation->target_active &&
+        level_manager_set_opening_active(
             s_current_room_level,
             s_current_room_index,
             animation->side,
@@ -584,18 +825,16 @@ uint8_t level_manager_update_opening_activations(
     if (s_opening_animation.active)
         return level_manager_advance_opening_animation();
 
-    int32_t many_center_x =
-        (int32_t)many_ptr->x + MANY_COLLISION_WIDTH / 2;
-    int32_t many_center_y =
-        (int32_t)(many_ptr->y >> 8) + MANY_COLLISION_HEIGHT / 2;
+    if (level_manager_start_pending_opening(many_ptr))
+        return level_manager_advance_opening_animation();
 
-    for (LevelBorderSide side = LEVEL_BORDER_SIDE_FLOOR;
-         side <= LEVEL_BORDER_SIDE_WALL_RIGHT;
-         side++)
+    int32_t many_center_x = (int32_t)many_ptr->x + MANY_COLLISION_WIDTH / 2;
+    int32_t many_center_y = (int32_t)(many_ptr->y >> 8) + MANY_COLLISION_HEIGHT / 2;
+
+    for (LevelBorderSide side = LEVEL_BORDER_SIDE_FLOOR; side <= LEVEL_BORDER_SIDE_WALL_RIGHT; side++)
     {
         uint8_t count = 0;
-        BorderOpening *openings = level_manager_get_openings(
-            &s_current_room_data.skip_border, side, &count);
+        BorderOpening *openings = level_manager_get_openings(&s_current_room_data.skip_border, side, &count);
 
         if (!openings || count > LEVEL_MAX_OPENINGS)
             continue;
@@ -642,7 +881,7 @@ uint8_t level_manager_update_opening_activations(
                 continue;
             }
 
-            if (level_manager_begin_opening_animation(side, i, opening) != 0)
+            if (level_manager_begin_opening_animation(side, i, opening, 1) != 0)
             {
                 printf("Error: configuracion invalida de activacion de abertura\n");
                 continue;
@@ -1131,6 +1370,8 @@ int level_manager_load_room(uint8_t currentLevel, uint8_t currentRoom)
     memcpy(&s_current_room_data, &level_info->level_data[currentRoom - 1],sizeof(s_current_room_data));
     memset(&s_opening_animation, 0, sizeof(s_opening_animation));
     memset(s_opening_zone_inside, 0, sizeof(s_opening_zone_inside));
+    memset(s_opening_requests, 0, sizeof(s_opening_requests));
+    s_opening_request_count = 0;
 
     if (level_manager_apply_opening_progress(&s_current_room_data.skip_border) != 0)
     {

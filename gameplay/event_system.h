@@ -43,7 +43,7 @@ typedef enum
     ENTITY_ID_L2_R1_BAT_6 = 2016,
     ENTITY_ID_L2_R1_POTION = 2017,
     ENTITY_ID_L2_R6_IORI = 2061,
-    ENTITY_ID_L2_R6_VAMPIRE_KILLER = 2062,
+    ENTITY_ID_L2_R7_VAMPIRE_KILLER = 2062,
 } GameEntityId;
 
 /* Identificadores estables de reglas de evento */
@@ -59,6 +59,7 @@ typedef enum
     EVENT_RULE_L1_OZIEL_DIALOG_05_READ = 1006,
     EVENT_RULE_L2_UNLOCK_POTION = 2001,
     EVENT_RULE_L2_IORI_DEFEATED = 2002,
+    EVENT_RULE_L2_IORI_ROOM_ENTER = 2003,
 } GameEventRuleId;
 
 /* Estructura acotada que transporta la identidad y origen de cada hecho */
@@ -130,7 +131,8 @@ typedef enum
     EVENT_ACTION_SET_FLAG,
     EVENT_ACTION_SET_ENTITY_VISIBILITY,
     EVENT_ACTION_ENABLE_OBJECT,
-    EVENT_ACTION_COMPLETE_EVENT
+    EVENT_ACTION_COMPLETE_EVENT,
+    EVENT_ACTION_SET_OPENING_ACTIVE
 } GameEventActionType;
 
 typedef struct
@@ -160,6 +162,21 @@ typedef struct
     uint16_t target_event_id;
 } GameEventChainAction;
 
+typedef enum
+{
+    GAME_EVENT_OPENING_WALL_LEFT = 0,
+    GAME_EVENT_OPENING_WALL_RIGHT
+} GameEventOpeningSide;
+
+typedef struct
+{
+    uint8_t level;
+    uint8_t room;
+    GameEventOpeningSide side;
+    uint8_t opening_index;
+    uint8_t active;
+} GameEventOpeningAction;
+
 typedef struct
 {
     GameEventActionType type;
@@ -169,6 +186,7 @@ typedef struct
         GameEventEntityVisibilityAction entity_visibility;
         GameEventObjectAction object_state;
         GameEventChainAction chain_event;
+        GameEventOpeningAction opening_state;
     } data;
 } GameEventAction;
 
@@ -251,6 +269,7 @@ GameEventCondition game_event_cond_all_defeated(const uint16_t *entity_ids, uint
 GameEventAction game_event_action_set_flag(uint16_t flag_id, uint8_t value);
 GameEventAction game_event_action_set_entity_visibility(uint8_t level, uint8_t room, uint16_t entity_id, uint8_t visible);
 GameEventAction game_event_action_enable_object(uint8_t level, uint8_t room, uint16_t object_id, uint8_t active);
+GameEventAction game_event_action_set_opening_active(uint8_t level, uint8_t room, GameEventOpeningSide side, uint8_t opening_index, uint8_t active);
 GameEventAction game_event_action_complete_event(uint16_t target_event_id);
 
 /* Validacion y registro estatico */

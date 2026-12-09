@@ -221,11 +221,13 @@ static const ConversationLine s_oziel_dialog_05_lines[] = {
 };
 static const ConversationLine s_iori_dialog_intro_lines[] = {
     {"MANY", NPC_PORTRAIT_MANY, "Verga Yori no mames, tu que verga quieres aqui?"},
+    {"MANY", NPC_PORTRAIT_MANY, "Ni siquiera entras en contexto"},
     {"IORI YAGAMI", NPC_PORTRAIT_IORI, "Sugu raku ni shite yaru"},
+    {"MANY", NPC_PORTRAIT_MANY, "Ha ya se!"},
+    {"MANY", NPC_PORTRAIT_MANY, "Es venganza por 'el show de Many' vea?"},
+    {"IORI YAGAMI", NPC_PORTRAIT_IORI, "Kisama no shi o motte na!"},
     {"MANY", NPC_PORTRAIT_MANY, "Vete a la verga"},
     {"MANY", NPC_PORTRAIT_MANY, "A mi me hablas en espanish"},
-    {"IORI YAGAMI", NPC_PORTRAIT_IORI, "Kisama no shi o motte na!"},
-    {"MANY", NPC_PORTRAIT_MANY, "LA VERGAAAA!"}
 };
 
 typedef struct
@@ -241,7 +243,7 @@ static const NpcDialogDefinition s_dialog_definitions[] = {
     {NPC_DIALOG_OZIEL_03, s_oziel_dialog_03_lines, 7},
     {NPC_DIALOG_OZIEL_04, s_oziel_dialog_04_lines, 3},
     {NPC_DIALOG_OZIEL_05, s_oziel_dialog_05_lines, 1},
-    {NPC_DIALOG_IORI_INTRO, s_iori_dialog_intro_lines, 6}
+    {NPC_DIALOG_IORI_INTRO, s_iori_dialog_intro_lines, 8}
 };
 
 static const NpcDialogDefinition *npc_find_dialog(NpcDialogId dialog_id)

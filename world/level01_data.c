@@ -99,7 +99,7 @@ const LEVEL_WORLD level01_data = {
                     .wall_right_openings = {
 						[0] = {
                             .id = OPENING_ID_L1_R4_BELMONT,
-                            .start = 7, .size = 5, .active = 0, .target_level = 3, .target_room = 1,
+                            .start = 7, .size = 5, .active = 0, .target_level = 3, .target_room = 1, .target_x = 49, .target_y = 144,
                             .activation_enabled = 1, .activation_x = 550, .activation_y = 144, .activation_half_width = 24, .activation_half_height = 24, .required_progress_id = LEVEL_PROGRESS_VAMPIRE_KILLER, .activation_message = "Solo Belmonts pueden pasar"
                         }
 					},

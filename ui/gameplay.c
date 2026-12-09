@@ -101,6 +101,42 @@ static void on_event_system_action(const GameEventAction *action)
             action->data.object_state.object_id,
             action->data.object_state.active);
     }
+    else if (action->type == EVENT_ACTION_SET_OPENING_ACTIVE)
+    {
+        LevelBorderSide side;
+
+        switch (action->data.opening_state.side)
+        {
+        case GAME_EVENT_OPENING_WALL_LEFT:
+            side = LEVEL_BORDER_SIDE_WALL_LEFT;
+            break;
+        case GAME_EVENT_OPENING_WALL_RIGHT:
+            side = LEVEL_BORDER_SIDE_WALL_RIGHT;
+            break;
+        default:
+            printf(
+                "Error: lado de abertura de evento invalido (%u)\n",
+                (unsigned)action->data.opening_state.side);
+            return;
+        }
+
+        if (level_manager_request_opening_state(
+                action->data.opening_state.level,
+                action->data.opening_state.room,
+                side,
+                action->data.opening_state.opening_index,
+                action->data.opening_state.active) != 0)
+        {
+            printf(
+                "Error: no se pudo solicitar cambio de abertura "
+                "(L:%u R:%u lado:%u abertura:%u activo:%u)\n",
+                (unsigned)action->data.opening_state.level,
+                (unsigned)action->data.opening_state.room,
+                (unsigned)side,
+                (unsigned)action->data.opening_state.opening_index,
+                (unsigned)action->data.opening_state.active);
+        }
+    }
 }
 
 void gameplay_main(uint8_t currentLevel, uint8_t currentRoom)

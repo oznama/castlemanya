@@ -131,17 +131,6 @@ const LEVEL_WORLD level02_data = {
             },
             [5] = {
                 .width_tiles = 30, .height_tiles = 15, .level_orientation = LEVEL_HORIZONTAL,
-                .miscObjects = {
-                    [0] = {
-                        .id = ENTITY_ID_L2_R6_VAMPIRE_KILLER,
-                        .type = RELIC_VAMPIRE_KILLER,
-                        .x = 48,
-                        .y = 140,
-                        .vertical_direction = 1,
-                        .active = 0,
-                        .progress_id = LEVEL_PROGRESS_VAMPIRE_KILLER
-                    }
-                },
                 .enemies = {
                     [0] = {
                         .id = ENTITY_ID_L2_R6_IORI,
@@ -161,7 +150,31 @@ const LEVEL_WORLD level02_data = {
                 },
                 .skip_border = {
                     .wall_right_openings = {
-                        { .start = 7, .size = 5, .active = 1, .target_room = 5, .target_x = 16, .target_y = 928 }
+                        { .start = 7, .size = 5, .active = 1, .target_room = 5, .target_x = 16, .target_y = 928, .progress_id = LEVEL_PROGRESS_L2_R6_RIGHT_OPENING_STATE }
+                    },
+                    .wall_right_openings_count = 1,
+                    .wall_left_openings = {
+                        { .start = 7, .size = 5, .active = 1, .target_room = 7, .target_x = 288, .target_y = 144, .progress_id = LEVEL_PROGRESS_L2_R6_LEFT_OPENING_STATE }
+                    },
+                    .wall_left_openings_count = 1
+                }
+            },
+            [6] = {
+                .width_tiles = 20, .height_tiles = 15, .level_orientation = LEVEL_HORIZONTAL,
+                .miscObjects = {
+                    [0] = {
+                        .id = ENTITY_ID_L2_R7_VAMPIRE_KILLER,
+                        .type = RELIC_VAMPIRE_KILLER,
+                        .x = 48,
+                        .y = 140,
+                        .vertical_direction = 1,
+                        .active = 1,
+                        .progress_id = LEVEL_PROGRESS_VAMPIRE_KILLER
+                    }
+                },
+                .skip_border = {
+                    .wall_right_openings = {
+                        { .start = 7, .size = 5, .active = 1, .target_room = 6, .target_x = 16, .target_y = 144 }
                     },
                     .wall_right_openings_count = 1
                 }

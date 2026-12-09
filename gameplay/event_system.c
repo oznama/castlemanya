@@ -208,7 +208,54 @@ static const GameEventRule s_default_rules[] = {
             }
         }
     },
-    /* Mostrar Vampire Killer y ocultar a Oziel tras vencer a Iori */
+    /* Regla para que las puertas de la habitacion de Iori se cierren al entrar */
+    {
+        .id = EVENT_RULE_L2_IORI_ROOM_ENTER,
+        .execution_policy = EVENT_EXEC_REPEATABLE,
+        .persistence_flag = LEVEL_PROGRESS_ID_NONE,
+        .condition_count = 2,
+        .conditions = {
+            [0] = {
+                .type = EVENT_COND_FACT_OCCURRED,
+                .data.fact = {
+                    .fact_type = GAME_EVENT_FACT_ROOM_ENTER,
+                    .level = 2,
+                    .room = 6
+                }
+            },
+            [1] = {
+                .type = EVENT_COND_FLAG_ACTIVE,
+                .data.flag = {
+                    .flag_id = LEVEL_PROGRESS_IORI_DEFEATED,
+                    .expected_value = 0
+                }
+            }
+        },
+        .action_count = 2,
+        .actions = {
+            [0] = {
+                .type = EVENT_ACTION_SET_OPENING_ACTIVE,
+                .data.opening_state = {
+                    .level = 2,
+                    .room = 6,
+                    .side = GAME_EVENT_OPENING_WALL_LEFT,
+                    .opening_index = 0,
+                    .active = 0
+                }
+            },
+            [1] = {
+                .type = EVENT_ACTION_SET_OPENING_ACTIVE,
+                .data.opening_state = {
+                    .level = 2,
+                    .room = 6,
+                    .side = GAME_EVENT_OPENING_WALL_RIGHT,
+                    .opening_index = 0,
+                    .active = 0
+                }
+            }
+        }
+    },
+    /* Ocultar a Oziel tras vencer a Iori */
     {
         .id = EVENT_RULE_L2_IORI_DEFEATED,
         .execution_policy = EVENT_EXEC_ONCE,
@@ -225,18 +272,29 @@ static const GameEventRule s_default_rules[] = {
                 }
             }
         },
-        .action_count = 2,
+        .action_count = 3,
         .actions = {
             [0] = {
-                .type = EVENT_ACTION_ENABLE_OBJECT,
-                .data.object_state = {
+                .type = EVENT_ACTION_SET_OPENING_ACTIVE,
+                .data.opening_state = {
                     .level = 2,
                     .room = 6,
-                    .object_id = ENTITY_ID_L2_R6_VAMPIRE_KILLER,
+                    .side = GAME_EVENT_OPENING_WALL_LEFT,
+                    .opening_index = 0,
                     .active = 1
                 }
             },
             [1] = {
+                .type = EVENT_ACTION_SET_OPENING_ACTIVE,
+                .data.opening_state = {
+                    .level = 2,
+                    .room = 6,
+                    .side = GAME_EVENT_OPENING_WALL_RIGHT,
+                    .opening_index = 0,
+                    .active = 1
+                }
+            },
+            [2] = {
                 .type = EVENT_ACTION_SET_ENTITY_VISIBILITY,
                 .data.entity_visibility = {
                     .level = 1,
@@ -484,6 +542,7 @@ static void event_system_execute_action(const GameEventAction *action)
         break;
     case EVENT_ACTION_SET_ENTITY_VISIBILITY:
     case EVENT_ACTION_ENABLE_OBJECT:
+    case EVENT_ACTION_SET_OPENING_ACTIVE:
     default:
         break;
     }
@@ -878,6 +937,24 @@ GameEventAction game_event_action_enable_object(uint8_t level, uint8_t room, uin
     return action;
 }
 
+GameEventAction game_event_action_set_opening_active(
+    uint8_t level,
+    uint8_t room,
+    GameEventOpeningSide side,
+    uint8_t opening_index,
+    uint8_t active)
+{
+    GameEventAction action;
+    memset(&action, 0, sizeof(action));
+    action.type = EVENT_ACTION_SET_OPENING_ACTIVE;
+    action.data.opening_state.level = level;
+    action.data.opening_state.room = room;
+    action.data.opening_state.side = side;
+    action.data.opening_state.opening_index = opening_index;
+    action.data.opening_state.active = active;
+    return action;
+}
+
 GameEventAction game_event_action_complete_event(uint16_t target_event_id)
 {
     GameEventAction action;
@@ -1037,6 +1114,28 @@ int event_system_validate_rules(const GameEventRule *rules, uint8_t rule_count)
                            action->data.object_state.room,
                            action->data.object_state.object_id);
                     return -15;
+                }
+                break;
+            case EVENT_ACTION_SET_OPENING_ACTIVE:
+                if (action->data.opening_state.level == 0 ||
+                    action->data.opening_state.level > LEVELS_COUNT ||
+                    action->data.opening_state.room == 0 ||
+                    action->data.opening_state.room > LEVEL_MAX_ROOMS ||
+                    (action->data.opening_state.side != GAME_EVENT_OPENING_WALL_LEFT &&
+                    action->data.opening_state.side != GAME_EVENT_OPENING_WALL_RIGHT) ||
+                    action->data.opening_state.active > 1)
+                {
+                    printf(
+                        "Error en regla ID %u accion %u: destino de abertura invalido "
+                        "(L:%u R:%u lado:%u abertura:%u activo:%u)\n",
+                        rule->id,
+                        a,
+                        action->data.opening_state.level,
+                        action->data.opening_state.room,
+                        action->data.opening_state.side,
+                        action->data.opening_state.opening_index,
+                        action->data.opening_state.active);
+                    return -18;
                 }
                 break;
             case EVENT_ACTION_COMPLETE_EVENT:
