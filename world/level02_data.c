@@ -132,10 +132,19 @@ const LEVEL_WORLD level02_data = {
             [5] = {
                 .width_tiles = 30, .height_tiles = 15, .level_orientation = LEVEL_HORIZONTAL,
                 .miscObjects = {
-                    [0] = {.type = RELIC_VAMPIRE_KILLER, .x = 48, .y = 140, .vertical_direction = 1, .active = 1, .progress_id = LEVEL_PROGRESS_VAMPIRE_KILLER}
+                    [0] = {
+                        .id = ENTITY_ID_L2_R6_VAMPIRE_KILLER,
+                        .type = RELIC_VAMPIRE_KILLER,
+                        .x = 48,
+                        .y = 140,
+                        .vertical_direction = 1,
+                        .active = 0,
+                        .progress_id = LEVEL_PROGRESS_VAMPIRE_KILLER
+                    }
                 },
                 .enemies = {
                     [0] = {
+                        .id = ENTITY_ID_L2_R6_IORI,
                         .type = ENEMY_IORI,
                         .active = 1,
                         .x = 130,

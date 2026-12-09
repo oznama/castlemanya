@@ -46,7 +46,7 @@ static uint8_t s_counter_count = 0;
 /* ========================================================================= */
 
 static const GameEventRule s_default_rules[] = {
-    /* Ejemplo 1: Mostrar a Oziel en nivel 1, sala 3 tras reconocer el mensaje
+    /* Mostrar a Oziel en nivel 1, sala 3 tras reconocer el mensaje
      * de la abertura de Belmont en nivel 1, sala 4. */
     {
         .id = EVENT_RULE_L1_SHOW_OZIEL,
@@ -128,6 +128,7 @@ static const GameEventRule s_default_rules[] = {
                               .data.fact = {.fact_type = GAME_EVENT_FACT_CONVERSATION_ACK,
                                             .level = 1, .room = 3, .entity_id = 5}}}
     },
+    /* Mostrar llave guardia de Iori despues de juntar el dinero */
     {
         .id = EVENT_RULE_L1_REVEAL_IORI_HIDEOUT_KEY,
         .execution_policy = EVENT_EXEC_ONCE,
@@ -164,10 +165,89 @@ static const GameEventRule s_default_rules[] = {
             }
         }
     },
-
-    /* Ejemplo 2: Habilitar la poción en nivel 2, sala 1 tras derrotar a todos
+    /* Habilitar la poción en nivel 2, sala 1 tras derrotar a todos
      * los seis murciélagos configurados de la sala. */
-    {.id = EVENT_RULE_L2_UNLOCK_POTION, .execution_policy = EVENT_EXEC_ONCE, .persistence_flag = LEVEL_PROGRESS_L2_R1_POTION_UNLOCKED, .condition_count = 1, .conditions = {[0] = {.type = EVENT_COND_ALL_ENTITIES_DEFEATED, .data.all_defeated = {.entity_count = 6, .entity_ids = {ENTITY_ID_L2_R1_BAT_1, ENTITY_ID_L2_R1_BAT_2, ENTITY_ID_L2_R1_BAT_3, ENTITY_ID_L2_R1_BAT_4, ENTITY_ID_L2_R1_BAT_5, ENTITY_ID_L2_R1_BAT_6}}}}, .action_count = 2, .actions = {[0] = {.type = EVENT_ACTION_SET_FLAG, .data.flag = {.flag_id = LEVEL_PROGRESS_L2_R1_POTION_UNLOCKED, .value = 1}}, [1] = {.type = EVENT_ACTION_ENABLE_OBJECT, .data.object_state = {.level = 2, .room = 1, .object_id = ENTITY_ID_L2_R1_POTION, .active = 1}}}}};
+    {
+        .id = EVENT_RULE_L2_UNLOCK_POTION,
+        .execution_policy = EVENT_EXEC_ONCE,
+        .persistence_flag = LEVEL_PROGRESS_L2_R1_POTION_UNLOCKED,
+        .condition_count = 1,
+        .conditions = {
+            [0] = {
+                .type = EVENT_COND_ALL_ENTITIES_DEFEATED,
+                .data.all_defeated = {
+                    .entity_count = 6,
+                    .entity_ids = {
+                        ENTITY_ID_L2_R1_BAT_1,
+                        ENTITY_ID_L2_R1_BAT_2,
+                        ENTITY_ID_L2_R1_BAT_3,
+                        ENTITY_ID_L2_R1_BAT_4,
+                        ENTITY_ID_L2_R1_BAT_5,
+                        ENTITY_ID_L2_R1_BAT_6
+                    }
+                }
+            }
+        },
+        .action_count = 2,
+        .actions = {
+            [0] = {
+                .type = EVENT_ACTION_SET_FLAG,
+                .data.flag = {
+                    .flag_id = LEVEL_PROGRESS_L2_R1_POTION_UNLOCKED,
+                    .value = 1
+                }
+            },
+            [1] = {
+                .type = EVENT_ACTION_ENABLE_OBJECT,
+                .data.object_state = {
+                    .level = 2,
+                    .room = 1,
+                    .object_id = ENTITY_ID_L2_R1_POTION,
+                    .active = 1
+                }
+            }
+        }
+    },
+    /* Mostrar Vampire Killer y ocultar a Oziel tras vencer a Iori */
+    {
+        .id = EVENT_RULE_L2_IORI_DEFEATED,
+        .execution_policy = EVENT_EXEC_ONCE,
+        .persistence_flag = LEVEL_PROGRESS_IORI_DEFEATED,
+        .condition_count = 1,
+        .conditions = {
+            [0] = {
+                .type = EVENT_COND_FACT_OCCURRED,
+                .data.fact = {
+                    .fact_type = GAME_EVENT_FACT_ENEMY_DEFEATED,
+                    .level = 2,
+                    .room = 6,
+                    .entity_id = ENTITY_ID_L2_R6_IORI
+                }
+            }
+        },
+        .action_count = 2,
+        .actions = {
+            [0] = {
+                .type = EVENT_ACTION_ENABLE_OBJECT,
+                .data.object_state = {
+                    .level = 2,
+                    .room = 6,
+                    .object_id = ENTITY_ID_L2_R6_VAMPIRE_KILLER,
+                    .active = 1
+                }
+            },
+            [1] = {
+                .type = EVENT_ACTION_SET_ENTITY_VISIBILITY,
+                .data.entity_visibility = {
+                    .level = 1,
+                    .room = 3,
+                    .entity_id = ENTITY_ID_L1_R3_OZIEL,
+                    .visible = 0
+                }
+            }
+        }
+    },
+};
 
 /* ========================================================================= */
 /* ACCESO A PROGRESO Y PERSISTENCIA                                          */

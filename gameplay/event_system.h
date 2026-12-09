@@ -41,7 +41,9 @@ typedef enum
     ENTITY_ID_L2_R1_BAT_4 = 2014,
     ENTITY_ID_L2_R1_BAT_5 = 2015,
     ENTITY_ID_L2_R1_BAT_6 = 2016,
-    ENTITY_ID_L2_R1_POTION = 2017
+    ENTITY_ID_L2_R1_POTION = 2017,
+    ENTITY_ID_L2_R6_IORI = 2061,
+    ENTITY_ID_L2_R6_VAMPIRE_KILLER = 2062,
 } GameEntityId;
 
 /* Identificadores estables de reglas de evento */
@@ -55,7 +57,8 @@ typedef enum
     EVENT_RULE_L1_OZIEL_DIALOG_03_READ = 1004,
     EVENT_RULE_L1_OZIEL_DIALOG_04_READ = 1005,
     EVENT_RULE_L1_OZIEL_DIALOG_05_READ = 1006,
-    EVENT_RULE_L2_UNLOCK_POTION = 2001
+    EVENT_RULE_L2_UNLOCK_POTION = 2001,
+    EVENT_RULE_L2_IORI_DEFEATED = 2002,
 } GameEventRuleId;
 
 /* Estructura acotada que transporta la identidad y origen de cada hecho */
