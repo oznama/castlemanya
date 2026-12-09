@@ -82,7 +82,7 @@ static const GameEventRule s_default_rules[] = {
 }
     },
 
-    /* Conversaciones de Oziel: se consideran leídas al cerrar la última línea. */
+    /* Conversaciones de Oziel */
     {
         .id = EVENT_RULE_L1_OZIEL_DIALOG_01_READ,
         .execution_policy = EVENT_EXEC_ONCE,
@@ -127,6 +127,42 @@ static const GameEventRule s_default_rules[] = {
         .conditions = {[0] = {.type = EVENT_COND_FACT_OCCURRED,
                               .data.fact = {.fact_type = GAME_EVENT_FACT_CONVERSATION_ACK,
                                             .level = 1, .room = 3, .entity_id = 5}}}
+    },
+    {
+        .id = EVENT_RULE_L1_REVEAL_IORI_HIDEOUT_KEY,
+        .execution_policy = EVENT_EXEC_ONCE,
+        .persistence_flag = LEVEL_PROGRESS_IORI_HIDEOUT_KEY_REVEALED,
+        .condition_count = 1,
+        .conditions = {
+            [0] = {
+                .type = EVENT_COND_FACT_OCCURRED,
+                .data.fact = {
+                    .fact_type = GAME_EVENT_FACT_CONVERSATION_ACK,
+                    .level = 1,
+                    .room = 3,
+                    .entity_id = 3
+                }
+            }
+        },
+        .action_count = 2,
+        .actions = {
+            [0] = {
+                .type = EVENT_ACTION_SET_FLAG,
+                .data.flag = {
+                    .flag_id = LEVEL_PROGRESS_IORI_HIDEOUT_KEY_REVEALED,
+                    .value = 1
+                }
+            },
+            [1] = {
+                .type = EVENT_ACTION_ENABLE_OBJECT,
+                .data.object_state = {
+                    .level = 1,
+                    .room = 3,
+                    .object_id = ENTITY_ID_L1_R3_IORI_HIDEOUT_KEY,
+                    .active = 1
+                }
+            }
+        }
     },
 
     /* Ejemplo 2: Habilitar la poción en nivel 2, sala 1 tras derrotar a todos

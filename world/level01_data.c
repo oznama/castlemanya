@@ -53,7 +53,15 @@ const LEVEL_WORLD level01_data = {
 				.width_tiles = 20, .height_tiles = 15, .level_orientation = LEVEL_HORIZONTAL,
                 .background_count = 1, .background_indices = {1},
                 .miscObjects = {
-                    [0] = {.type = RELIC_IORI_HIDEOUT_KEY, .x = 256, .y = 140, .vertical_direction = 1, .active = 1, .progress_id = LEVEL_PROGRESS_IORI_HIDEOUT_KEY }
+                    [0] = {
+						.id = ENTITY_ID_L1_R3_IORI_HIDEOUT_KEY,
+						.type = RELIC_IORI_HIDEOUT_KEY,
+						.x = 256,
+						.y = 140,
+						.vertical_direction = 1,
+						.active = 0,
+						.progress_id = LEVEL_PROGRESS_IORI_HIDEOUT_KEY
+					}
                 },
                 .enemies = {
                     [0] = {

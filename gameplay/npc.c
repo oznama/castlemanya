@@ -217,7 +217,7 @@ static const ConversationLine s_oziel_dialog_04_lines[] = {
     {"MANY", NPC_PORTRAIT_MANY, "Por dios, mi paciencia"},
 };
 static const ConversationLine s_oziel_dialog_05_lines[] = {
-    {"OZIEL", NPC_PORTRAIT_OZIEL, "A por ' el loco'  paguer"}
+    {"OZIEL", NPC_PORTRAIT_OZIEL, "A por 'el loco' paguer"}
 };
 static const ConversationLine s_iori_dialog_intro_lines[] = {
     {"MANY", NPC_PORTRAIT_MANY, "Verga Yori no mames, tu que verga quieres aqui?"},

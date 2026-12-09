@@ -315,7 +315,7 @@ void test_event_rules_and_validation(void)
     event_system_init();
 
     /* 1. Verificar registro y contenido de las reglas por defecto */
-    assert(event_system_get_rule_count() == 7);
+    assert(event_system_get_rule_count() == 8);
 
     const GameEventRule *r_oziel = event_system_get_rule(EVENT_RULE_L1_SHOW_OZIEL);
     assert(r_oziel != NULL);
@@ -570,6 +570,10 @@ void test_oziel_conversation_acknowledgment_rules(void)
     GameEventFact fifth_dialog = game_event_fact_conversation_ack(1, 3, 5);
     event_system_emit(&fifth_dialog);
     assert(event_system_is_rule_completed(EVENT_RULE_L1_OZIEL_DIALOG_05_READ) == 1);
+
+    GameEventFact show_reliq = game_event_fact_conversation_ack(1, 3, 3);
+    event_system_emit(&show_reliq);
+    assert(event_system_is_rule_completed(EVENT_RULE_L1_REVEAL_IORI_HIDEOUT_KEY) == 1);
 
     printf("test_oziel_conversation_acknowledgment_rules: PASS\n");
 }
