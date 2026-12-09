@@ -99,6 +99,9 @@ static uint16_t iori_rand(void)
     return (uint16_t)((s_iori_rand_seed >> 16) & 0x7FFF);
 }
 
+#define IORI_DEFEATED_MOVE_FRAMES 30
+#define IORI_DEFEATED_MOVE_SPEED 1
+
 uint8_t iori_init(void)
 {
     if (s_iori_tims_loaded)
@@ -151,6 +154,12 @@ void iori_setup(Enemy *enemy, int32_t x, int32_t y)
     enemy->hit_this_attack = 0;
     enemy->respawn_timer = 0;
     enemy->attack_cooldown_timer = 0;
+    enemy->category = ENEMY_CATEGORY_BOSS;
+    enemy->has_custom_death = 1;
+    enemy->is_dying = 0;
+    enemy->death_timer = 0;
+    enemy->death_duration = ENEMY_DEATH_DURATION_BOSS;
+    enemy->death_state = 0;
 
     enemy->col_w = IORI_COL_W;
     enemy->col_h = IORI_COL_H;
@@ -304,6 +313,20 @@ static void iori_change_state(Enemy *enemy, IoriState new_state)
         enemy->anim.total_frames = 2;
         enemy->anim.anim_speed = 10;
         enemy->velocity_x = enemy->direction ? -IORI_KNOCKBACK_SPEED : IORI_KNOCKBACK_SPEED;
+        break;
+
+    case IORI_STATE_DEFEATED:
+        enemy->anim.w = 80;
+        enemy->anim.h = 64;
+        enemy->anim.u = 0;
+        enemy->anim.v = 0;
+        enemy->anim.total_frames = 5;
+        enemy->anim.anim_speed = 30;
+        /* Desplazamiento hacia atrás: dirección opuesta a la que mira */
+        enemy->velocity_x = enemy->direction ? -2 : 2;
+        enemy->velocity_y = -3;
+        enemy->damage = 0;
+        enemy->projectile_active = 0;
         break;
     }
 }
@@ -676,6 +699,20 @@ void iori_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t level_w, 
         }
         break;
     }
+
+    case IORI_STATE_DEFEATED:
+        if (enemy->death_timer < IORI_DEFEATED_MOVE_FRAMES)
+        {
+            /* Dirección opuesta a la que miraba Iori al recibir el golpe. */
+            enemy->velocity_x = enemy->direction
+                ? -IORI_DEFEATED_MOVE_SPEED
+                : IORI_DEFEATED_MOVE_SPEED;
+        }
+        else
+        {
+            enemy->velocity_x = 0;
+        }
+        break;
     }
 
     /* 2. Físicas y colisión con el escenario */
@@ -704,6 +741,15 @@ void iori_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t level_w, 
     enemy->y = y;
     enemy->velocity_x = (int16_t)vx;
     enemy->velocity_y = (int16_t)vy;
+
+    if (enemy->state == IORI_STATE_DEFEATED)
+    {
+        if (grounded)
+        {
+            enemy->velocity_x = 0;
+        }
+        return;
+    }
 
     /* Si Iori intentaba avanzar o retirarse pero chocó contra una pared (vx bloqueado a 0) */
     if (requested_vx != 0 && vx == 0)
@@ -736,7 +782,7 @@ void iori_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
         return;
 
     /* Parpadeo cuando está invulnerable */
-    if (enemy->invulnerable_timer > 0 && (enemy->invulnerable_timer & 2))
+    if (enemy->state != IORI_STATE_DEFEATED && enemy->invulnerable_timer > 0 && (enemy->invulnerable_timer & 2))
         return;
 
     uint8_t flip_u = (enemy->direction == 0) ? 1 : 0;
@@ -853,6 +899,24 @@ void iori_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
         draw_x -= (64 - IORI_COL_W) / 2;
         draw_y -= (80 - IORI_COL_H);
         break;
+
+    case IORI_STATE_DEFEATED:
+        cur_tim = &s_tim_iori_defeated;
+        w = 80;
+        h = 64;
+        {
+            uint8_t def_frame = (uint8_t)(enemy->death_timer / 30);
+            uint8_t page_v = (uint8_t)(s_tim_iori_defeated.image_y & 0xFF);
+
+            if (def_frame > 4)
+                def_frame = 4;
+
+            u = (uint8_t)((def_frame % 3) * 80);
+            v = (uint8_t)(page_v + (def_frame / 3) * 64);
+        }
+        draw_x -= (20 - IORI_COL_W) / 2;
+        draw_y -= (64 - IORI_COL_H);
+        break;
     }
 
     render_poly_ft4_z(
@@ -890,7 +954,7 @@ void iori_render_face(int32_t x, int32_t y)
 
 uint8_t iori_take_damage(Enemy *enemy, uint16_t damage)
 {
-    if (!enemy || !enemy->active)
+    if (!enemy || !enemy->active || enemy->is_dying || enemy->state == IORI_STATE_DEFEATED)
         return 0;
 
     if (enemy->invulnerable_timer > 0)
@@ -902,7 +966,11 @@ uint8_t iori_take_damage(Enemy *enemy, uint16_t damage)
     if (enemy->hp <= 0)
     {
         enemy->hp = 0;
-        enemy->active = 0;
+        enemy->is_dying = 1;
+        enemy->death_timer = 0;
+        enemy->invulnerable_timer = 0;
+        enemy->projectile_active = 0;
+        iori_change_state(enemy, IORI_STATE_DEFEATED);
         return 1; /* Derrotado */
     }
 
@@ -913,7 +981,7 @@ uint8_t iori_take_damage(Enemy *enemy, uint16_t damage)
 
 uint8_t iori_get_attack_hitbox(const Enemy *enemy, int32_t *out_x, int32_t *out_y, int32_t *out_w, int32_t *out_h)
 {
-    if (!enemy || !enemy->active)
+    if (!enemy || !enemy->active || enemy->is_dying || enemy->state == IORI_STATE_DEFEATED)
         return 0;
 
     switch ((IoriState)enemy->state)

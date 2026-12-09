@@ -213,6 +213,7 @@ void gameplay_main(uint8_t currentLevel, uint8_t currentRoom)
 
 		uint16_t buttons_history[10] = {0};
 		LevelTransitionResult transition = {0};
+		uint8_t boss_death_lock_active = 0;
 
 		/* Bucle principal de gameplay para el cuarto actual */
 		for (;;)
@@ -244,7 +245,25 @@ void gameplay_main(uint8_t currentLevel, uint8_t currentRoom)
 				continue;
 			}
 
-			/* 2. Actualizar aberturas si no hay banner */
+			/* 2. Bloqueo de Many exclusivamente durante muerte de jefe */
+			if (level_manager_is_boss_death_active())
+			{
+				if (!boss_death_lock_active)
+				{
+					many_change_state(MANY_STATE_IDLE);
+					boss_death_lock_active = 1;
+				}
+
+				many_update_idle_animation();
+				gameplay_render_room(currentLevel, currentRoom, current_level, many_ptr, 0, NULL);
+				continue;
+			}
+			else if (boss_death_lock_active)
+			{
+				boss_death_lock_active = 0;
+			}
+
+			/* 3. Actualizar aberturas si no hay banner */
 			const char *opening_message = NULL;
 			uint16_t opening_id = 0;
 			uint8_t opening_animating = level_manager_update_opening_activations(many_ptr, &opening_message, &opening_id);

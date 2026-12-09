@@ -87,6 +87,12 @@ void flying_demon_setup(Enemy *enemy, int32_t x, int32_t y)
     enemy->invulnerable_timer = 0;
     enemy->respawn_timer = 0;
     enemy->attack_cooldown_timer = 0;
+    enemy->category = ENEMY_CATEGORY_SUBENEMY;
+    enemy->has_custom_death = 0;
+    enemy->is_dying = 0;
+    enemy->death_timer = 0;
+    enemy->death_duration = ENEMY_DEATH_DURATION_SUBENEMY;
+    enemy->death_state = 0;
 
     enemy->col_w = FLYING_DEMON_COL_W;
     enemy->col_h = FLYING_DEMON_COL_H;

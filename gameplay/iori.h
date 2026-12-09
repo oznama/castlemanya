@@ -16,7 +16,8 @@ typedef enum
     IORI_STATE_SPECIAL_GUOF,     /* Ataque antiaéreo ascendente: Guof (IORIP2 sprites 1 a 6) */
     IORI_STATE_RECOVERY,         /* Timer de recuperación post-ataque */
     IORI_STATE_HURT,              /* Recibiendo daño (IORIATK sprites 7, 8) */
-    IORI_STATE_WAIT_DIALOG       /* Espera la conversación inicial */
+    IORI_STATE_WAIT_DIALOG,      /* Espera la conversación inicial */
+    IORI_STATE_DEFEATED          /* Derrotado: animación de caída con IORIDEF */
 } IoriState;
 
 /* Carga las 5 texturas TIM de Iori desde el CD */

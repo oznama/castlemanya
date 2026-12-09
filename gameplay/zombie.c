@@ -244,6 +244,12 @@ void zombie_setup(Enemy *enemy, int32_t x, int32_t y)
     enemy->exp = 5;
     enemy->invulnerable_timer = 0;
     enemy->respawn_timer = 0;
+    enemy->category = ENEMY_CATEGORY_NORMAL;
+    enemy->has_custom_death = 0;
+    enemy->is_dying = 0;
+    enemy->death_timer = 0;
+    enemy->death_duration = ENEMY_DEATH_DURATION_NORMAL;
+    enemy->death_state = 0;
 
     enemy->col_w = ZOMBIE_SPRITE_W;
     enemy->col_h = ZOMBIE_SPRITE_H;
@@ -461,7 +467,7 @@ void zombie_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
 
 uint8_t zombie_take_damage(Enemy *enemy, uint16_t damage)
 {
-    if (!enemy || !enemy->active || enemy->invulnerable_timer > 0)
+    if (!enemy || !enemy->active || enemy->is_dying || enemy->invulnerable_timer > 0)
         return 0;
 
     /*
@@ -478,10 +484,8 @@ uint8_t zombie_take_damage(Enemy *enemy, uint16_t damage)
     if (enemy->hp <= 0)
     {
         enemy->hp = 0;
-        /* Al morir, entra en ciclo de reaparición dinámica (SotN) */
-        enemy->state = ZOMBIE_STATE_RESPAWN_WAIT;
-        enemy->respawn_timer = ZOMBIE_RESPAWN_DELAY_FRAMES;
-        enemy->active = 0;
+        enemy->is_dying = 1;
+        enemy->death_timer = 0;
         return 1; /* Notifica derrota para otorgar EXP o efectos */
     }
 

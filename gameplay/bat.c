@@ -51,6 +51,12 @@ void bat_setup(Enemy *enemy, int32_t x, int32_t y)
     enemy->damage = 1;
     enemy->exp = 10;
     enemy->invulnerable_timer = 0;
+    enemy->category = ENEMY_CATEGORY_NORMAL;
+    enemy->has_custom_death = 0;
+    enemy->is_dying = 0;
+    enemy->death_timer = 0;
+    enemy->death_duration = ENEMY_DEATH_DURATION_NORMAL;
+    enemy->death_state = 0;
 
     enemy->col_w = BAT_SPRITE_W;
     enemy->col_h = BAT_SPRITE_H;

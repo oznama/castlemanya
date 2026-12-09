@@ -108,4 +108,7 @@ void level_draw(uint8_t currentLevel, uint8_t currentRoom, DynamicLevel *level, 
 /* Renderiza las entidades específicas de la sala actual (misceláneos, reliquias, enemigos y combate) */
 void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, int32_t cam_x, int32_t cam_y, MANY_OBJECT *many_ptr);
 
+/* Retorna 1 si hay un jefe reproduciendo su animación de muerte en la sala actual */
+uint8_t level_manager_is_boss_death_active(void);
+
 int level_manager_request_opening_state(uint8_t level, uint8_t room, LevelBorderSide side, uint8_t opening_index, uint8_t active);

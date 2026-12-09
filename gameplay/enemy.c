@@ -6,7 +6,50 @@
 #include "flying_demon.h"
 #include "iori.h"
 #include "oziel.h"
+#include "misc.h"
 #include "../world/level_config.h"
+
+#define ENEMY_SUBENEMY_BODY_VISIBLE_FRAMES 60
+
+static uint32_t s_death_flame_seed = 0x5a17e1;
+
+static uint16_t death_flame_rand(void)
+{
+    s_death_flame_seed = s_death_flame_seed * 1103515245 + 12345;
+    return (uint16_t)((s_death_flame_seed >> 16) & 0x7FFF);
+}
+
+static void enemy_update_death_flames(Enemy *enemy)
+{
+    /* Generar flamas deterministas dentro del hitbox del enemigo */
+    if ((enemy->death_timer % 3) == 0)
+    {
+        int32_t center_x = enemy->x + (enemy->col_w / 2);
+        int32_t center_y = enemy->y + (enemy->col_h / 2);
+
+        if (enemy->col_w > 16)
+        {
+            int32_t span_x = enemy->col_w - 12;
+            center_x = enemy->x + 6 + (int32_t)(death_flame_rand() % span_x);
+        }
+        else
+        {
+            center_x = enemy->x + (enemy->col_w / 2) + ((death_flame_rand() % 9) - 4);
+        }
+
+        if (enemy->col_h > 16)
+        {
+            int32_t span_y = enemy->col_h - 12;
+            center_y = enemy->y + 6 + (int32_t)(death_flame_rand() % span_y);
+        }
+        else
+        {
+            center_y = enemy->y + (enemy->col_h / 2) + ((death_flame_rand() % 9) - 4);
+        }
+
+        misc_death_flame_spawn(center_x, center_y);
+    }
+}
 
 int enemy_system_init(uint8_t currentLevel, uint8_t currentRoom)
 {
@@ -87,6 +130,12 @@ void enemy_init(Enemy *enemy, EnemyType type, int32_t x, int32_t y)
     enemy->initial_x = x;
     enemy->initial_y = y;
     enemy->hit_this_attack = 0;
+    enemy->category = ENEMY_CATEGORY_NORMAL;
+    enemy->has_custom_death = 0;
+    enemy->is_dying = 0;
+    enemy->death_timer = 0;
+    enemy->death_duration = ENEMY_DEATH_DURATION_NORMAL;
+    enemy->death_state = 0;
 
     if (ground_enemy_supports_type(type))
     {
@@ -130,6 +179,40 @@ void enemy_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t level_w,
     if (!enemy)
         return;
 
+    /* Manejo del estado de muerte */
+    if (enemy->is_dying)
+    {
+        enemy->death_timer++;
+
+        if (enemy->has_custom_death)
+        {
+            if (enemy->type == ENEMY_IORI)
+            {
+                iori_update(enemy, many_x, many_y, level_w, level_h);
+            }
+        }
+        else
+        {
+            enemy_update_death_flames(enemy);
+        }
+
+        if (enemy->death_timer >= enemy->death_duration)
+        {
+            enemy->is_dying = 0;
+            enemy->active = 0;
+            if (enemy->type == ENEMY_ZOMBIE)
+            {
+                enemy->state = ZOMBIE_STATE_RESPAWN_WAIT;
+                enemy->respawn_timer = 75;
+            }
+            else if (enemy->progress_id != 0)
+            {
+                enemy->type = ENEMY_NONE;
+            }
+        }
+        return;
+    }
+
     /* Para enemigos que admiten ciclo de reaparición aunque estén inactivos (ej. ZOMBIE) */
     if (!enemy->active && enemy->type != ENEMY_ZOMBIE)
         return;
@@ -172,6 +255,26 @@ void enemy_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
     if (!enemy || !enemy->active)
         return;
 
+    if (enemy->is_dying)
+    {
+        if (enemy->has_custom_death)
+        {
+            if (enemy->type == ENEMY_IORI)
+            {
+                iori_render(enemy, cam_x, cam_y);
+            }
+            return;
+        }
+
+        if (enemy->category != ENEMY_CATEGORY_SUBENEMY ||
+            enemy->death_timer >= ENEMY_SUBENEMY_BODY_VISIBLE_FRAMES)
+        {
+            return;
+        }
+
+        /* Antes del frame 60, continuar para dibujar el sprite normal. */
+    }
+
     if (ground_enemy_supports_type(enemy->type))
     {
         ground_enemy_render(enemy, cam_x, cam_y);
@@ -202,7 +305,7 @@ void enemy_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
 
 uint8_t enemy_take_damage(Enemy *enemy, uint16_t damage)
 {
-    if (!enemy || !enemy->active)
+    if (!enemy || !enemy->active || enemy->is_dying)
         return 0;
 
     switch (enemy->type)
@@ -226,7 +329,9 @@ uint8_t enemy_take_damage(Enemy *enemy, uint16_t damage)
     if (enemy->hp <= 0)
     {
         enemy->hp = 0;
-        enemy->active = 0;
+        enemy->is_dying = 1;
+        enemy->death_timer = 0;
+        enemy->projectile_active = 0;
         return 1; /* Derrotado */
     }
 

@@ -18,8 +18,8 @@ int main() {
 	if (currentState == GAME_STATE_CONTINUE) {
 		// TODO Load data
 		printf("Loading memory card\n");
-		currentLevel = 3;
-		currentRoom = 1;
+		currentLevel = 2;
+		currentRoom = 7;
 	}
 
 	gameplay_main(currentLevel, currentRoom);

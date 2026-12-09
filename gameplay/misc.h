@@ -56,4 +56,7 @@ void misc_update(MiscObject *miscObject, const DynamicLevel *level);
 uint8_t misc_hit_effect_spawn(int32_t center_x, int32_t center_y);
 void misc_hit_effects_render_in_camera(int32_t cam_x, int32_t cam_y);
 void misc_hit_effects_clear(void);
+uint8_t misc_death_flame_spawn(int32_t center_x, int32_t center_y);
+void misc_death_flames_render_in_camera(int32_t cam_x, int32_t cam_y);
+void misc_death_flames_clear(void);
 void misc_render_icon(int32_t x, int32_t y, uint8_t u, uint8_t v, uint8_t width, uint8_t height);

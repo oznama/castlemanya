@@ -981,6 +981,7 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
         }
 
         misc_hit_effects_render_in_camera(cam_x, cam_y);
+        misc_death_flames_render_in_camera(cam_x, cam_y);
         return;
     }
 
@@ -1092,24 +1093,27 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
         int32_t attached_weapon_h = 0;
 
         uint8_t attached_weapon_active = 0;
-        if (enemy->type == ENEMY_IORI)
+        if (!enemy->is_dying)
         {
-            attached_weapon_active = iori_get_attack_hitbox(
-                enemy,
-                &attached_weapon_x,
-                &attached_weapon_y,
-                &attached_weapon_w,
-                &attached_weapon_h);
-        }
-        else
-        {
-            attached_weapon_active =
-                ground_enemy_get_attached_weapon_hitbox(
+            if (enemy->type == ENEMY_IORI)
+            {
+                attached_weapon_active = iori_get_attack_hitbox(
                     enemy,
                     &attached_weapon_x,
                     &attached_weapon_y,
                     &attached_weapon_w,
                     &attached_weapon_h);
+            }
+            else
+            {
+                attached_weapon_active =
+                    ground_enemy_get_attached_weapon_hitbox(
+                        enemy,
+                        &attached_weapon_x,
+                        &attached_weapon_y,
+                        &attached_weapon_w,
+                        &attached_weapon_h);
+            }
         }
 
         if (attached_weapon_active &&
@@ -1133,7 +1137,8 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
         }
 
         /* Comprobar colision de arma arrojadiza contra many */
-        if ((enemy->weaponType == WEAPON_TYPE_PROJECTILE || enemy->type == ENEMY_IORI) &&
+        if (!enemy->is_dying &&
+            (enemy->weaponType == WEAPON_TYPE_PROJECTILE || enemy->type == ENEMY_IORI) &&
             enemy->projectile_active)
         {
             int32_t projectile_x =
@@ -1197,7 +1202,8 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
             continue;
 
         /* Comprobar si el látigo de Many golpea al enemigo */
-        if (whip_active &&
+        if (!enemy->is_dying &&
+            whip_active &&
             !enemy->hit_this_attack &&
             check_collision_box_int(whip_x, whip_y, whip_w, whip_h,
                                     enemy->x, enemy->y, enemy->col_w, enemy->col_h))
@@ -1227,9 +1233,7 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
                     if (enemy->progress_id != LEVEL_PROGRESS_ID_NONE)
                     {
                         level_manager_progress_set(enemy->progress_id);
-                        enemy->type = ENEMY_NONE;
                     }
-                    continue;
                 }
             }
         }
@@ -1249,7 +1253,7 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
             deals_contact_damage = enemy->type != ENEMY_ZOMBIE || enemy->state == ZOMBIE_STATE_WALKING;
         }
 
-        if (enemy->active && deals_contact_damage && many_can_take_damage &&
+        if (!enemy->is_dying && enemy->active && deals_contact_damage && many_can_take_damage &&
             check_collision_box_int(many_hurt_x, many_hurt_y, many_hurt_w, many_hurt_h,
                                     enemy->x, enemy->y, enemy->col_w, enemy->col_h))
         {
@@ -1262,6 +1266,25 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
         enemy_render(enemy, cam_x, cam_y);
     }
     misc_hit_effects_render_in_camera(cam_x, cam_y);
+    misc_death_flames_render_in_camera(cam_x, cam_y);
+}
+
+uint8_t level_manager_is_boss_death_active(void)
+{
+    LEVEL_DATA *room_data = level_manager_get_current_room_data(s_current_room_level, s_current_room_index);
+    if (!room_data)
+        return 0;
+
+    for (int16_t i = 0; i < MAX_ROOM_ENEMIES; i++)
+    {
+        Enemy *enemy = &room_data->enemies[i];
+        if (enemy->type != ENEMY_NONE && enemy->active && enemy->is_dying && enemy->category == ENEMY_CATEGORY_BOSS)
+        {
+            return 1;
+        }
+    }
+
+    return 0;
 }
 
 void level_manager_apply_entity_visibility(uint8_t level, uint8_t room, uint16_t entity_id, uint8_t visible)
@@ -1362,6 +1385,7 @@ int level_manager_load_room(uint8_t currentLevel, uint8_t currentRoom)
         return -1;
 
     misc_hit_effects_clear();
+    misc_death_flames_clear();
 
     const LEVEL_WORLD *level_info = LEVELS_INFO[currentLevel - 1];
     if (currentRoom < 1 || currentRoom > level_info->rooms)

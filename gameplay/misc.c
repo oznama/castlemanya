@@ -22,6 +22,11 @@
 #define HIT_EFFECT_FRAME_SPEED 4
 #define HIT_EFFECT_SIZE 16
 
+#define DEATH_FLAME_MAX 24
+#define DEATH_FLAME_FRAME_COUNT 3
+#define DEATH_FLAME_FRAME_SPEED 4
+#define DEATH_FLAME_SIZE 16
+
 CD_TEXTURE relics_tim;
 
 typedef struct
@@ -33,7 +38,17 @@ typedef struct
     uint8_t active;
 } HitEffect;
 
+typedef struct
+{
+    int32_t x;
+    int32_t y;
+    uint8_t frame;
+    uint8_t timer;
+    uint8_t active;
+} DeathFlame;
+
 static HitEffect s_hit_effects[HIT_EFFECT_MAX];
+static DeathFlame s_death_flames[DEATH_FLAME_MAX];
 
 void misc_init(void)
 {
@@ -109,6 +124,94 @@ void misc_hit_effects_render_in_camera(int32_t cam_x, int32_t cam_y)
 
             if (effect->frame >= HIT_EFFECT_FRAME_COUNT)
                 effect->active = 0;
+        }
+    }
+}
+
+uint8_t misc_death_flame_spawn(int32_t center_x, int32_t center_y)
+{
+    int16_t oldest_index = -1;
+    uint16_t max_age = 0;
+
+    for (uint8_t i = 0; i < DEATH_FLAME_MAX; i++)
+    {
+        DeathFlame *flame = &s_death_flames[i];
+        if (!flame->active)
+        {
+            flame->x = center_x - DEATH_FLAME_SIZE / 2;
+            flame->y = center_y - DEATH_FLAME_SIZE / 2;
+            flame->frame = 0;
+            flame->timer = 0;
+            flame->active = 1;
+            return 1;
+        }
+
+        uint16_t age = (uint16_t)(flame->frame * DEATH_FLAME_FRAME_SPEED + flame->timer);
+        if (age >= max_age)
+        {
+            max_age = age;
+            oldest_index = (int16_t)i;
+        }
+    }
+
+    /* Si se alcanza el límite de flamas activas simultáneas, reciclar la más avanzada */
+    if (oldest_index >= 0)
+    {
+        DeathFlame *flame = &s_death_flames[oldest_index];
+        flame->x = center_x - DEATH_FLAME_SIZE / 2;
+        flame->y = center_y - DEATH_FLAME_SIZE / 2;
+        flame->frame = 0;
+        flame->timer = 0;
+        flame->active = 1;
+        return 1;
+    }
+
+    return 0;
+}
+
+void misc_death_flames_clear(void)
+{
+    for (uint8_t i = 0; i < DEATH_FLAME_MAX; i++)
+    {
+        s_death_flames[i].active = 0;
+    }
+}
+
+void misc_death_flames_render_in_camera(int32_t cam_x, int32_t cam_y)
+{
+    for (uint8_t i = 0; i < DEATH_FLAME_MAX; i++)
+    {
+        DeathFlame *flame = &s_death_flames[i];
+        if (!flame->active)
+            continue;
+
+        int32_t screen_x = flame->x - cam_x;
+        int32_t screen_y = flame->y - cam_y;
+
+        if (screen_x < SCREEN_XRES &&
+            screen_x + DEATH_FLAME_SIZE > 0 &&
+            screen_y < SCREEN_YRES &&
+            screen_y + DEATH_FLAME_SIZE > 0)
+        {
+            render_poly_ft4_z(
+                relics_tim,
+                screen_x, screen_y,
+                DEATH_FLAME_SIZE, DEATH_FLAME_SIZE,
+                (uint8_t)(64 + flame->frame * DEATH_FLAME_SIZE), 176,
+                128, 128, 128,
+                0, 0, Z_ENEMY_WEAPON);
+        }
+
+        flame->timer++;
+        if (flame->timer >= DEATH_FLAME_FRAME_SPEED)
+        {
+            flame->timer = 0;
+            flame->frame++;
+
+            if (flame->frame >= DEATH_FLAME_FRAME_COUNT)
+            {
+                flame->active = 0;
+            }
         }
     }
 }

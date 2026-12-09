@@ -28,6 +28,18 @@ typedef enum {
     WEAPON_TYPE_PROJECTILE /* Arma arrojadiza/parabólica independiente (ej. Hueso Skeleton) */
 } EnemyWeaponType;
 
+/* Categorías de enemigos para definir comportamiento y duración de muerte */
+typedef enum
+{
+    ENEMY_CATEGORY_NORMAL = 0,
+    ENEMY_CATEGORY_SUBENEMY,
+    ENEMY_CATEGORY_BOSS
+} EnemyCategory;
+
+#define ENEMY_DEATH_DURATION_NORMAL    30
+#define ENEMY_DEATH_DURATION_SUBENEMY  60
+#define ENEMY_DEATH_DURATION_BOSS      300
+
 /* Estructura genérica para todos los enemigos del juego */
 typedef struct
 {
@@ -73,6 +85,14 @@ typedef struct
     int16_t col_h;      // Alto de la caja de colisión
     SPRITE_OBJECT anim; // Manejo de frames, timers y velocidad de animación
     int16_t weapon_offset;
+
+    // Estado y animación de muerte
+    EnemyCategory category;
+    uint8_t has_custom_death;   /* 1 si tiene sprites propios de muerte, 0 si usa flamas */
+    uint8_t is_dying;           /* 1 mientras se reproduce la animación de muerte */
+    uint16_t death_timer;       /* Frame actual de la animación de muerte */
+    uint16_t death_duration;    /* Duración total de la animación de muerte */
+    uint8_t death_state;        /* Subestado interno de muerte si se requiere */
 
     // Arma proyectil
     uint8_t weapon_fired;
