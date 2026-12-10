@@ -230,7 +230,6 @@ void ground_enemy_setup(Enemy *enemy, EnemyType type, int32_t x, int32_t y)
     enemy->respawn_timer = 0;
     enemy->hit_this_attack = 0;
     enemy->category = ENEMY_CATEGORY_NORMAL;
-    enemy->has_custom_death = 0;
     enemy->is_dying = 0;
     enemy->death_timer = 0;
     enemy->death_duration = ENEMY_DEATH_DURATION_NORMAL;

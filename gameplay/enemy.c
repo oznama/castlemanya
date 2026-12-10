@@ -11,6 +11,62 @@
 
 #define ENEMY_SUBENEMY_BODY_VISIBLE_FRAMES 60
 
+typedef struct
+{
+    void (*start)(Enemy *enemy);
+    void (*update)(
+        Enemy *enemy,
+        int32_t many_x,
+        int32_t many_y,
+        int32_t level_w,
+        int32_t level_h);
+    void (*render)(Enemy *enemy, int32_t cam_x, int32_t cam_y);
+} EnemyDeathOps;
+
+static const EnemyDeathOps s_enemy_death_ops[ENEMY_OZIEL + 1] = {
+    [ENEMY_BAT] = {
+        .start = bat_start_death,
+        .update = bat_update,
+        .render = bat_render
+    },
+    [ENEMY_IORI] = {
+        .start = iori_start_death,
+        .update = iori_update,
+        .render = iori_render
+    }
+};
+
+static const EnemyDeathOps *enemy_get_death_ops(EnemyType type)
+{
+    if ((uint32_t)type >=
+        (uint32_t)(sizeof(s_enemy_death_ops) / sizeof(s_enemy_death_ops[0])))
+    {
+        return NULL;
+    }
+
+    const EnemyDeathOps *ops = &s_enemy_death_ops[type];
+    if (!ops->start && !ops->update && !ops->render)
+        return NULL;
+
+    return ops;
+}
+
+void enemy_begin_death(Enemy *enemy)
+{
+    if (!enemy || enemy->is_dying)
+        return;
+
+    enemy->is_dying = 1;
+    enemy->death_timer = 0;
+    enemy->death_state = 0;
+    enemy->invulnerable_timer = 0;
+    enemy->projectile_active = 0;
+
+    const EnemyDeathOps *ops = enemy_get_death_ops(enemy->type);
+    if (ops && ops->start)
+        ops->start(enemy);
+}
+
 static uint32_t s_death_flame_seed = 0x5a17e1;
 
 static uint16_t death_flame_rand(void)
@@ -131,7 +187,6 @@ void enemy_init(Enemy *enemy, EnemyType type, int32_t x, int32_t y)
     enemy->initial_y = y;
     enemy->hit_this_attack = 0;
     enemy->category = ENEMY_CATEGORY_NORMAL;
-    enemy->has_custom_death = 0;
     enemy->is_dying = 0;
     enemy->death_timer = 0;
     enemy->death_duration = ENEMY_DEATH_DURATION_NORMAL;
@@ -184,12 +239,11 @@ void enemy_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t level_w,
     {
         enemy->death_timer++;
 
-        if (enemy->has_custom_death)
+        const EnemyDeathOps *ops = enemy_get_death_ops(enemy->type);
+
+        if (ops && ops->update)
         {
-            if (enemy->type == ENEMY_IORI)
-            {
-                iori_update(enemy, many_x, many_y, level_w, level_h);
-            }
+            ops->update(enemy, many_x, many_y, level_w, level_h);
         }
         else
         {
@@ -257,12 +311,11 @@ void enemy_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
 
     if (enemy->is_dying)
     {
-        if (enemy->has_custom_death)
+        const EnemyDeathOps *ops = enemy_get_death_ops(enemy->type);
+
+        if (ops && ops->render)
         {
-            if (enemy->type == ENEMY_IORI)
-            {
-                iori_render(enemy, cam_x, cam_y);
-            }
+            ops->render(enemy, cam_x, cam_y);
             return;
         }
 
@@ -271,8 +324,6 @@ void enemy_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
         {
             return;
         }
-
-        /* Antes del frame 60, continuar para dibujar el sprite normal. */
     }
 
     if (ground_enemy_supports_type(enemy->type))
@@ -329,9 +380,7 @@ uint8_t enemy_take_damage(Enemy *enemy, uint16_t damage)
     if (enemy->hp <= 0)
     {
         enemy->hp = 0;
-        enemy->is_dying = 1;
-        enemy->death_timer = 0;
-        enemy->projectile_active = 0;
+        enemy_begin_death(enemy);
         return 1; /* Derrotado */
     }
 

@@ -50,7 +50,6 @@ void oziel_setup(Enemy *enemy, int32_t x, int32_t y)
     enemy->exp = 0;
     enemy->invulnerable_timer = 0;
     enemy->category = ENEMY_CATEGORY_NORMAL;
-    enemy->has_custom_death = 0;
     enemy->is_dying = 0;
     enemy->death_timer = 0;
     enemy->death_duration = ENEMY_DEATH_DURATION_NORMAL;

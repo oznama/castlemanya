@@ -245,7 +245,6 @@ void zombie_setup(Enemy *enemy, int32_t x, int32_t y)
     enemy->invulnerable_timer = 0;
     enemy->respawn_timer = 0;
     enemy->category = ENEMY_CATEGORY_NORMAL;
-    enemy->has_custom_death = 0;
     enemy->is_dying = 0;
     enemy->death_timer = 0;
     enemy->death_duration = ENEMY_DEATH_DURATION_NORMAL;
@@ -484,8 +483,7 @@ uint8_t zombie_take_damage(Enemy *enemy, uint16_t damage)
     if (enemy->hp <= 0)
     {
         enemy->hp = 0;
-        enemy->is_dying = 1;
-        enemy->death_timer = 0;
+        enemy_begin_death(enemy);
         return 1; /* Notifica derrota para otorgar EXP o efectos */
     }
 

@@ -88,7 +88,6 @@ typedef struct
 
     // Estado y animación de muerte
     EnemyCategory category;
-    uint8_t has_custom_death;   /* 1 si tiene sprites propios de muerte, 0 si usa flamas */
     uint8_t is_dying;           /* 1 mientras se reproduce la animación de muerte */
     uint16_t death_timer;       /* Frame actual de la animación de muerte */
     uint16_t death_duration;    /* Duración total de la animación de muerte */
@@ -125,3 +124,5 @@ void enemy_render(Enemy *enemy, int32_t cam_x, int32_t cam_y);
 
 /* Aplica daño a un enemigo. Retorna 1 si el enemigo murió con este golpe */
 uint8_t enemy_take_damage(Enemy *enemy, uint16_t damage);
+
+void enemy_begin_death(Enemy *enemy);

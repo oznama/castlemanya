@@ -155,7 +155,6 @@ void iori_setup(Enemy *enemy, int32_t x, int32_t y)
     enemy->respawn_timer = 0;
     enemy->attack_cooldown_timer = 0;
     enemy->category = ENEMY_CATEGORY_BOSS;
-    enemy->has_custom_death = 1;
     enemy->is_dying = 0;
     enemy->death_timer = 0;
     enemy->death_duration = ENEMY_DEATH_DURATION_BOSS;
@@ -966,11 +965,7 @@ uint8_t iori_take_damage(Enemy *enemy, uint16_t damage)
     if (enemy->hp <= 0)
     {
         enemy->hp = 0;
-        enemy->is_dying = 1;
-        enemy->death_timer = 0;
-        enemy->invulnerable_timer = 0;
-        enemy->projectile_active = 0;
-        iori_change_state(enemy, IORI_STATE_DEFEATED);
+        enemy_begin_death(enemy);
         return 1; /* Derrotado */
     }
 
@@ -1027,4 +1022,12 @@ uint8_t iori_get_attack_hitbox(const Enemy *enemy, int32_t *out_x, int32_t *out_
     }
 
     return 0;
+}
+
+void iori_start_death(Enemy *enemy)
+{
+    if (!enemy)
+        return;
+
+    iori_change_state(enemy, IORI_STATE_DEFEATED);
 }

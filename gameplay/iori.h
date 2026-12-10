@@ -39,3 +39,5 @@ uint8_t iori_take_damage(Enemy *enemy, uint16_t damage);
 uint8_t iori_get_attack_hitbox(const Enemy *enemy, int32_t *out_x, int32_t *out_y, int32_t *out_w, int32_t *out_h);
 
 void iori_render_face(int32_t x, int32_t y);
+
+void iori_start_death(Enemy *enemy);

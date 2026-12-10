@@ -5,8 +5,8 @@
 #include "../graphics/graphic.h"
 #include "../graphics/animation.h"
 
-#define BAT_SPRITE_W 16
-#define BAT_SPRITE_H 24
+#define BAT_SPRITE_W 32
+#define BAT_SPRITE_H 32
 #define BAT_TRIGGER_DIST_X 120
 #define BAT_TRIGGER_DIST_Y 140
 #define BAT_SPEED 2
@@ -52,7 +52,6 @@ void bat_setup(Enemy *enemy, int32_t x, int32_t y)
     enemy->exp = 10;
     enemy->invulnerable_timer = 0;
     enemy->category = ENEMY_CATEGORY_NORMAL;
-    enemy->has_custom_death = 0;
     enemy->is_dying = 0;
     enemy->death_timer = 0;
     enemy->death_duration = ENEMY_DEATH_DURATION_NORMAL;
@@ -97,7 +96,7 @@ void bat_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t level_w, i
             enemy->direction = (many_x >= enemy->x) ? 1 : 0;
             /* Guardar la altura fija del objetivo al momento de la detección (no cambia si Many salta) */
             enemy->velocity_y = (int16_t)(many_y + 8);
-            enemy->anim.u = 16;
+            enemy->anim.u = 32;
             enemy->anim.v = 0;
             enemy->anim.current_frame = 0;
             enemy->anim.total_frames = 2;
@@ -121,7 +120,7 @@ void bat_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t level_w, i
                 /* Transición completada: pasar a vuelo */
                 enemy->state = BAT_STATE_FLYING;
                 enemy->velocity_x = enemy->direction ? BAT_SPEED : -BAT_SPEED;
-                enemy->anim.u = 48;
+                enemy->anim.u = 96;
                 enemy->anim.v = 0;
                 enemy->anim.current_frame = 0;
                 enemy->anim.total_frames = 3;
@@ -163,6 +162,19 @@ void bat_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t level_w, i
         }
         break;
     }
+
+    case BAT_STATE_DEFEATED:
+        enemy->velocity_x = 0;
+        enemy->anim.anim_timer++;
+
+        if (enemy->anim.anim_timer >= enemy->anim.anim_speed)
+        {
+            enemy->anim.anim_timer = 0;
+
+            if (enemy->anim.current_frame + 1 < enemy->anim.total_frames)
+                enemy->anim.current_frame++;
+        }
+        break;
 
     default:
         break;
@@ -207,4 +219,21 @@ void bat_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
             r, g, b,
             enemy->direction ? 0 : 1, 0, Z_ENEMY);
     }
+}
+
+void bat_start_death(Enemy *enemy)
+{
+    if (!enemy)
+        return;
+
+    enemy->state = BAT_STATE_DEFEATED;
+    enemy->velocity_x = 0;
+    enemy->velocity_y = 0;
+    enemy->anim.u = 0;
+    enemy->anim.v = 32;
+    enemy->anim.current_frame = 0;
+    enemy->anim.total_frames = 6;
+    enemy->anim.anim_timer = 0;
+    enemy->anim.anim_speed = 5;
+    enemy->anim.anim_dir = 1;
 }
