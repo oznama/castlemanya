@@ -16,7 +16,8 @@ typedef enum
     MANY_STATE_CROUNCH,
     MANY_STATE_HURT,
     MANY_STATE_BACKDASH,
-    MANY_STATE_HIGHJUMP
+    MANY_STATE_HIGHJUMP,
+    MANY_STATE_DIED
 } ManyState;
 
 typedef struct
@@ -41,7 +42,7 @@ typedef struct
     unsigned char r, g, b;
     ManyState current_state;
     MANY_RELIQ reliq;
-    SPRITE_OBJECT anim[10];
+    SPRITE_OBJECT anim[11];
 } MANY_OBJECT;
 
 void many_init(void);

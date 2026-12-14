@@ -106,7 +106,8 @@ MANY_OBJECT many = {
         [MANY_STATE_CROUNCH] = {.w = 32, .h = 64, .u = 64, .v = 64, .current_frame = 0, .total_frames = 1, .anim_timer = 0, .anim_speed = 1, .anim_dir = 1},
         [MANY_STATE_HURT] = {.w = 32, .h = 64, .u = 96, .v = 64, .current_frame = 0, .total_frames = 1, .anim_timer = 0, .anim_speed = 16, .anim_dir = 1},
         [MANY_STATE_BACKDASH] = {.w = 32, .h = 64, .u = 0, .v = 128, .current_frame = 0, .total_frames = 1, .anim_timer = 0, .anim_speed = 1, .anim_dir = 1},
-        [MANY_STATE_HIGHJUMP] = {.w = 32, .h = 64, .u = 32, .v = 128, .current_frame = 0, .total_frames = 1, .anim_timer = 0, .anim_speed = 1, .anim_dir = 1}
+        [MANY_STATE_HIGHJUMP] = {.w = 32, .h = 64, .u = 32, .v = 128, .current_frame = 0, .total_frames = 1, .anim_timer = 0, .anim_speed = 1, .anim_dir = 1},
+        [MANY_STATE_DIED] = {.w = 64, .h = 64, .u = 0, .v = 0, .current_frame = 0, .total_frames = 10, .anim_timer = 0, .anim_speed = 8, .anim_dir = 1}
     },
 };
 
@@ -118,6 +119,7 @@ void many_move_crouch(uint16_t held_buttons);
 CD_TEXTURE many_base_tim;
 CD_TEXTURE many_action_tim;
 CD_TEXTURE many_attack_tim;
+CD_TEXTURE many_die_tim;
 
 static CD_TEXTURE *many_texture_for_state(ManyState state)
 {
@@ -128,6 +130,8 @@ static CD_TEXTURE *many_texture_for_state(ManyState state)
     case MANY_STATE_ATTACK:
     case MANY_STATE_ATTACK_CROUNCH:
         return &many_attack_tim;
+    case MANY_STATE_DIED:
+        return &many_die_tim;
     default:
         return &many_base_tim;
     }
@@ -144,12 +148,19 @@ static void many_draw_sprite(int32_t x, int32_t y)
     SPRITE_OBJECT *anim = &many.anim[many.current_state];
     int32_t draw_x = x + (MANY_COLLISION_WIDTH - (int32_t)anim->w) / 2;
     int32_t draw_y = y + (MANY_COLLISION_HEIGHT - (int32_t)anim->h);
+    uint8_t u = (uint8_t)(anim->u + anim->current_frame * anim->w);
+    uint8_t v = (uint8_t)anim->v;
+
+    if (many.current_state == MANY_STATE_DIED)
+    {
+        u = (uint8_t)(anim->u + (anim->current_frame % 4) * anim->w);
+        v = (uint8_t)(anim->v + (anim->current_frame / 4) * anim->h);
+    }
 
     render_poly_ft4_z(*many_texture_for_state(many.current_state),
                     draw_x, draw_y,
                     anim->w, anim->h,
-                    (uint8_t)(anim->u + anim->current_frame * anim->w),
-                    (uint8_t)anim->v,
+                    u, v,
                     many.r, many.g, many.b,
                     !many.direction, 0, Z_MANY);
 }
@@ -174,6 +185,7 @@ void many_init(void)
     cd_load_image("\\ASSETS\\IMG\\MANY\\MANYBAS.TIM", &many_base_tim);
     cd_load_image("\\ASSETS\\IMG\\MANY\\MANYACT.TIM", &many_action_tim);
     cd_load_image("\\ASSETS\\IMG\\MANY\\MANYATK.TIM", &many_attack_tim);
+    cd_load_image("\\ASSETS\\IMG\\MANY\\MANYDIE.TIM", &many_die_tim);
 }
 
 void many_change_state(ManyState new_state)
@@ -197,7 +209,9 @@ uint8_t many_is_state_locked(void)
         many.current_state == MANY_STATE_ATTACK ||
         many.current_state == MANY_STATE_ATTACK_CROUNCH ||
         many.current_state == MANY_STATE_HURT ||
-        many.current_state == MANY_STATE_BACKDASH)
+        many.current_state == MANY_STATE_BACKDASH ||
+        many.current_state == MANY_STATE_DIED
+    )
     {
         return 1;
     }
@@ -311,8 +325,78 @@ void many_update_idle_animation(void)
     (void)update_animation(&many.anim[MANY_STATE_IDLE]);
 }
 
+#define MANY_DIED_LOOP_FIRST_FRAME 4
+#define DEATH_KNOCKBACK_SPEED 128
+
+static int32_t death_x_velocity;
+static int32_t death_lift_remaining;
+static int8_t death_many_up;
+
 void many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, uint16_t buttons_history[10], void *dynamic_level_ptr)
 {
+
+    if (many.current_state == MANY_STATE_DIED)
+    {
+        SPRITE_OBJECT *anim = &many.anim[MANY_STATE_DIED];
+        anim->anim_timer++;
+        if (anim->anim_timer >= anim->anim_speed)
+        {
+            anim->anim_timer = 0;
+
+            if (anim->current_frame >= anim->total_frames - 1)
+                anim->current_frame = MANY_DIED_LOOP_FIRST_FRAME;
+            else
+                anim->current_frame++;
+        }
+
+        int32_t requested_vy = death_many_up ? -1 : 1;
+        int32_t current_x = (int32_t)many.x;
+        int32_t current_y = (int32_t)(many.y >> FIXED_SHIFT);
+        int32_t previous_y = current_y;
+        int32_t vx = death_x_velocity;
+        int32_t vy = requested_vy;
+        bool is_grounded = false;
+
+        DynamicLevel *level = (DynamicLevel *)dynamic_level_ptr;
+        if (level)
+        {
+            level_resolve_entity_collision(
+                level,
+                &current_x, &current_y,
+                &vx, &vy,
+                MANY_COLLISION_WIDTH,
+                MANY_COLLISION_HEIGHT,
+                -1,
+                &is_grounded);
+        }
+        else
+        {
+            current_y += vy;
+        }
+
+        /* Cuenta el ascenso realmente realizado, respetando la colisión con techos. */
+        if (death_many_up)
+        {
+            int32_t climbed = previous_y - current_y;
+            if (climbed > 0) death_lift_remaining -= climbed;
+
+            if (death_lift_remaining <= 0 || (requested_vy < 0 && vy == 0))
+            {
+                death_lift_remaining = 0;
+                death_many_up = 0;
+            }
+        }
+
+        many.y = (uint32_t)(current_y * FIXED_ONE);
+
+        if (death_x_velocity != 0)
+        {
+            many.x += (many.direction == 0 ? 1 : -1) * 1;
+            death_x_velocity -= 1;
+        }
+        return;
+    }
+
     DynamicLevel *level = (DynamicLevel *)dynamic_level_ptr;
     if (!level)
         return;
@@ -760,8 +844,17 @@ void many_take_damage(MANY_OBJECT *many_ptr, uint16_t damage, int32_t source_x)
 
     if (many_ptr->hp > damage)
         many_ptr->hp -= damage;
-    else
+    else {
+        int32_t knock_dir = ((int32_t)many_ptr->x >= source_x) ? 1 : -1;
+        many_ptr->direction = (knock_dir > 0) ? 0 : 1; /* Mira hacia la fuente */
+        death_x_velocity = DEATH_KNOCKBACK_SPEED;
+        death_lift_remaining = 32;
+        death_many_up = 1;
+        many_ptr->grouded = 0;
         many_ptr->hp = 0;
+        many_change_state(MANY_STATE_DIED);
+        return;
+    }
 
     /* Activar estado de daño */
     many_change_state(MANY_STATE_HURT);

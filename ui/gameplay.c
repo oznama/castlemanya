@@ -32,12 +32,10 @@ static void gameplay_render_room(
     graphic_fade_overlay(fade_level);
 
 	/* 3. Actualizar y obtener cámara del nivel */
-    level_update_camera(
-        current_level,
-        many_ptr->x,
-        many_ptr->y >> 8,
-        MANY_COLLISION_WIDTH,
-        MANY_COLLISION_HEIGHT);
+    if (many_ptr->current_state != MANY_STATE_DIED)
+	{
+		level_update_camera(current_level, many_ptr->x, many_ptr->y >> 8, MANY_COLLISION_WIDTH, MANY_COLLISION_HEIGHT);
+	}
 
     level_get_camera_pos(current_level, &cam_x, &cam_y);
 
@@ -230,6 +228,10 @@ void gameplay_main(uint8_t currentLevel, uint8_t currentRoom)
 				if (conversation_was_active)
 				{
 					many_update_idle_animation();
+				}
+				if (many_ptr->current_state == MANY_STATE_DIED)
+				{
+					many_update_in_level(0, 0, buttons_history, current_level);
 				}
 				event_banner_update(pressed_buttons);
 				if (conversation_was_active && !event_banner_is_active())
