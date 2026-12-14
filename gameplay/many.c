@@ -74,9 +74,14 @@ void many_render_face(int32_t x, int32_t y)
 #define MANY_INITIAL_MAX_HP 70
 #define MANY_INITIAL_MAX_MP 0
 #define MANY_INITIAL_LEVEL 1
-#define MANY_INITIAL_ATT 10
+#define MANY_INITIAL_ATT 1
 #define MANY_INITIAL_X 10
 #define MANY_INITIAL_Y (SCREEN_YRES - MANY_SIZE - FLOOR_LIMIT)
+
+#define MANY_DIED_LOOP_FIRST_FRAME 4
+#define DEATH_KNOCKBACK_SPEED 128
+#define DEATH_INERTIAL_UP 48
+#define DEATH_ANIMATION_TIME 240
 
 static int32_t drop_through_row = -1;
 static int32_t backdash_remaining;
@@ -93,6 +98,7 @@ static int32_t x_velocity;
 static int32_t death_x_velocity;
 static int32_t death_lift_remaining;
 static int8_t death_many_up;
+static uint16_t death_timer;
 
 MANY_OBJECT many = {
     .current_state = MANY_STATE_IDLE, // Estado base respirando
@@ -358,6 +364,7 @@ void many_reset_spawn(void)
     death_x_velocity = 0;
     death_lift_remaining = 0;
     death_many_up = 0;
+    death_timer = 0;
 }
 
 void many_render_in_camera(int32_t cam_x, int32_t cam_y)
@@ -376,9 +383,6 @@ void many_update_idle_animation(void)
 
     (void)update_animation(&many.anim[MANY_STATE_IDLE]);
 }
-
-#define MANY_DIED_LOOP_FIRST_FRAME 4
-#define DEATH_KNOCKBACK_SPEED 128
 
 GameState many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, uint16_t buttons_history[10], void *dynamic_level_ptr)
 {
@@ -433,18 +437,19 @@ GameState many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, 
                 death_lift_remaining = 0;
                 death_many_up = 0;
                 /* El ascenso de la muerte ya termino: la secuencia concluyo */
-                return GAME_STATE_GAMEOVER;
             }
+            many.y = (uint32_t)(current_y * FIXED_ONE);
+        } else {
+            if (death_timer % 10 == 0) many.y = (uint32_t)(current_y * FIXED_ONE);
         }
-
-        many.y = (uint32_t)(current_y * FIXED_ONE);
 
         if (death_x_velocity != 0)
         {
             many.x += (many.direction == 0 ? 1 : -1) * 1;
             death_x_velocity -= 1;
         }
-        return GAME_STATE_GAME;
+
+        return ++death_timer == DEATH_ANIMATION_TIME ? GAME_STATE_GAMEOVER : GAME_STATE_GAME;
     }
 
     DynamicLevel *level = (DynamicLevel *)dynamic_level_ptr;
@@ -598,7 +603,11 @@ GameState many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, 
         vx = x_velocity;
 
         y_velocity += GRAVITY;
-        if (y_velocity > 0 && many.current_state != MANY_STATE_ATTACK && many.current_state != MANY_STATE_ATTACK_CROUNCH && backdash_remaining == 0)
+        if (y_velocity > 0 &&
+            many.current_state != MANY_STATE_ATTACK &&
+            many.current_state != MANY_STATE_ATTACK_CROUNCH &&
+            many.current_state != MANY_STATE_HURT &&
+            backdash_remaining == 0)
             many_change_state(MANY_STATE_FALL);
     }
 
@@ -900,7 +909,7 @@ void many_take_damage(MANY_OBJECT *many_ptr, uint16_t damage, int32_t source_x)
         int32_t knock_dir = ((int32_t)many_ptr->x >= source_x) ? 1 : -1;
         many_ptr->direction = (knock_dir > 0) ? 0 : 1; /* Mira hacia la fuente */
         death_x_velocity = DEATH_KNOCKBACK_SPEED;
-        death_lift_remaining = 32;
+        death_lift_remaining = DEATH_INERTIAL_UP;
         death_many_up = 1;
         many_ptr->grouded = 0;
         many_ptr->hp = 0;
