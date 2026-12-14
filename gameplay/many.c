@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <string.h>
 #include <psxgpu.h>
 #include <psxpad.h>
 
@@ -69,6 +70,14 @@ void many_render_face(int32_t x, int32_t y)
 #define HIGHJUMP_INPUT_WINDOW 20
 #define HURT_KNOCKBACK_FRAMES 16
 
+/* Valores iniciales de una partida nueva */
+#define MANY_INITIAL_MAX_HP 70
+#define MANY_INITIAL_MAX_MP 0
+#define MANY_INITIAL_LEVEL 1
+#define MANY_INITIAL_ATT 10
+#define MANY_INITIAL_X 10
+#define MANY_INITIAL_Y (SCREEN_YRES - MANY_SIZE - FLOOR_LIMIT)
+
 static int32_t drop_through_row = -1;
 static int32_t backdash_remaining;
 static int8_t backdash_direction;
@@ -80,18 +89,17 @@ static uint8_t invulnerable_timer;
 static int32_t y_velocity;
 static int32_t x_velocity;
 
+/* Estado de la secuencia de muerte (declarado aqui para que many_reset_spawn pueda limpiarlo) */
+static int32_t death_x_velocity;
+static int32_t death_lift_remaining;
+static int8_t death_many_up;
+
 MANY_OBJECT many = {
-    .max_hp = 70,
-    .hp = 70,
-    .max_mp = 0,
-    .mp = 0,
-    .level = 1,
-    .att = 10,
-    .current_state = MANY_STATE_IDLE,                         // Estado base respirando
-    .x = 10,                                                  // Posicion en X
-    .y = (SCREEN_YRES - MANY_SIZE - FLOOR_LIMIT) * FIXED_ONE, // Posicion en Y
-    .direction = 1,                                           // Direccion derecha
-    .grouded = 1,                                             // En el piso
+    .current_state = MANY_STATE_IDLE, // Estado base respirando
+    .x = MANY_INITIAL_X,              // Posicion inicial en X
+    .y = MANY_INITIAL_Y * FIXED_ONE,  // Posicion inicial en Y (ver many_init)
+    .direction = 1,                   // Direccion derecha
+    .grouded = 1,                     // En el piso
     .can_double_jump = 0,
     .r = 128, // Color R
     .g = 128, // Color G
@@ -180,7 +188,23 @@ static void many_draw_whip(int32_t x, int32_t y)
     }
 }
 
-void many_init(void)
+void many_reset_spawn(void);
+
+void many_reset_new_game(void)
+{
+    many.max_hp = MANY_INITIAL_MAX_HP;
+    many.hp = many.max_hp;
+    many.max_mp = MANY_INITIAL_MAX_MP;
+    many.mp = many.max_mp;
+    many.level = MANY_INITIAL_LEVEL;
+    many.att = MANY_INITIAL_ATT;
+    many.money = 0;
+    many.exp = 0;
+    memset(&many.reliq, 0, sizeof(many.reliq));
+    many_reset_spawn();
+}
+
+void many_load_assets(void)
 {
     cd_load_image("\\ASSETS\\IMG\\MANY\\MANYBAS.TIM", &many_base_tim);
     cd_load_image("\\ASSETS\\IMG\\MANY\\MANYACT.TIM", &many_action_tim);
@@ -308,6 +332,34 @@ void many_set_position(int32_t world_x, int32_t world_y)
     many.grouded = 1;
 }
 
+void many_reset_spawn(void)
+{
+    /* Restablece todo el estado transitorio para que Many no reaparezca muerto,
+     * herido, en i-frames, en medio de un ataque o con velocidades pendientes. */
+    many.x = MANY_INITIAL_X;
+    many.y = MANY_INITIAL_Y * FIXED_ONE;
+    many.direction = 1;
+    many.grouded = 1;
+    many.can_double_jump = 0;
+    many.current_state = MANY_STATE_IDLE;
+    many.anim[MANY_STATE_IDLE].current_frame = 0;
+    many.anim[MANY_STATE_IDLE].anim_timer = 0;
+    many.anim[MANY_STATE_IDLE].anim_dir = 1;
+
+    x_velocity = 0;
+    y_velocity = 0;
+    drop_through_row = -1;
+    backdash_remaining = 0;
+    backdash_direction = 0;
+    highjump_input_timer = 0;
+    landing_timer = 0;
+    hurt_timer = 0;
+    invulnerable_timer = 0;
+    death_x_velocity = 0;
+    death_lift_remaining = 0;
+    death_many_up = 0;
+}
+
 void many_render_in_camera(int32_t cam_x, int32_t cam_y)
 {
     int32_t screen_x = (int32_t)many.x - cam_x;
@@ -328,11 +380,7 @@ void many_update_idle_animation(void)
 #define MANY_DIED_LOOP_FIRST_FRAME 4
 #define DEATH_KNOCKBACK_SPEED 128
 
-static int32_t death_x_velocity;
-static int32_t death_lift_remaining;
-static int8_t death_many_up;
-
-void many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, uint16_t buttons_history[10], void *dynamic_level_ptr)
+GameState many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, uint16_t buttons_history[10], void *dynamic_level_ptr)
 {
 
     if (many.current_state == MANY_STATE_DIED)
@@ -384,6 +432,8 @@ void many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, uint1
             {
                 death_lift_remaining = 0;
                 death_many_up = 0;
+                /* El ascenso de la muerte ya termino: la secuencia concluyo */
+                return GAME_STATE_GAMEOVER;
             }
         }
 
@@ -394,12 +444,12 @@ void many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, uint1
             many.x += (many.direction == 0 ? 1 : -1) * 1;
             death_x_velocity -= 1;
         }
-        return;
+        return GAME_STATE_GAME;
     }
 
     DynamicLevel *level = (DynamicLevel *)dynamic_level_ptr;
     if (!level)
-        return;
+        return GAME_STATE_GAME;
 
     uint8_t was_grounded = many.grouded;
     uint8_t drop_through_requested = 0;
@@ -689,6 +739,8 @@ void many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, uint1
     {
         landing_timer--;
     }
+
+    return GAME_STATE_GAME;
 }
 
 void many_auto_walk_step(int8_t direction)

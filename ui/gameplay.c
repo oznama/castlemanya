@@ -78,6 +78,23 @@ static void gameplay_render_room(
     graphic_display();
 }
 
+/* Oscurece progresivamente la pantalla y presenta un ultimo frame completamente negro */
+static void gameplay_fade_to_black(
+    uint8_t currentLevel,
+    uint8_t currentRoom,
+    DynamicLevel *current_level,
+    MANY_OBJECT *many_ptr)
+{
+    for (uint8_t level = 1; level <= GRAPHIC_FADE_STEPS; level++)
+    {
+        gameplay_render_room(
+            currentLevel, currentRoom, current_level, many_ptr, level, NULL);
+    }
+
+    gameplay_render_room(
+        currentLevel, currentRoom, current_level, many_ptr, GRAPHIC_FADE_BLACK, NULL);
+}
+
 static void on_event_system_action(const GameEventAction *action)
 {
     if (!action)
@@ -137,11 +154,16 @@ static void on_event_system_action(const GameEventAction *action)
     }
 }
 
-void gameplay_main(uint8_t currentLevel, uint8_t currentRoom)
+GameState gameplay_main(uint8_t *currentLevel_inout, uint8_t *currentRoom_inout)
 {
+	uint8_t currentLevel = *currentLevel_inout;
+	uint8_t currentRoom = *currentRoom_inout;
+	GameState result = GAME_STATE_GAME;
+
 	graphic_init();
+	level_manager_invalidate_texture_cache();
 	input_init();
-	many_init();
+	many_load_assets();
 	door_init();
 	misc_init();
 	event_banner_init();
@@ -167,20 +189,20 @@ void gameplay_main(uint8_t currentLevel, uint8_t currentRoom)
 		{
 			printf("Error cargando recursos de enemigos de Room %u, Level %u\n",
 				(unsigned)currentRoom, (unsigned)currentLevel);
-			return;
+			break;
 		}
 
 		/* 1. Cargar texturas (si es nuevo nivel) y generar la habitación actual vía level_manager */
 		if (level_manager_load_room(currentLevel, currentRoom) != 0)
 		{
 			printf("Error al cargar Room %d del Nivel %d\n", currentRoom, currentLevel);
-			return;
+			break;
 		}
 
 		if (!many_load_face())
 		{
 			printf("Error cargando el retrato de Many desde Many-face.tim\n");
-			return;
+			break;
 		}
 
 		/* 2. Ubicar a Many en la posición de spawn adecuada */
@@ -212,6 +234,7 @@ void gameplay_main(uint8_t currentLevel, uint8_t currentRoom)
 		uint16_t buttons_history[10] = {0};
 		LevelTransitionResult transition = {0};
 		uint8_t boss_death_lock_active = 0;
+		uint8_t level_finished = 0;
 
 		/* Bucle principal de gameplay para el cuarto actual */
 		for (;;)
@@ -231,7 +254,12 @@ void gameplay_main(uint8_t currentLevel, uint8_t currentRoom)
 				}
 				if (many_ptr->current_state == MANY_STATE_DIED)
 				{
-					many_update_in_level(0, 0, buttons_history, current_level);
+					if (many_update_in_level(0, 0, buttons_history, current_level) == GAME_STATE_GAMEOVER)
+					{
+						result = GAME_STATE_GAMEOVER;
+						level_finished = 1;
+						break;
+					}
 				}
 				event_banner_update(pressed_buttons);
 				if (conversation_was_active && !event_banner_is_active())
@@ -317,7 +345,13 @@ void gameplay_main(uint8_t currentLevel, uint8_t currentRoom)
 				if (!event_banner_is_active())
 				{
 					/* 5. Actualizar físicas y colisiones de Many */
-					many_update_in_level(held_buttons, pressed_buttons, buttons_history, current_level);
+					if (many_update_in_level(held_buttons, pressed_buttons, buttons_history, current_level) == GAME_STATE_GAMEOVER)
+					{
+						/* La secuencia de muerte concluyo: no procesar transiciones */
+						result = GAME_STATE_GAMEOVER;
+						level_finished = 1;
+						break;
+					}
 
 					/* 6. Evaluar transiciones (puertas o bordes/huecos) usando enteros optimizados */
 					transition = level_manager_check_transitions(currentLevel, currentRoom);
@@ -331,21 +365,26 @@ void gameplay_main(uint8_t currentLevel, uint8_t currentRoom)
 			gameplay_render_room(currentLevel, currentRoom, current_level, many_ptr, 0, has_prompt ? &prompt_target : NULL);
 		}
 
+		/* Sincroniza la ubicacion final antes de salir (por muerte o por bucle de nivel) */
+		*currentLevel_inout = currentLevel;
+		*currentRoom_inout = currentRoom;
+
+		if (level_finished)
+		{
+			/* Presenta el ultimo frame e inicia el fade a negro.
+			 * main() completa el fade antes de mostrar el menu principal. */
+			gameplay_render_room(
+				currentLevel, currentRoom, current_level, many_ptr, GRAPHIC_FADE_BLACK, NULL);
+			break;
+		}
+
 		/* Animación automática al cruzar puertas (si aplica) */
 		if (transition.door_transition != TRANSITION_NONE)
 		{
 			level_manager_play_door_transition(&transition);
 		}
 
-		for (uint8_t level = 1; level <= GRAPHIC_FADE_STEPS; level++)
-		{
-			gameplay_render_room(
-				currentLevel, currentRoom, current_level, many_ptr, level, NULL);
-		}
-
-		/* Presenta una pantalla completamente negra antes de cargar el siguiente cuarto. */
-		gameplay_render_room(
-			currentLevel, currentRoom, current_level, many_ptr, GRAPHIC_FADE_BLACK, NULL);
+		gameplay_fade_to_black(currentLevel, currentRoom, current_level, many_ptr);
 
 		fade_in_pending = 1;
 
@@ -355,5 +394,9 @@ void gameplay_main(uint8_t currentLevel, uint8_t currentRoom)
 		spawn_at_exit = transition.spawn_at_exit;
 		custom_spawn_x = transition.custom_spawn_x;
 		custom_spawn_y = transition.custom_spawn_y;
+		*currentLevel_inout = currentLevel;
+		*currentRoom_inout = currentRoom;
 	}
+
+	return result;
 }

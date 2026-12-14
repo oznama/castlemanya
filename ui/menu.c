@@ -22,7 +22,7 @@ GameState menu_display()
     // Selector vars
     uint8_t option_count = 3;
     uint8_t selected_y;
-    uint8_t selected_option;
+    uint8_t selected_option = 0;
     // Rect selector animation vars (punto fijo Q8: 0..256, sin floats)
     RGBColor SELECTOR_COLOR_1 = {255, 0, 0};
     RGBColor SELECTOR_COLOR_2 = {68, 12, 8};

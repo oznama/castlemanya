@@ -1645,6 +1645,13 @@ int level_manager_load_room(uint8_t currentLevel, uint8_t currentRoom)
     return 0;
 }
 
+void level_manager_invalidate_texture_cache(void)
+{
+    s_cached_level = 0;
+    s_cached_tilename[0] = '\0';
+    s_background_count = 0;
+}
+
 void level_manager_spawn_player(uint8_t currentLevel, uint8_t currentRoom,
                                 uint8_t spawn_at_exit,
                                 int32_t custom_spawn_x, int32_t custom_spawn_y)

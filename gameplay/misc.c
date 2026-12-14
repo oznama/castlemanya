@@ -371,7 +371,13 @@ void misc_update(MiscObject *miscObject, const DynamicLevel *level)
 
 int calculate_percentage(uint8_t totalpx, int total, int current)
 {
-    return (int) (totalpx * current)/total;
+    if (total <= 0 || current <= 0)
+        return 0;
+
+    if (current >= total)
+        return totalpx;
+
+    return (int)(totalpx * current) / total;
 }
 
 void render_health_bar(uint16_t max_hp, uint16_t hp, uint8_t max_mp, uint8_t mp) {

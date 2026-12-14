@@ -66,6 +66,8 @@ Enemy *level_manager_get_current_enemies(uint8_t *out_count);
 /* Carga el tileset (con cache VRAM), fondos y construye el cuarto actual */
 int level_manager_load_room(uint8_t currentLevel, uint8_t currentRoom);
 
+void level_manager_invalidate_texture_cache(void);
+
 /* Copia el progreso en memoria; cargarlo antes de construir una room lo aplica al entrar. */
 int level_manager_set_progress_state(const LevelProgress *progress);
 int level_manager_get_progress_state(LevelProgress *progress);
