@@ -112,8 +112,16 @@ static AudioSfxSlot audio_sfx[AUDIO_SFX_COUNT] = {
 static uint8_t audio_vag_buffer[AUDIO_VAG_MAX_FILE_SIZE]
     __attribute__((aligned(AUDIO_SPU_DMA_BLOCK)));
 
-/* Estado de la pista CD-DA actual; 0 = detenida. */
-static uint8_t audio_current_track;
+/* Pista CD-DA deseada segun nivel/habitacion (0 = sin musica).
+ * Es la fuente de verdad para reanudar la musica tras lecturas del CD. */
+static uint8_t audio_desired_track;
+/* Pista CD-DA que el controlador esta reproduciendo ahora mismo (0 = detenida). */
+static uint8_t audio_playing_track;
+/* Ultima posicion fisica conocida de la pista en reproduccion (via CdlGetlocP),
+ * para reanudar la musica tras una lectura del CD sin volver al inicio. */
+static CdlLOCINFOP audio_last_locp;
+static uint8_t audio_last_locp_valid;
+static uint16_t audio_locp_poll_counter;
 
 static uint32_t vag_read_be32(const uint8_t *p)
 {
@@ -308,59 +316,147 @@ void audio_play_scream(void)
 
 int audio_stop_music(void)
 {
-    if (audio_current_track == 0)
+    audio_desired_track = 0;
+
+    if (audio_playing_track == 0)
         return AUDIO_OK;
 
-    if (!CdControlB(CdlPause, 0, 0))
+    /* Solo pausar si el controlador esta reproduciendo CD-DA; si una lectura ya
+     * lo detuvo, no emitir comandos innecesarios. */
+    if ((CdStatus() & CdlStatPlay) && !CdControlB(CdlPause, 0, 0))
     {
         /* No marcar como detenida si el comando fallo. */
         return AUDIO_ERROR_CD;
     }
 
-    audio_current_track = 0;
+    audio_playing_track = 0;
     return AUDIO_OK;
 }
 
-int audio_set_level_music(uint8_t level, uint8_t room)
+/* Traduce (nivel, habitacion) a su pista CD-DA; 0 = sin musica. */
+static uint8_t audio_track_for_room(uint8_t level, uint8_t room)
 {
-    uint8_t track;
-    uint8_t mode;
-    uint8_t play_track;
-
     switch (level)
     {
     case 1:
-        track = AUDIO_CDDA_LEVEL1_TRACK;
-        break;
+        return AUDIO_CDDA_LEVEL1_TRACK;
     case 2:
-        track = room == 6 ? AUDIO_CDDA_LEVEL2_ROOM6_TRACK : AUDIO_CDDA_LEVEL2_TRACK;
-        break;
+        return room == 6 ? AUDIO_CDDA_LEVEL2_ROOM6_TRACK : AUDIO_CDDA_LEVEL2_TRACK;
     default:
-        return audio_stop_music();
+        return 0;
     }
-    
-    if (audio_current_track == track)
-        return AUDIO_OK;
+}
+
+/* Inicia fisicamente una pista CD-DA (deteniendo la actual si corresponde).
+ * resume_at_position: si es distinto de 0 y hay una posicion valida guardada
+ * para esta misma pista, reanuda desde esa posicion en vez del inicio. */
+static int audio_start_track(uint8_t track, uint8_t resume_at_position)
+{
+    uint8_t mode;
+    uint8_t play_track;
+    uint8_t resume = 0;
+    CdlLOC loc;
 
     if (!cd_ensure_init())
         return AUDIO_ERROR_CD_INIT;
 
-    /* Detener cualquier pista previa antes de cambiar de musica. */
-    if (audio_current_track != 0)
+    /* Detener cualquier pista previa que siga sonando antes de cambiar de musica. */
+    if (audio_playing_track != 0 && (CdStatus() & CdlStatPlay))
     {
         if (!CdControlB(CdlPause, 0, 0))
             return AUDIO_ERROR_CD;
-        audio_current_track = 0;
     }
+    audio_playing_track = 0;
 
     mode = CdlModeDA | CdlModeRept;
     if (!CdControl(CdlSetmode, &mode, 0))
         return AUDIO_ERROR_CD;
 
-    play_track = track;
-    if (!CdControl(CdlPlay, &play_track, 0))
-        return AUDIO_ERROR_CD;
+    if (resume_at_position && audio_last_locp_valid)
+        resume = 1;
 
-    audio_current_track = track;
+    if (resume)
+    {
+        /* Reanudar en la ultima posicion fisica conocida (MSF absoluto). */
+        loc.minute = audio_last_locp.minute;
+        loc.second = audio_last_locp.second;
+        loc.sector = audio_last_locp.sector;
+        loc.track = track;
+
+        if (!CdControl(CdlSetloc, &loc, 0))
+            return AUDIO_ERROR_CD;
+        /* CdlPlay con pista 0 continua desde la posicion fijada por Setloc. */
+        play_track = 0;
+        if (!CdControl(CdlPlay, &play_track, 0))
+            return AUDIO_ERROR_CD;
+    }
+    else
+    {
+        play_track = track;
+        if (!CdControl(CdlPlay, &play_track, 0))
+            return AUDIO_ERROR_CD;
+    }
+
+    audio_last_locp_valid = 0;
+    audio_locp_poll_counter = 0;
+    audio_playing_track = track;
     return AUDIO_OK;
+}
+
+int audio_set_level_music(uint8_t level, uint8_t room)
+{
+    uint8_t track = audio_track_for_room(level, room);
+
+    /* Actualizar la pista deseada aunque este nivel no tenga musica (0). */
+    audio_desired_track = track;
+
+    if (track == 0)
+        return audio_stop_music();
+
+    /* Si el controlador sigue reproduciendo la pista correcta, no reiniciar. */
+    if (audio_playing_track == track && (CdStatus() & CdlStatPlay))
+        return AUDIO_OK;
+
+    /* Si se pide la misma pista que estaba sonando, reanudar en su posicion. */
+    return audio_start_track(track, audio_playing_track == track);
+}
+
+int audio_ensure_music(void)
+{
+    /* Reanudar la pista deseada si alguna lectura de CD detuvo la reproduccion.
+     * No reinicia si la pista correcta ya esta sonando ni si no hay musica deseada. */
+    uint8_t status;
+
+    if (audio_desired_track == 0)
+        return AUDIO_OK;
+
+    status = CdStatus();
+
+    /* Si el controlador sigue reproduciendo CD-DA (estado Play) y no esta
+     * ocupado leyendo/buscando, la musica deseada continua activa. Aprovechar
+     * para refrescar periodicamente la posicion fisica de la pista. */
+    if ((status & CdlStatPlay) && !(status & (CdlStatSeek | CdlStatRead)))
+    {
+        audio_playing_track = audio_desired_track;
+
+        if (++audio_locp_poll_counter >= 15)
+        {
+            audio_locp_poll_counter = 0;
+            if (CdControl(CdlGetlocP, 0, (uint8_t *)&audio_last_locp))
+                audio_last_locp_valid = 1;
+        }
+
+        return AUDIO_OK;
+    }
+
+    /* Las lecturas del CD (texturas, fondos, enemigos) dejan el controlador en
+     * estado Read/Seek o idle y detienen el CD-DA: reanudar la pista deseada. */
+    if (audio_playing_track == audio_desired_track &&
+        (status & (CdlStatSeek | CdlStatRead)))
+    {
+        /* El controlador esta ocupado; intentar de nuevo en el proximo frame. */
+        return AUDIO_OK;
+    }
+
+    return audio_start_track(audio_desired_track, audio_playing_track == audio_desired_track);
 }

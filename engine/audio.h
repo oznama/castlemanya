@@ -31,10 +31,16 @@ void audio_play_lash(void);
 void audio_play_land(void);
 void audio_play_scream(void);
 
-/* Inicia, cambia o detiene la musica de fondo CD-DA segun el nivel.
- * level == 1 reproduce la pista 2 en bucle; cualquier otro nivel detiene la musica.
+/* Inicia, cambia o detiene la musica de fondo CD-DA segun nivel y habitacion.
+ * Cada nivel/habitacion puede mapear a una pista; si no hay pista para esa
+ * habitacion se usa la pista del nivel; si el nivel no tiene musica se detiene.
  * No reinicia la pista si ya esta sonando la misma. Devuelve AUDIO_OK o error. */
 int audio_set_level_music(uint8_t level, uint8_t room);
+
+/* Comprueba si la musica CD-DA deseada sigue sonando. Si una lectura del CD la
+ * interrumpio, la reanuda/reinicia. Llamar periodicamente desde el bucle de
+ * gameplay (barato: no emite comandos si la pista sigue activa). */
+int audio_ensure_music(void);
 
 /* Detiene la musica CD-DA activa. */
 int audio_stop_music(void);

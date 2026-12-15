@@ -183,7 +183,6 @@ GameState gameplay_main(uint8_t *currentLevel_inout, uint8_t *currentRoom_inout)
 	int32_t custom_spawn_x = -1;
 	int32_t custom_spawn_y = -1;
 	uint8_t previous_level = 0;
-	uint8_t music_level_pending = 0;
 
 	while (currentLevel >= 1 && currentLevel <= LEVELS_COUNT)
 	{
@@ -192,8 +191,6 @@ GameState gameplay_main(uint8_t *currentLevel_inout, uint8_t *currentRoom_inout)
 		{
 			loader_show();
 			previous_level = currentLevel;
-			/* La musica del nivel se inicia tras cargar sus recursos iniciales. */
-			music_level_pending = 1;
 		}
 
 		if (enemy_system_init(currentLevel, currentRoom) != 0)
@@ -216,15 +213,13 @@ GameState gameplay_main(uint8_t *currentLevel_inout, uint8_t *currentRoom_inout)
 			break;
 		}
 
-		/* Iniciar/cambiar la musica CD-DA del nivel solo cuando se entra a un nuevo
-		 * nivel, nunca en cada cambio de sala. */
-		if (music_level_pending)
+		/* Elegir la musica CD-DA del nivel/habitacion tras cargar sus recursos iniciales.
+		 * audio_set_level_music no reinicia si la pista correcta ya esta sonando, por
+		 * lo que es seguro llamarlo en cada transicion de sala. */
+		if (audio_set_level_music(currentLevel, currentRoom) != AUDIO_OK)
 		{
-			if (audio_set_level_music(currentLevel, currentRoom) != AUDIO_OK)
-			{
-				printf("Error iniciando la musica del Nivel %u\n", (unsigned)currentLevel);
-			}
-			music_level_pending = 0;
+			printf("Error iniciando la musica del Nivel %u Room %u\n",
+				(unsigned)currentLevel, (unsigned)currentRoom);
 		}
 
 		/* 2. Ubicar a Many en la posición de spawn adecuada */
@@ -263,6 +258,11 @@ GameState gameplay_main(uint8_t *currentLevel_inout, uint8_t *currentRoom_inout)
 		{
 			uint16_t held_buttons;
 			uint16_t pressed_buttons;
+
+			/* Las lecturas de CD (texturas, fondos, enemigos) pueden interrumpir el
+			 * CD-DA; reanudar la pista deseada si se detuvo. Barato si sigue sonando. */
+			audio_ensure_music();
+
 			input_read(&held_buttons, &pressed_buttons, buttons_history);
 
 			/* 1. Prioridad máxima al banner activo: solo procesar diálogo/evento */
