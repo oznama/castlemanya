@@ -4,6 +4,7 @@
 #include <psxpad.h>
 
 #include "many.h"
+#include "../engine/audio.h"
 #include "../engine/cd_loader.h"
 #include "../graphics/graphic.h"
 #include "../helpers/level/level_generator.h"
@@ -90,6 +91,10 @@ static uint8_t highjump_input_timer;
 static uint8_t landing_timer;
 static uint8_t hurt_timer;
 static uint8_t invulnerable_timer;
+
+/* Marca por ataque para no repetir el SFX del latigo mientras la ventana activa
+ * permanece abierta; se reinicia al salir del estado de ataque. */
+static uint8_t lash_sfx_played;
 
 static int32_t y_velocity;
 static int32_t x_velocity;
@@ -361,6 +366,7 @@ void many_reset_spawn(void)
     landing_timer = 0;
     hurt_timer = 0;
     invulnerable_timer = 0;
+    lash_sfx_played = 0;
     death_x_velocity = 0;
     death_lift_remaining = 0;
     death_many_up = 0;
@@ -751,6 +757,18 @@ GameState many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, 
             many_change_state(many.current_state == MANY_STATE_ATTACK ? MANY_STATE_IDLE : MANY_STATE_CROUNCH);
         else
             many_change_state(y_velocity > 0 ? MANY_STATE_FALL : MANY_STATE_JUMP);
+    }
+
+    /* Sincronizar el SFX del latigo con la ventana activa del ataque (fotograma 2+).
+     * No se llama desde many_draw_whip (render). */
+    if (many.current_state != MANY_STATE_ATTACK && many.current_state != MANY_STATE_ATTACK_CROUNCH)
+    {
+        lash_sfx_played = 0;
+    }
+    else if (many_get_whip_hitbox(0, 0, 0, 0) && !lash_sfx_played)
+    {
+        audio_play_lash();
+        lash_sfx_played = 1;
     }
 
     if (invulnerable_timer > 0)

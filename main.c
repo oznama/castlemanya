@@ -6,6 +6,7 @@
 
 #include "ui/gameplay.h"
 #include "gameplay/many.h"
+#include "engine/audio.h"
 #include "engine/cd_loader.h"
 #include "graphics/graphic.h"
 #include "helpers/level/level_manager.h"
@@ -78,6 +79,13 @@ int main()
 
 	/* Respaldo para CONTINUE al arrancar sin una partida previa cargada. */
 	many_reset_new_game();
+
+	/* Inicializacion unica del audio (SPU + carga del VAG del latigo). */
+	// if (audio_init() != AUDIO_OK)
+	// {
+	// 	printf("Error inicializando el sistema de audio\n");
+	// }
+
 	/* Bucle de estados: menú -> juego -> (game over) -> menú ... */
 	for (;;)
 	{
@@ -103,6 +111,9 @@ int main()
 		currentState = gameplay_main(&currentLevel, &currentRoom);
 		if (currentState == GAME_STATE_GAMEOVER)
 			game_over_display();
+
+		/* Asegurar que la musica no continue al volver al menu. */
+		audio_stop_music();
 	}
 
 	return 0;

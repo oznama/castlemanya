@@ -1,4 +1,5 @@
 #include <stdint.h>
+#include <string.h>
 
 #include <psxcd.h>
 #include <psxgpu.h>
@@ -13,7 +14,7 @@
 static uint32_t cd_raw_buffer[CD_BUFFER_SIZE / sizeof(uint32_t)];
 static uint8_t cd_initialized;
 
-static int cd_ensure_init(void)
+int cd_ensure_init(void)
 {
 	if (!cd_initialized)
 	{
@@ -101,4 +102,27 @@ char* cd_read_txt(const char* path)
 	text_buffer[file_size] = '\0';
 
 	return text_buffer;
+}
+
+int cd_read_binary(const char *path, void *buffer, uint32_t capacity, uint32_t *out_size)
+{
+	int file_size = 0;
+	int read_status;
+
+	if (!buffer)
+		return -1;
+
+	read_status = cd_read_file_to_buffer(path, &file_size);
+	if (read_status != 0)
+		return read_status;
+
+	if ((uint32_t)file_size > capacity)
+		return -4;
+
+	memcpy(buffer, cd_raw_buffer, (size_t)file_size);
+
+	if (out_size)
+		*out_size = (uint32_t)file_size;
+
+	return 0;
 }

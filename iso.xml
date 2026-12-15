@@ -129,6 +129,11 @@
 						</dir>
 					</dir>
 				</dir>
+				<dir name="SOUNDS" source="${PROJECT_SOURCE_DIR}/assets/sounds">
+					<dir name="SFX" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx">
+						<file name="LASH.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/lash.vag" />
+					</dir>
+				</dir>
 			</dir>
 
 			<dummy sectors="1024"/>
@@ -141,5 +146,6 @@
 		or MP3 format (using WAV or FLAC is highly recommended to preserve
 		audio quality if you have a lossless copy of the source track).
 	-->
-	<!--<track type="audio" source="${PROJECT_SOURCE_DIR}/track2.wav" />-->
+	<!-- Pista 2: musica del nivel 1 (mantener sincronizado con AUDIO_CDDA_LEVEL1_TRACK en engine/audio.h) -->
+	<track type="audio" source="${PROJECT_SOURCE_DIR}/assets/sounds/music/castle-intro.wav" />
 </iso_project>

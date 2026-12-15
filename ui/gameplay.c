@@ -5,6 +5,7 @@
 #include "gameplay.h"
 #include "pause_menu.h"
 #include "event_banner.h"
+#include "../engine/audio.h"
 #include "../engine/cd_loader.h"
 #include "../engine/input.h"
 #include "../engine/loader.h"
@@ -163,6 +164,13 @@ GameState gameplay_main(uint8_t *currentLevel_inout, uint8_t *currentRoom_inout)
 	graphic_init();
 	level_manager_invalidate_texture_cache();
 	input_init();
+
+	/* Idempotente: si main ya lo inicializo, no repite SpuInit ni la carga del VAG. */
+	if (audio_init() != AUDIO_OK)
+	{
+		printf("Error inicializando el sistema de audio\n");
+	}
+
 	many_load_assets();
 	door_init();
 	misc_init();
@@ -175,6 +183,7 @@ GameState gameplay_main(uint8_t *currentLevel_inout, uint8_t *currentRoom_inout)
 	int32_t custom_spawn_x = -1;
 	int32_t custom_spawn_y = -1;
 	uint8_t previous_level = 0;
+	uint8_t music_level_pending = 0;
 
 	while (currentLevel >= 1 && currentLevel <= LEVELS_COUNT)
 	{
@@ -183,6 +192,8 @@ GameState gameplay_main(uint8_t *currentLevel_inout, uint8_t *currentRoom_inout)
 		{
 			loader_show();
 			previous_level = currentLevel;
+			/* La musica del nivel se inicia tras cargar sus recursos iniciales. */
+			music_level_pending = 1;
 		}
 
 		if (enemy_system_init(currentLevel, currentRoom) != 0)
@@ -203,6 +214,17 @@ GameState gameplay_main(uint8_t *currentLevel_inout, uint8_t *currentRoom_inout)
 		{
 			printf("Error cargando el retrato de Many desde Many-face.tim\n");
 			break;
+		}
+
+		/* Iniciar/cambiar la musica CD-DA del nivel solo cuando se entra a un nuevo
+		 * nivel, nunca en cada cambio de sala. */
+		if (music_level_pending)
+		{
+			if (audio_set_level_music(currentLevel) != AUDIO_OK)
+			{
+				printf("Error iniciando la musica del Nivel %u\n", (unsigned)currentLevel);
+			}
+			music_level_pending = 0;
 		}
 
 		/* 2. Ubicar a Many en la posición de spawn adecuada */
@@ -397,6 +419,9 @@ GameState gameplay_main(uint8_t *currentLevel_inout, uint8_t *currentRoom_inout)
 		*currentLevel_inout = currentLevel;
 		*currentRoom_inout = currentRoom;
 	}
+
+	/* Al abandonar el nivel (salida, game over o error de carga) detener la musica. */
+	audio_stop_music();
 
 	return result;
 }
