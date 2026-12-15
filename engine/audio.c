@@ -13,33 +13,45 @@
  *
  * - Los primeros 4 KiB (0x0000..0x0FFF) estan reservados por la consola y
  *   psxspu (buffers de captura + sample dummy de 16 bytes en 0x1000).
- * - Canal SPU reservado para SFX: canal 0. Ningun otro sistema debe usarlo.
- * - Sample del latigo (LASH.VAG) cargado una sola vez en SPU RAM:
- *     direccion 0x1010, tamano de transferencia 3008 bytes (47 bloques de 64),
- *     ocupando 0x1010..0x1BD0. La region queda reservada en exclusiva.
- * - El resto de SPU RAM queda libre. La musica se reproduce como CD-DA desde el
+ * - Voces SPU reservadas para SFX (una voz por efecto, de modo que dos efectos
+ *   distintos nunca se cortan entre si cuando sus eventos coinciden):
+ *     canal 0 -> LASH.VAG   (latigo)
+ *     canal 1 -> LAND.VAG   (aterrizaje)
+ *     canal 2 -> SCREAM.VAG (dano recibido)
+ *   Ningun otro sistema debe usar estos canales. Si un mismo efecto se vuelve a
+ *   disparar mientras suena, se reinicia en su propia voz (comportamiento
+ *   esperado para ataques/golpes consecutivos).
+ * - Muestras cargadas una sola vez en SPU RAM, asignadas secuencialmente desde
+ *   la direccion 0x1010 (despues del sample dummy del SDK en 0x1000), con cada
+ *   inicio alineado a 64 bytes y cada transferencia redondeada a bloques DMA de
+ *   64 bytes (tamanos maximos actuales):
+ *     LASH.VAG   : 3008 bytes -> 0x1040..0x1C00
+ *     LAND.VAG   : 3840 bytes -> 0x1C00..0x2B00
+ *     SCREAM.VAG : 3968 bytes -> 0x2B00..0x3A80
+ *   El resto de SPU RAM queda libre. La musica se reproduce como CD-DA desde el
  *   disco (no consume SPU RAM).
  * - Volumen: SFX al 75 % (0x3000 por lado), CD-DA con SpuSetCommonCDVolume a
  *   0x7fff/0x7fff (nivel maximo) y master a 0x3fff/0x3fff (unidad).
  */
 
-/* Canal SPU reservado para efectos de sonido. */
-#define AUDIO_SFX_CHANNEL 0u
-#define AUDIO_SFX_CHANNEL_MASK (1u << AUDIO_SFX_CHANNEL)
+/* Voces SPU reservadas para efectos de sonido. */
+#define AUDIO_SFX_CHANNEL_LASH 0u
+#define AUDIO_SFX_CHANNEL_LAND 1u
+#define AUDIO_SFX_CHANNEL_SCREAM 2u
+#define AUDIO_SFX_CHANNEL_MASK ((1u << AUDIO_SFX_CHANNEL_LASH) | \
+                                (1u << AUDIO_SFX_CHANNEL_LAND) | \
+                                (1u << AUDIO_SFX_CHANNEL_SCREAM))
 
 /* Direccion de inicio en SPU RAM, despues del espacio reservado por el SDK. */
 #define AUDIO_SPU_START_ADDR 0x1010u
 #define AUDIO_SPU_RAM_SIZE 0x80000u
 
-/* Limite estatico para la copia del VAG en RAM principal (suficiente para LASH.VAG). */
+/* Limite estatico para la copia del VAG en RAM principal (suficiente para un SFX). */
 #define AUDIO_VAG_MAX_FILE_SIZE 32768u
 /* Tamano maximo de una transferencia ya alineada a bloques de 64 bytes. */
 #define AUDIO_VAG_MAX_TRANSFER_SIZE 32768u
 /* El DMA de SPU transfiere en bloques de 64 bytes. */
 #define AUDIO_SPU_DMA_BLOCK 64u
-
-/* Ruta del SFX en la imagen (ver iso.xml). */
-#define AUDIO_LASH_PATH "\\ASSETS\\SOUNDS\\SFX\\LASH.VAG"
 
 /* Volumen de SFX por lado (15-bit, 0x3fff = unidad). */
 #define AUDIO_SFX_VOLUME 0x3000
@@ -68,12 +80,35 @@ typedef struct
     char name[16];
 } VagHeader;
 
-static uint8_t audio_spu_initialized;
-static uint8_t audio_sfx_loaded;
-static uint32_t audio_sfx_spu_addr;
-static uint32_t audio_sfx_sample_rate;
+typedef enum
+{
+    AUDIO_SFX_LASH = 0,
+    AUDIO_SFX_LAND,
+    AUDIO_SFX_SCREAM,
+    AUDIO_SFX_COUNT
+} AudioSfxId;
 
-/* Buffer estatico alineado a 64 bytes para la copia ADPCM del VAG. */
+typedef struct
+{
+    const char *path;
+    uint8_t channel;
+    uint8_t loaded;
+    uint32_t spu_addr;
+    uint32_t sample_rate;
+} AudioSfxSlot;
+
+static uint8_t audio_spu_initialized;
+static uint32_t audio_spu_next_addr = AUDIO_SPU_START_ADDR;
+
+/* Un slot por efecto; cada uno conserva su direccion SPU y tasa de muestreo. */
+static AudioSfxSlot audio_sfx[AUDIO_SFX_COUNT] = {
+    {"\\ASSETS\\SOUNDS\\SFX\\LASH.VAG", AUDIO_SFX_CHANNEL_LASH, 0, 0, 0},
+    {"\\ASSETS\\SOUNDS\\SFX\\LAND.VAG", AUDIO_SFX_CHANNEL_LAND, 0, 0, 0},
+    {"\\ASSETS\\SOUNDS\\SFX\\SCREAM.VAG", AUDIO_SFX_CHANNEL_SCREAM, 0, 0, 0},
+};
+
+/* Buffer estatico alineado a 64 bytes para la copia ADPCM del VAG (reutilizado
+ * secuencialmente: cada carga espera a que termine su DMA antes de la siguiente). */
 static uint8_t audio_vag_buffer[AUDIO_VAG_MAX_FILE_SIZE]
     __attribute__((aligned(AUDIO_SPU_DMA_BLOCK)));
 
@@ -137,20 +172,23 @@ static int audio_parse_vag(
     return AUDIO_OK;
 }
 
-static int audio_load_lash(void)
+static int audio_load_sfx(AudioSfxSlot *slot)
 {
     uint32_t file_size = 0;
     uint32_t payload_offset = 0;
     uint32_t payload_size = 0;
     uint32_t sample_rate = 0;
     uint32_t transfer_size;
-    uint32_t spu_addr = AUDIO_SPU_START_ADDR;
+    uint32_t spu_addr;
     int status;
 
-    if (audio_sfx_loaded)
+    if (!slot)
+        return AUDIO_ERROR_VAG_HEADER;
+
+    if (slot->loaded)
         return AUDIO_OK;
 
-    status = cd_read_binary(AUDIO_LASH_PATH, audio_vag_buffer,
+    status = cd_read_binary(slot->path, audio_vag_buffer,
                             AUDIO_VAG_MAX_FILE_SIZE, &file_size);
     if (status != 0)
         return AUDIO_ERROR_READ;
@@ -167,6 +205,10 @@ static int audio_load_lash(void)
     if (transfer_size > AUDIO_VAG_MAX_TRANSFER_SIZE)
         return AUDIO_ERROR_VAG_SIZE;
 
+    /* Inicio de cada sample alineado a 64 bytes (satisface la alineacion de 8
+     * bytes exigida por la SPU y la de DMA). */
+    spu_addr = (audio_spu_next_addr + AUDIO_SPU_DMA_BLOCK - 1) &
+               ~(AUDIO_SPU_DMA_BLOCK - 1);
     if (spu_addr + transfer_size > AUDIO_SPU_RAM_SIZE)
         return AUDIO_ERROR_SPU_SPACE;
 
@@ -184,16 +226,44 @@ static int audio_load_lash(void)
     SpuWrite((const uint32_t *)audio_vag_buffer, transfer_size);
     SpuIsTransferCompleted(SPU_TRANSFER_WAIT);
 
-    audio_sfx_spu_addr = spu_addr;
-    audio_sfx_sample_rate = sample_rate;
-    audio_sfx_loaded = 1;
+    slot->spu_addr = spu_addr;
+    slot->sample_rate = sample_rate;
+    slot->loaded = 1;
+    audio_spu_next_addr = spu_addr + transfer_size;
 
     return AUDIO_OK;
+}
+
+static void audio_play_sfx_slot(const AudioSfxSlot *slot)
+{
+    uint8_t ch;
+
+    if (!slot || !slot->loaded)
+        return;
+
+    ch = slot->channel;
+
+    /* Detener la voz antes de reiniciar el sample. */
+    SpuSetKey(0, 1u << ch);
+
+    SPU_CH_FREQ(ch) = getSPUSampleRate(slot->sample_rate);
+    SPU_CH_ADDR(ch) = getSPUAddr(slot->spu_addr);
+
+    SPU_CH_VOL_L(ch) = AUDIO_SFX_VOLUME;
+    SPU_CH_VOL_R(ch) = AUDIO_SFX_VOLUME;
+
+    /* Envolvente deshabilitada (igual que en vagsample del SDK): el sample
+     * suena una vez hasta el final. */
+    SPU_CH_ADSR1(ch) = 0x00ff;
+    SPU_CH_ADSR2(ch) = 0x0000;
+
+    SpuSetKey(1, 1u << ch);
 }
 
 int audio_init(void)
 {
     int status;
+    uint32_t i;
 
     if (!audio_spu_initialized)
     {
@@ -205,46 +275,35 @@ int audio_init(void)
     SpuSetCommonMasterVolume(AUDIO_MASTER_VOLUME, AUDIO_MASTER_VOLUME);
     SpuSetCommonCDVolume(AUDIO_CD_VOLUME, AUDIO_CD_VOLUME);
 
-    /* El canal SFX parte detenido. */
+    /* Todas las voces SFX parten detenidas. */
     SpuSetKey(0, AUDIO_SFX_CHANNEL_MASK);
-
-    if (audio_sfx_loaded)
-        return AUDIO_OK;
 
     if (!cd_ensure_init())
         return AUDIO_ERROR_CD_INIT;
 
-    status = audio_load_lash();
-    if (status != AUDIO_OK)
-        return status;
+    for (i = 0; i < AUDIO_SFX_COUNT; i++)
+    {
+        status = audio_load_sfx(&audio_sfx[i]);
+        if (status != AUDIO_OK)
+            return status;
+    }
 
     return AUDIO_OK;
 }
 
 void audio_play_lash(void)
 {
-    uint16_t pitch;
+    audio_play_sfx_slot(&audio_sfx[AUDIO_SFX_LASH]);
+}
 
-    if (!audio_sfx_loaded)
-        return;
+void audio_play_land(void)
+{
+    audio_play_sfx_slot(&audio_sfx[AUDIO_SFX_LAND]);
+}
 
-    /* Detener el canal antes de reiniciar el sample. */
-    SpuSetKey(0, AUDIO_SFX_CHANNEL_MASK);
-
-    pitch = getSPUSampleRate(audio_sfx_sample_rate);
-
-    SPU_CH_FREQ(AUDIO_SFX_CHANNEL) = pitch;
-    SPU_CH_ADDR(AUDIO_SFX_CHANNEL) = getSPUAddr(audio_sfx_spu_addr);
-
-    SPU_CH_VOL_L(AUDIO_SFX_CHANNEL) = AUDIO_SFX_VOLUME;
-    SPU_CH_VOL_R(AUDIO_SFX_CHANNEL) = AUDIO_SFX_VOLUME;
-
-    /* Envolvente deshabilitada (igual que en vagsample del SDK): el sample
-     * suena una vez hasta el final. */
-    SPU_CH_ADSR1(AUDIO_SFX_CHANNEL) = 0x00ff;
-    SPU_CH_ADSR2(AUDIO_SFX_CHANNEL) = 0x0000;
-
-    SpuSetKey(1, AUDIO_SFX_CHANNEL_MASK);
+void audio_play_scream(void)
+{
+    audio_play_sfx_slot(&audio_sfx[AUDIO_SFX_SCREAM]);
 }
 
 int audio_stop_music(void)
@@ -262,17 +321,24 @@ int audio_stop_music(void)
     return AUDIO_OK;
 }
 
-int audio_set_level_music(uint8_t level)
+int audio_set_level_music(uint8_t level, uint8_t room)
 {
     uint8_t track;
     uint8_t mode;
     uint8_t play_track;
 
-    if (level == 1)
+    switch (level)
+    {
+    case 1:
         track = AUDIO_CDDA_LEVEL1_TRACK;
-    else
+        break;
+    case 2:
+        track = room == 6 ? AUDIO_CDDA_LEVEL2_ROOM6_TRACK : AUDIO_CDDA_LEVEL2_TRACK;
+        break;
+    default:
         return audio_stop_music();
-
+    }
+    
     if (audio_current_track == track)
         return AUDIO_OK;
 

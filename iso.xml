@@ -132,6 +132,8 @@
 				<dir name="SOUNDS" source="${PROJECT_SOURCE_DIR}/assets/sounds">
 					<dir name="SFX" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx">
 						<file name="LASH.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/lash.vag" />
+						<file name="LAND.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/land.vag" />
+						<file name="SCREAM.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/scream.vag" />
 					</dir>
 				</dir>
 			</dir>
@@ -148,4 +150,8 @@
 	-->
 	<!-- Pista 2: musica del nivel 1 (mantener sincronizado con AUDIO_CDDA_LEVEL1_TRACK en engine/audio.h) -->
 	<track type="audio" source="${PROJECT_SOURCE_DIR}/assets/sounds/music/castle-intro.wav" />
+	<!-- Pista 3: musica del nivel 2 -->
+	<track type="audio" source="${PROJECT_SOURCE_DIR}/assets/sounds/music/dark-palace-of-waterfalls.wav" />
+	<!-- Pista 4: musica del nivel 2 room 6 -->
+	<track type="audio" source="${PROJECT_SOURCE_DIR}/assets/sounds/music/iori-theme.wav" />
 </iso_project>

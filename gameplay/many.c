@@ -707,6 +707,8 @@ GameState many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, 
             landed_this_frame = 1;
             backdash_remaining = 0;
             many_change_state(MANY_STATE_CROUNCH);
+            /* SFX de aterrizaje: una sola vez por caida real. */
+            audio_play_land();
         }
 
         many.can_double_jump = many.reliq.has_double_jump;
@@ -951,6 +953,9 @@ void many_take_damage(MANY_OBJECT *many_ptr, uint16_t damage, int32_t source_x)
 
     /* Activar estado de daño */
     many_change_state(MANY_STATE_HURT);
+
+    /* SFX de daño: solo tras pasar las validaciones de many_take_damage. */
+    audio_play_scream();
 
     /* Duración de la animación de dolor y de los frames de invulnerabilidad (i-frames) */
     hurt_timer = HURT_KNOCKBACK_FRAMES;

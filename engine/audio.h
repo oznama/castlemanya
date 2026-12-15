@@ -17,19 +17,24 @@ typedef enum
 /* Pista CD-DA de la musica del nivel 1 en la imagen (ver iso.xml).
  * Debe coincidir con el orden de <track> en iso.xml: pista 1 datos, pista 2 audio. */
 #define AUDIO_CDDA_LEVEL1_TRACK 2
+#define AUDIO_CDDA_LEVEL2_TRACK 3
+#define AUDIO_CDDA_LEVEL2_ROOM6_TRACK 4
 
-/* Inicializa la SPU una sola vez y carga en SPU RAM el SFX del latigo
- * (\\ASSETS\\SFX\\LASH.VAG). Debe llamarse antes de reproducir musica CD-DA.
+/* Inicializa la SPU una sola vez y carga en SPU RAM los SFX del latigo,
+ * aterrizaje y dano (\\ASSETS\\SOUNDS\\SFX\\LASH.VAG, LAND.VAG, SCREAM.VAG).
+ * Debe llamarse antes de reproducir musica CD-DA.
  * Devuelve AUDIO_OK o un codigo de error negativo. */
 int audio_init(void);
 
-/* Reproduce una vez el SFX del latigo en el canal SPU reservado. */
+/* Reproducen una vez su efecto en su voz SPU reservada (canal 0/1/2). */
 void audio_play_lash(void);
+void audio_play_land(void);
+void audio_play_scream(void);
 
 /* Inicia, cambia o detiene la musica de fondo CD-DA segun el nivel.
  * level == 1 reproduce la pista 2 en bucle; cualquier otro nivel detiene la musica.
  * No reinicia la pista si ya esta sonando la misma. Devuelve AUDIO_OK o error. */
-int audio_set_level_music(uint8_t level);
+int audio_set_level_music(uint8_t level, uint8_t room);
 
 /* Detiene la musica CD-DA activa. */
 int audio_stop_music(void);

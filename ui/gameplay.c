@@ -220,7 +220,7 @@ GameState gameplay_main(uint8_t *currentLevel_inout, uint8_t *currentRoom_inout)
 		 * nivel, nunca en cada cambio de sala. */
 		if (music_level_pending)
 		{
-			if (audio_set_level_music(currentLevel) != AUDIO_OK)
+			if (audio_set_level_music(currentLevel, currentRoom) != AUDIO_OK)
 			{
 				printf("Error iniciando la musica del Nivel %u\n", (unsigned)currentLevel);
 			}
