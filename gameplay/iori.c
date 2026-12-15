@@ -447,6 +447,12 @@ void iori_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t level_w, 
         return;
 
     MANY_OBJECT *many = many_get_instance();
+
+    if(many->hp == 0) {
+        iori_change_state(enemy, IORI_STATE_IDLE);
+        return;
+    }
+
     DynamicLevel *level = level_manager_get_current_level();
 
     int32_t dx = many_x - enemy->x;

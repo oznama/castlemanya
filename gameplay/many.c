@@ -440,7 +440,21 @@ GameState many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, 
             }
             many.y = (uint32_t)(current_y * FIXED_ONE);
         } else {
-            if (death_timer % 10 == 0) many.y = (uint32_t)(current_y * FIXED_ONE);
+            ++death_timer;
+            if (death_timer % 6 == 0) many.y = (uint32_t)(current_y * FIXED_ONE);
+
+            if (death_timer < DEATH_ANIMATION_TIME)
+            {
+                uint8_t fade_level = (uint8_t)(
+                    (death_timer * GRAPHIC_FADE_STEPS + DEATH_ANIMATION_TIME - 1) /
+                    DEATH_ANIMATION_TIME);
+
+                graphic_fade_overlay(fade_level);
+            }
+            else
+            {
+                graphic_fade_overlay(GRAPHIC_FADE_BLACK);
+            }
         }
 
         if (death_x_velocity != 0)
@@ -449,7 +463,7 @@ GameState many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, 
             death_x_velocity -= 1;
         }
 
-        return ++death_timer == DEATH_ANIMATION_TIME ? GAME_STATE_GAMEOVER : GAME_STATE_GAME;
+        return death_timer == DEATH_ANIMATION_TIME ? GAME_STATE_GAMEOVER : GAME_STATE_GAME;
     }
 
     DynamicLevel *level = (DynamicLevel *)dynamic_level_ptr;
