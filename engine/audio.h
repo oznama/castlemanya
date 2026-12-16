@@ -14,15 +14,20 @@ typedef enum
     AUDIO_ERROR_CD = -6
 } AudioError;
 
-/* Pista CD-DA de la musica del nivel 1 en la imagen (ver iso.xml).
- * Debe coincidir con el orden de <track> en iso.xml: pista 1 datos, pista 2 audio. */
-#define AUDIO_CDDA_LEVEL1_TRACK 2
-#define AUDIO_CDDA_LEVEL2_TRACK 3
-#define AUDIO_CDDA_LEVEL2_ROOM6_TRACK 4
+/* Canal XA intercalado en \ASSETS\SOUNDS\MUSIC.XA (ver iso.xml).
+ * Coincide con el orden de canciones generado por xa-interleaver. */
+#define AUDIO_XA_LEVEL1_CHANNEL 0
+#define AUDIO_XA_LEVEL2_CHANNEL 1
+#define AUDIO_XA_LEVEL2_ROOM6_CHANNEL 2
+
+/* Segundo opcional desde el que se reinicia cada loop; 0 = desde el inicio. */
+#define AUDIO_XA_LEVEL1_LOOP_SECOND 43
+#define AUDIO_XA_LEVEL2_LOOP_SECOND 0
+#define AUDIO_XA_LEVEL2_ROOM6_LOOP_SECOND 26
 
 /* Inicializa la SPU una sola vez y carga en SPU RAM los SFX del latigo,
  * aterrizaje y dano (\\ASSETS\\SOUNDS\\SFX\\LASH.VAG, LAND.VAG, SCREAM.VAG).
- * Debe llamarse antes de reproducir musica CD-DA.
+ * Debe llamarse antes de reproducir musica XA.
  * Devuelve AUDIO_OK o un codigo de error negativo. */
 int audio_init(void);
 
@@ -31,16 +36,20 @@ void audio_play_lash(void);
 void audio_play_land(void);
 void audio_play_scream(void);
 
-/* Inicia, cambia o detiene la musica de fondo CD-DA segun nivel y habitacion.
- * Cada nivel/habitacion puede mapear a una pista; si no hay pista para esa
- * habitacion se usa la pista del nivel; si el nivel no tiene musica se detiene.
- * No reinicia la pista si ya esta sonando la misma. Devuelve AUDIO_OK o error. */
+/* Inicia, cambia o detiene la musica de fondo XA segun nivel y habitacion.
+ * Cada nivel/habitacion puede mapear a un canal del archivo intercalado;
+ * si el nivel no tiene musica se detiene. No reinicia el canal si ya esta
+ * sonando la misma cancion. Devuelve AUDIO_OK o error. */
 int audio_set_level_music(uint8_t level, uint8_t room);
 
-/* Comprueba si la musica CD-DA deseada sigue sonando. Si una lectura del CD la
- * interrumpio, la reanuda/reinicia. Llamar periodicamente desde el bucle de
- * gameplay (barato: no emite comandos si la pista sigue activa). */
+/* Pausa/reanuda el XA conservando su posicion aproximada por contador VBlank. */
+int audio_pause_music(void);
+int audio_resume_music(void);
+
+/* Comprueba si la musica XA deseada sigue sonando. Si una lectura del CD la
+ * interrumpio, la reanuda desde la posicion estimada. Respeta las pausas
+ * explicitas. Llamar periodicamente desde el bucle de gameplay. */
 int audio_ensure_music(void);
 
-/* Detiene la musica CD-DA activa. */
+/* Detiene la musica XA activa. */
 int audio_stop_music(void);

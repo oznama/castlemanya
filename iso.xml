@@ -130,6 +130,7 @@
 					</dir>
 				</dir>
 				<dir name="SOUNDS" source="${PROJECT_SOURCE_DIR}/assets/sounds">
+					<file name="MUSIC.XA" type="xa" source="${PROJECT_SOURCE_DIR}/assets/sounds/music/music.xa"/>
 					<dir name="SFX" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx">
 						<file name="LASH.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/lash.vag" />
 						<file name="LAND.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/land.vag" />
@@ -142,16 +143,4 @@
 		</directory_tree>
 	</track>
 
-	<!--
-		CD-DA tracks can be added to the CD image by using one or more <track>
-		tags. The source attribute must be a path to an audio file in WAV, FLAC
-		or MP3 format (using WAV or FLAC is highly recommended to preserve
-		audio quality if you have a lossless copy of the source track).
-	-->
-	<!-- Pista 2: musica del nivel 1 (mantener sincronizado con AUDIO_CDDA_LEVEL1_TRACK en engine/audio.h) -->
-	<track type="audio" source="${PROJECT_SOURCE_DIR}/assets/sounds/music/castle-intro.wav" />
-	<!-- Pista 3: musica del nivel 2 -->
-	<track type="audio" source="${PROJECT_SOURCE_DIR}/assets/sounds/music/dark-palace-of-waterfalls.wav" />
-	<!-- Pista 4: musica del nivel 2 room 6 -->
-	<track type="audio" source="${PROJECT_SOURCE_DIR}/assets/sounds/music/iori-theme.wav" />
 </iso_project>

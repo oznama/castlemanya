@@ -3,6 +3,7 @@
 
 #include <psxcd.h>
 #include <psxspu.h>
+#include <psxgpu.h>
 #include <hwregs_c.h>
 
 #include "audio.h"
@@ -28,10 +29,10 @@
  *     LASH.VAG   : 3008 bytes -> 0x1040..0x1C00
  *     LAND.VAG   : 3840 bytes -> 0x1C00..0x2B00
  *     SCREAM.VAG : 3968 bytes -> 0x2B00..0x3A80
- *   El resto de SPU RAM queda libre. La musica se reproduce como CD-DA desde el
- *   disco (no consume SPU RAM).
- * - Volumen: SFX al 75 % (0x3000 por lado), CD-DA con SpuSetCommonCDVolume a
- *   0x7fff/0x7fff (nivel maximo) y master a 0x3fff/0x3fff (unidad).
+ *   El resto de SPU RAM queda libre. La musica se reproduce como XA-ADPCM
+ *   desde el disco (no consume SPU RAM).
+ * - Volumen: SFX al 75 % (0x3000 por lado). El volumen de la salida XA usa el
+ *   mezclador CD de la SPU a 0x7fff/0x7fff y master a 0x3fff/0x3fff.
  */
 
 /* Voces SPU reservadas para efectos de sonido. */
@@ -55,7 +56,7 @@
 
 /* Volumen de SFX por lado (15-bit, 0x3fff = unidad). */
 #define AUDIO_SFX_VOLUME 0x3000
-/* Volumen CD-DA en el mezclador de la SPU (0x7fff = maximo). */
+/* Volumen XA/CD en el mezclador de la SPU (0x7fff = maximo). */
 #define AUDIO_CD_VOLUME 0x7fff
 /* Volumen master de la SPU (0x3fff = unidad). */
 #define AUDIO_MASTER_VOLUME 0x3fff
@@ -112,16 +113,37 @@ static AudioSfxSlot audio_sfx[AUDIO_SFX_COUNT] = {
 static uint8_t audio_vag_buffer[AUDIO_VAG_MAX_FILE_SIZE]
     __attribute__((aligned(AUDIO_SPU_DMA_BLOCK)));
 
-/* Pista CD-DA deseada segun nivel/habitacion (0 = sin musica).
- * Es la fuente de verdad para reanudar la musica tras lecturas del CD. */
-static uint8_t audio_desired_track;
-/* Pista CD-DA que el controlador esta reproduciendo ahora mismo (0 = detenida). */
-static uint8_t audio_playing_track;
-/* Ultima posicion fisica conocida de la pista en reproduccion (via CdlGetlocP),
- * para reanudar la musica tras una lectura del CD sin volver al inicio. */
-static CdlLOCINFOP audio_last_locp;
-static uint8_t audio_last_locp_valid;
-static uint16_t audio_locp_poll_counter;
+/* Musica XA deseada segun nivel/habitacion (0-31 o 0xFF = sin musica). */
+static uint8_t audio_desired_channel = 0xff;
+static uint8_t audio_playing_channel;
+static uint8_t audio_playing;
+static uint8_t audio_paused;
+static volatile uint32_t audio_xa_frame_counter;
+static uint32_t audio_xa_start_ms;
+static CdlFILE audio_xa_file;
+static uint8_t audio_xa_file_found;
+static uint8_t audio_xa_vblank_registered;
+
+#define AUDIO_XA_DURATION_COUNT 3
+#define AUDIO_XA_STRIDE 8
+static const uint32_t audio_xa_duration_ms[AUDIO_XA_DURATION_COUNT] =
+    { 104000u, 166000u, 122000u };
+static const uint32_t audio_xa_loop_ms[AUDIO_XA_DURATION_COUNT] =
+    { AUDIO_XA_LEVEL1_LOOP_SECOND * 1000u,
+      AUDIO_XA_LEVEL2_LOOP_SECOND * 1000u,
+      AUDIO_XA_LEVEL2_ROOM6_LOOP_SECOND * 1000u };
+
+static void audio_xa_vblank(void)
+{
+    if (audio_playing && !audio_paused)
+        ++audio_xa_frame_counter;
+}
+
+static int audio_start_xa_channel(
+    uint8_t channel,
+    uint32_t start_ms,
+    uint8_t reset_frame_counter);
+static uint32_t audio_xa_position_ms(void);
 
 static uint32_t vag_read_be32(const uint8_t *p)
 {
@@ -279,7 +301,13 @@ int audio_init(void)
         audio_spu_initialized = 1;
     }
 
-    /* Volumen general de la mezcla y del CD-DA. */
+    if (!audio_xa_vblank_registered)
+    {
+        VSyncCallback(&audio_xa_vblank);
+        audio_xa_vblank_registered = 1;
+    }
+
+    /* Volumen general de la mezcla y de XA/CD. */
     SpuSetCommonMasterVolume(AUDIO_MASTER_VOLUME, AUDIO_MASTER_VOLUME);
     SpuSetCommonCDVolume(AUDIO_CD_VOLUME, AUDIO_CD_VOLUME);
 
@@ -288,6 +316,10 @@ int audio_init(void)
 
     if (!cd_ensure_init())
         return AUDIO_ERROR_CD_INIT;
+
+    if (!CdSearchFile(&audio_xa_file, "\\ASSETS\\SOUNDS\\MUSIC.XA;1"))
+        return AUDIO_ERROR_READ;
+    audio_xa_file_found = 1;
 
     for (i = 0; i < AUDIO_SFX_COUNT; i++)
     {
@@ -316,147 +348,245 @@ void audio_play_scream(void)
 
 int audio_stop_music(void)
 {
-    audio_desired_track = 0;
-
-    if (audio_playing_track == 0)
-        return AUDIO_OK;
-
-    /* Solo pausar si el controlador esta reproduciendo CD-DA; si una lectura ya
-     * lo detuvo, no emitir comandos innecesarios. */
-    if ((CdStatus() & CdlStatPlay) && !CdControlB(CdlPause, 0, 0))
-    {
-        /* No marcar como detenida si el comando fallo. */
+    if (audio_playing && !CdControlB(CdlPause, 0, 0))
         return AUDIO_ERROR_CD;
-    }
 
-    audio_playing_track = 0;
+    audio_desired_channel = 0xff;
+    audio_xa_start_ms = 0;
+    audio_paused = 0;
+    audio_playing = 0;
+    audio_playing_channel = 0xff;
+    audio_xa_frame_counter = 0;
     return AUDIO_OK;
 }
 
-/* Traduce (nivel, habitacion) a su pista CD-DA; 0 = sin musica. */
-static uint8_t audio_track_for_room(uint8_t level, uint8_t room)
+int audio_pause_music(void)
+{
+    uint32_t position_ms;
+
+    if (audio_desired_channel == 0xff || !audio_playing || audio_paused)
+        return AUDIO_OK;
+
+    position_ms = audio_xa_position_ms();
+    if (!CdControlB(CdlPause, 0, 0))
+        return AUDIO_ERROR_CD;
+
+    audio_xa_start_ms = position_ms;
+    audio_xa_frame_counter = 0;
+    audio_playing = 0;
+    audio_paused = 1;
+    return AUDIO_OK;
+}
+
+int audio_resume_music(void)
+{
+    int status;
+    uint32_t duration_ms;
+
+    if (!audio_paused)
+        return AUDIO_OK;
+
+    if (audio_desired_channel == 0xff)
+    {
+        audio_paused = 0;
+        return AUDIO_OK;
+    }
+
+    if (audio_playing_channel < AUDIO_XA_DURATION_COUNT)
+    {
+        duration_ms = audio_xa_duration_ms[audio_playing_channel];
+        if (audio_xa_start_ms >= duration_ms)
+            audio_xa_start_ms = audio_xa_loop_ms[audio_playing_channel];
+    }
+
+    status = audio_start_xa_channel(
+        audio_desired_channel, audio_xa_start_ms, 1);
+    if (status != AUDIO_OK)
+        return status;
+
+    audio_paused = 0;
+    return AUDIO_OK;
+}
+
+/* Traduce (nivel, habitacion) al canal XA intercalado. */
+static uint8_t audio_channel_for_room(uint8_t level, uint8_t room)
 {
     switch (level)
     {
     case 1:
-        return AUDIO_CDDA_LEVEL1_TRACK;
+        return AUDIO_XA_LEVEL1_CHANNEL;
     case 2:
-        return room == 6 ? AUDIO_CDDA_LEVEL2_ROOM6_TRACK : AUDIO_CDDA_LEVEL2_TRACK;
+        return room == 6 ? AUDIO_XA_LEVEL2_ROOM6_CHANNEL : AUDIO_XA_LEVEL2_CHANNEL;
     default:
-        return 0;
+        return 0xff;
     }
 }
 
-/* Inicia fisicamente una pista CD-DA (deteniendo la actual si corresponde).
- * resume_at_position: si es distinto de 0 y hay una posicion valida guardada
- * para esta misma pista, reanuda desde esa posicion en vez del inicio. */
-static int audio_start_track(uint8_t track, uint8_t resume_at_position)
+static uint32_t audio_xa_ms_to_frames(uint32_t ms)
+{
+    if (GetVideoMode() == MODE_PAL)
+        return (ms * 50u) / 1000u;
+    return (ms * 5994u) / 100000u;
+}
+
+static uint32_t audio_xa_frames_to_ms(uint32_t frames)
+{
+    if (GetVideoMode() == MODE_PAL)
+        return (frames * 1000u) / 50u;
+    return (frames * 100000u) / 5994u;
+}
+
+static uint32_t audio_xa_position_ms(void)
+{
+    uint32_t position_ms = audio_xa_start_ms +
+        audio_xa_frames_to_ms(audio_xa_frame_counter);
+
+    if (audio_playing_channel < AUDIO_XA_DURATION_COUNT &&
+        position_ms > audio_xa_duration_ms[audio_playing_channel])
+    {
+        position_ms = audio_xa_duration_ms[audio_playing_channel];
+    }
+
+    return position_ms;
+}
+
+static uint32_t audio_xa_remaining_frames(uint8_t channel)
+{
+    uint32_t duration_ms;
+
+    if (channel >= AUDIO_XA_DURATION_COUNT)
+        return 0;
+
+    duration_ms = audio_xa_duration_ms[channel];
+    if (audio_xa_start_ms >= duration_ms)
+        return 0;
+
+    return audio_xa_ms_to_frames(duration_ms - audio_xa_start_ms);
+}
+
+static int audio_start_xa_channel(
+    uint8_t channel,
+    uint32_t start_ms,
+    uint8_t reset_frame_counter)
 {
     uint8_t mode;
-    uint8_t play_track;
-    uint8_t resume = 0;
+    CdlFILTER filter;
     CdlLOC loc;
+    int lba;
 
-    if (!cd_ensure_init())
+    if (!audio_xa_file_found || !cd_ensure_init())
         return AUDIO_ERROR_CD_INIT;
 
-    /* Detener cualquier pista previa que siga sonando antes de cambiar de musica. */
-    if (audio_playing_track != 0 && (CdStatus() & CdlStatPlay))
-    {
-        if (!CdControlB(CdlPause, 0, 0))
-            return AUDIO_ERROR_CD;
-    }
-    audio_playing_track = 0;
-
-    mode = CdlModeDA | CdlModeRept;
-    if (!CdControl(CdlSetmode, &mode, 0))
+    mode = CdlModeSpeed | CdlModeRT | CdlModeSF;
+    if (!CdControlB(CdlSetmode, &mode, 0))
         return AUDIO_ERROR_CD;
 
-    if (resume_at_position && audio_last_locp_valid)
-        resume = 1;
+    filter.file = 1;
+    filter.chan = channel;
+    filter.pad = 0;
+    if (!CdControlB(CdlSetfilter, &filter, 0))
+        return AUDIO_ERROR_CD;
 
-    if (resume)
+    if (start_ms == 0)
     {
-        /* Reanudar en la ultima posicion fisica conocida (MSF absoluto). */
-        loc.minute = audio_last_locp.minute;
-        loc.second = audio_last_locp.second;
-        loc.sector = audio_last_locp.sector;
-        loc.track = track;
-
-        if (!CdControl(CdlSetloc, &loc, 0))
-            return AUDIO_ERROR_CD;
-        /* CdlPlay con pista 0 continua desde la posicion fijada por Setloc. */
-        play_track = 0;
-        if (!CdControl(CdlPlay, &play_track, 0))
+        if (!CdControlB(CdlReadS, &audio_xa_file.pos, 0))
             return AUDIO_ERROR_CD;
     }
     else
     {
-        play_track = track;
-        if (!CdControl(CdlPlay, &play_track, 0))
+        uint32_t cycle = (start_ms * 75u) / 4000u;
+        lba = CdPosToInt(&audio_xa_file.pos) + (int)(cycle * AUDIO_XA_STRIDE);
+        CdIntToPos(lba, &loc);
+        if (!CdControlB(CdlReadS, &loc, 0))
             return AUDIO_ERROR_CD;
     }
 
-    audio_last_locp_valid = 0;
-    audio_locp_poll_counter = 0;
-    audio_playing_track = track;
+    audio_playing_channel = channel;
+    audio_playing = 1;
+    audio_xa_start_ms = start_ms;
+    if (reset_frame_counter)
+        audio_xa_frame_counter = 0;
     return AUDIO_OK;
 }
 
 int audio_set_level_music(uint8_t level, uint8_t room)
 {
-    uint8_t track = audio_track_for_room(level, room);
+    uint8_t channel = audio_channel_for_room(level, room);
+    audio_desired_channel = channel;
 
-    /* Actualizar la pista deseada aunque este nivel no tenga musica (0). */
-    audio_desired_track = track;
-
-    if (track == 0)
+    if (channel == 0xff)
         return audio_stop_music();
 
-    /* Si el controlador sigue reproduciendo la pista correcta, no reiniciar. */
-    if (audio_playing_track == track && (CdStatus() & CdlStatPlay))
+    if (audio_paused)
+    {
+        if (audio_playing_channel != channel)
+        {
+            audio_playing_channel = channel;
+            audio_xa_start_ms = 0;
+            audio_xa_frame_counter = 0;
+        }
+        return AUDIO_OK;
+    }
+
+    if (audio_playing && audio_playing_channel == channel)
         return AUDIO_OK;
 
-    /* Si se pide la misma pista que estaba sonando, reanudar en su posicion. */
-    return audio_start_track(track, audio_playing_track == track);
+    audio_xa_start_ms = 0;
+
+    if (audio_playing && !CdControlB(CdlPause, 0, 0))
+        return AUDIO_ERROR_CD;
+    audio_playing = 0;
+
+    return audio_start_xa_channel(channel, 0, 1);
 }
 
 int audio_ensure_music(void)
 {
-    /* Reanudar la pista deseada si alguna lectura de CD detuvo la reproduccion.
-     * No reinicia si la pista correcta ya esta sonando ni si no hay musica deseada. */
     uint8_t status;
+    uint32_t threshold_frames;
+    uint32_t loop_ms;
+    uint32_t position_ms;
 
-    if (audio_desired_track == 0)
+    if (audio_desired_channel == 0xff)
         return AUDIO_OK;
+
+    if (audio_paused)
+        return AUDIO_OK;
+
+    if (!audio_playing)
+        return audio_start_xa_channel(
+            audio_desired_channel, audio_xa_start_ms, 1);
 
     status = CdStatus();
 
-    /* Si el controlador sigue reproduciendo CD-DA (estado Play) y no esta
-     * ocupado leyendo/buscando, la musica deseada continua activa. Aprovechar
-     * para refrescar periodicamente la posicion fisica de la pista. */
-    if ((status & CdlStatPlay) && !(status & (CdlStatSeek | CdlStatRead)))
-    {
-        audio_playing_track = audio_desired_track;
+    threshold_frames = audio_xa_remaining_frames(audio_playing_channel);
 
-        if (++audio_locp_poll_counter >= 15)
+    if (threshold_frames != 0 &&
+        audio_xa_frame_counter >= threshold_frames)
+    {
+        loop_ms = audio_playing_channel < AUDIO_XA_DURATION_COUNT
+            ? audio_xa_loop_ms[audio_playing_channel]
+            : 0;
+        return audio_start_xa_channel(
+            audio_desired_channel, loop_ms, 1);
+    }
+
+    /* Una lectura del CD pudo interrumpir el XA. Reanudar en la posicion
+     * estimada por VBlank en vez de volver al inicio del segmento. */
+    if (!(status & (CdlStatRead | CdlStatSeek | CdlStatPlay)))
+    {
+        position_ms = audio_xa_position_ms();
+        if (audio_playing_channel < AUDIO_XA_DURATION_COUNT &&
+            position_ms >= audio_xa_duration_ms[audio_playing_channel])
         {
-            audio_locp_poll_counter = 0;
-            if (CdControl(CdlGetlocP, 0, (uint8_t *)&audio_last_locp))
-                audio_last_locp_valid = 1;
+            loop_ms = audio_xa_loop_ms[audio_playing_channel];
+            return audio_start_xa_channel(
+                audio_desired_channel, loop_ms, 1);
         }
 
-        return AUDIO_OK;
+        return audio_start_xa_channel(
+            audio_desired_channel, position_ms, 1);
     }
 
-    /* Las lecturas del CD (texturas, fondos, enemigos) dejan el controlador en
-     * estado Read/Seek o idle y detienen el CD-DA: reanudar la pista deseada. */
-    if (audio_playing_track == audio_desired_track &&
-        (status & (CdlStatSeek | CdlStatRead)))
-    {
-        /* El controlador esta ocupado; intentar de nuevo en el proximo frame. */
-        return AUDIO_OK;
-    }
-
-    return audio_start_track(audio_desired_track, audio_playing_track == audio_desired_track);
+    return AUDIO_OK;
 }

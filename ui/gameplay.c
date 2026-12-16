@@ -193,6 +193,12 @@ GameState gameplay_main(uint8_t *currentLevel_inout, uint8_t *currentRoom_inout)
 			previous_level = currentLevel;
 		}
 
+		/* Las lecturas de enemigos/recursos comparten el lector con el XA. */
+		if (audio_pause_music() != AUDIO_OK)
+		{
+			printf("Error pausando la musica antes de cargar recursos\n");
+		}
+
 		if (enemy_system_init(currentLevel, currentRoom) != 0)
 		{
 			printf("Error cargando recursos de enemigos de Room %u, Level %u\n",
@@ -213,13 +219,16 @@ GameState gameplay_main(uint8_t *currentLevel_inout, uint8_t *currentRoom_inout)
 			break;
 		}
 
-		/* Elegir la musica CD-DA del nivel/habitacion tras cargar sus recursos iniciales.
-		 * audio_set_level_music no reinicia si la pista correcta ya esta sonando, por
-		 * lo que es seguro llamarlo en cada transicion de sala. */
+		/* Elegir la musica XA del nivel/habitacion tras cargar los recursos.
+		 * Si estaba pausada, el cambio de canal se aplica al reanudarla abajo. */
 		if (audio_set_level_music(currentLevel, currentRoom) != AUDIO_OK)
 		{
 			printf("Error iniciando la musica del Nivel %u Room %u\n",
 				(unsigned)currentLevel, (unsigned)currentRoom);
+		}
+		if (audio_resume_music() != AUDIO_OK)
+		{
+			printf("Error reanudando la musica tras cargar recursos\n");
 		}
 
 		/* 2. Ubicar a Many en la posición de spawn adecuada */
@@ -260,7 +269,7 @@ GameState gameplay_main(uint8_t *currentLevel_inout, uint8_t *currentRoom_inout)
 			uint16_t pressed_buttons;
 
 			/* Las lecturas de CD (texturas, fondos, enemigos) pueden interrumpir el
-			 * CD-DA; reanudar la pista deseada si se detuvo. Barato si sigue sonando. */
+			 * XA; reanudar la cancion deseada si se detuvo. Barato si sigue sonando. */
 			audio_ensure_music();
 
 			input_read(&held_buttons, &pressed_buttons, buttons_history);
@@ -328,7 +337,15 @@ GameState gameplay_main(uint8_t *currentLevel_inout, uint8_t *currentRoom_inout)
 			/* 3. Menú de pausa con START */
 			if ((pressed_buttons & PAD_START) && !opening_animating && many_ptr->current_state != MANY_STATE_DIED)
 			{
+				if (audio_pause_music() != AUDIO_OK)
+				{
+					printf("Error pausando la musica\n");
+				}
 				pause_menu_display(many_ptr);
+				if (audio_resume_music() != AUDIO_OK)
+				{
+					printf("Error reanudando la musica\n");
+				}
 				continue;
 			}
 
