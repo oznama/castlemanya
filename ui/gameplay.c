@@ -326,7 +326,7 @@ GameState gameplay_main(uint8_t *currentLevel_inout, uint8_t *currentRoom_inout)
 			}
 
 			/* 3. Menú de pausa con START */
-			if ((pressed_buttons & PAD_START) && !opening_animating)
+			if ((pressed_buttons & PAD_START) && !opening_animating && many_ptr->current_state != MANY_STATE_DIED)
 			{
 				pause_menu_display(many_ptr);
 				continue;
