@@ -3,6 +3,7 @@
 
 #include "level_manager.h"
 #include "../collisions.h"
+#include "../../engine/audio.h"
 #include "../../gameplay/many.h"
 #include "../../gameplay/zombie.h"
 #include "../../gameplay/ground_enemy.h"
@@ -1048,6 +1049,7 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
                     misc->r = money_value == 10 ? 111 : money_value == 50 ? 192 : 212;
                     misc->g = money_value == 10 ? 78 : money_value == 50 ? 192 : 175;
                     misc->b = money_value == 10 ? 55 : money_value == 50 ? 192 : 55;
+                    audio_play_sfx(AUDIO_SFX_BAG_DROP);
                 } else {
                     misc->active = 0;
                 }
@@ -1116,9 +1118,7 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
             }
         }
 
-        if (attached_weapon_active &&
-            many_can_take_damage &&
-            check_collision_box_int(
+        if (attached_weapon_active && many_can_take_damage && check_collision_box_int(
                 many_hurt_x,
                 many_hurt_y,
                 many_hurt_w,
@@ -1224,6 +1224,7 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
 
                 if (killed)
                 {
+                    audio_play_sfx(AUDIO_SFX_BURN);
                     many_add_exp(many_ptr, enemy->exp);
                     GameEventFact fact = game_event_fact_enemy_defeated(
                         s_current_room_level, s_current_room_index,

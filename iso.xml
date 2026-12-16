@@ -135,6 +135,11 @@
 						<file name="LASH.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/lash.vag" />
 						<file name="LAND.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/land.vag" />
 						<file name="SCREAM.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/scream.vag" />
+						<file name="LVLP.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/level-up.vag" />
+						<file name="MNYPK.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/pickup-money.vag" />
+						<file name="BGDRP.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/bag-drop.vag" />
+						<file name="BURN.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/burn.vag" />
+						<file name="STBPSH.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/stone-push.vag" />
 					</dir>
 				</dir>
 			</dir>

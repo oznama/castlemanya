@@ -10,7 +10,10 @@ const LEVEL_WORLD level02_data = {
             [0] = {
                 .width_tiles = 60, .height_tiles = 15, .level_orientation = LEVEL_HORIZONTAL,
                 .miscObjects = {
-                    [0] = {
+                    [0] = {.type = MISC_CANDLE, .active = 1, .x = 160, .y = 80, .r = 128, .g = 128, .b = 128},
+                    [1] = {.type = MISC_CANDLE, .active = 1, .x = 320, .y = 80, .r = 128, .g = 128, .b = 128},
+                    [2] = {.type = MISC_CANDLE, .active = 1, .x = 480, .y = 80, .r = 128, .g = 128, .b = 128},
+                    [4] = {
                         .id = ENTITY_ID_L2_R1_POTION,
                         .type = MISC_POTION,
                         .active = 0,

@@ -14,14 +14,10 @@
  *
  * - Los primeros 4 KiB (0x0000..0x0FFF) estan reservados por la consola y
  *   psxspu (buffers de captura + sample dummy de 16 bytes en 0x1000).
- * - Voces SPU reservadas para SFX (una voz por efecto, de modo que dos efectos
- *   distintos nunca se cortan entre si cuando sus eventos coinciden):
- *     canal 0 -> LASH.VAG   (latigo)
- *     canal 1 -> LAND.VAG   (aterrizaje)
- *     canal 2 -> SCREAM.VAG (dano recibido)
- *   Ningun otro sistema debe usar estos canales. Si un mismo efecto se vuelve a
- *   disparar mientras suena, se reinicia en su propia voz (comportamiento
- *   esperado para ataques/golpes consecutivos).
+ * - Voces SPU 0..7 reservadas para SFX, una por efecto, de modo que dos efectos
+ *   distintos nunca se cortan entre si cuando sus eventos coinciden. Ningun
+ *   otro sistema debe usar estas voces. Si un mismo efecto se vuelve a
+ *   disparar mientras suena, se reinicia en su propia voz.
  * - Muestras cargadas una sola vez en SPU RAM, asignadas secuencialmente desde
  *   la direccion 0x1010 (despues del sample dummy del SDK en 0x1000), con cada
  *   inicio alineado a 64 bytes y cada transferencia redondeada a bloques DMA de
@@ -39,9 +35,19 @@
 #define AUDIO_SFX_CHANNEL_LASH 0u
 #define AUDIO_SFX_CHANNEL_LAND 1u
 #define AUDIO_SFX_CHANNEL_SCREAM 2u
+#define AUDIO_SFX_CHANNEL_LIFEUP 3u
+#define AUDIO_SFX_CHANNEL_MONEY_PICKUP 4u
+#define AUDIO_SFX_CHANNEL_BAG_DROP 5u
+#define AUDIO_SFX_CHANNEL_BURN 6u
+#define AUDIO_SFX_CHANNEL_STONE_PUSH 7u
 #define AUDIO_SFX_CHANNEL_MASK ((1u << AUDIO_SFX_CHANNEL_LASH) | \
                                 (1u << AUDIO_SFX_CHANNEL_LAND) | \
-                                (1u << AUDIO_SFX_CHANNEL_SCREAM))
+                                (1u << AUDIO_SFX_CHANNEL_SCREAM) | \
+                                (1u << AUDIO_SFX_CHANNEL_LIFEUP) | \
+                                (1u << AUDIO_SFX_CHANNEL_MONEY_PICKUP) | \
+                                (1u << AUDIO_SFX_CHANNEL_BAG_DROP) | \
+                                (1u << AUDIO_SFX_CHANNEL_BURN) | \
+                                (1u << AUDIO_SFX_CHANNEL_STONE_PUSH))
 
 /* Direccion de inicio en SPU RAM, despues del espacio reservado por el SDK. */
 #define AUDIO_SPU_START_ADDR 0x1010u
@@ -81,18 +87,11 @@ typedef struct
     char name[16];
 } VagHeader;
 
-typedef enum
-{
-    AUDIO_SFX_LASH = 0,
-    AUDIO_SFX_LAND,
-    AUDIO_SFX_SCREAM,
-    AUDIO_SFX_COUNT
-} AudioSfxId;
-
 typedef struct
 {
     const char *path;
     uint8_t channel;
+    uint8_t gain_steps; /* Pasos de reduccion del shift ADPCM para aumentar nivel. */
     uint8_t loaded;
     uint32_t spu_addr;
     uint32_t sample_rate;
@@ -103,9 +102,14 @@ static uint32_t audio_spu_next_addr = AUDIO_SPU_START_ADDR;
 
 /* Un slot por efecto; cada uno conserva su direccion SPU y tasa de muestreo. */
 static AudioSfxSlot audio_sfx[AUDIO_SFX_COUNT] = {
-    {"\\ASSETS\\SOUNDS\\SFX\\LASH.VAG", AUDIO_SFX_CHANNEL_LASH, 0, 0, 0},
-    {"\\ASSETS\\SOUNDS\\SFX\\LAND.VAG", AUDIO_SFX_CHANNEL_LAND, 0, 0, 0},
-    {"\\ASSETS\\SOUNDS\\SFX\\SCREAM.VAG", AUDIO_SFX_CHANNEL_SCREAM, 0, 0, 0},
+    {"\\ASSETS\\SOUNDS\\SFX\\LASH.VAG", AUDIO_SFX_CHANNEL_LASH, 0, 0, 0, 0},
+    {"\\ASSETS\\SOUNDS\\SFX\\LAND.VAG", AUDIO_SFX_CHANNEL_LAND, 0, 0, 0, 0},
+    {"\\ASSETS\\SOUNDS\\SFX\\SCREAM.VAG", AUDIO_SFX_CHANNEL_SCREAM, 0, 0, 0, 0},
+    {"\\ASSETS\\SOUNDS\\SFX\\LVLP.VAG", AUDIO_SFX_CHANNEL_LIFEUP, 3, 0, 0, 0},
+    {"\\ASSETS\\SOUNDS\\SFX\\MNYPK.VAG", AUDIO_SFX_CHANNEL_MONEY_PICKUP, 4, 0, 0, 0},
+    {"\\ASSETS\\SOUNDS\\SFX\\BGDRP.VAG", AUDIO_SFX_CHANNEL_BAG_DROP, 4, 0, 0, 0},
+    {"\\ASSETS\\SOUNDS\\SFX\\BURN.VAG", AUDIO_SFX_CHANNEL_BURN, 1, 0, 0, 0},
+    {"\\ASSETS\\SOUNDS\\SFX\\STBPSH.VAG", AUDIO_SFX_CHANNEL_STONE_PUSH, 0, 0, 0, 0},
 };
 
 /* Buffer estatico alineado a 64 bytes para la copia ADPCM del VAG (reutilizado
@@ -193,7 +197,8 @@ static int audio_parse_vag(
     else
         return AUDIO_ERROR_VAG_SIZE;
 
-    if (payload_size == 0 || payload_offset + payload_size > file_size)
+    if (payload_size == 0 || (payload_size % 16) != 0 ||
+        payload_offset + payload_size > file_size)
         return AUDIO_ERROR_VAG_SIZE;
 
     *out_payload_offset = payload_offset;
@@ -245,6 +250,23 @@ static int audio_load_sfx(AudioSfxSlot *slot)
     if (payload_offset != 0)
     {
         memmove(audio_vag_buffer, audio_vag_buffer + payload_offset, payload_size);
+    }
+    if (slot->gain_steps != 0)
+    {
+        uint32_t offset;
+
+        for (offset = 0; offset < payload_size; offset += 16)
+        {
+            uint8_t header = audio_vag_buffer[offset];
+            uint8_t shift = header & 0x0f;
+
+            if (shift > slot->gain_steps)
+                shift -= slot->gain_steps;
+            else
+                shift = 0;
+
+            audio_vag_buffer[offset] = (header & 0xf0) | shift;
+        }
     }
     if (transfer_size > payload_size)
     {
@@ -331,19 +353,9 @@ int audio_init(void)
     return AUDIO_OK;
 }
 
-void audio_play_lash(void)
+void audio_play_sfx(uint8_t sfx_id)
 {
-    audio_play_sfx_slot(&audio_sfx[AUDIO_SFX_LASH]);
-}
-
-void audio_play_land(void)
-{
-    audio_play_sfx_slot(&audio_sfx[AUDIO_SFX_LAND]);
-}
-
-void audio_play_scream(void)
-{
-    audio_play_sfx_slot(&audio_sfx[AUDIO_SFX_SCREAM]);
+    audio_play_sfx_slot(&audio_sfx[sfx_id]);
 }
 
 int audio_stop_music(void)

@@ -14,6 +14,19 @@ typedef enum
     AUDIO_ERROR_CD = -6
 } AudioError;
 
+typedef enum
+{
+    AUDIO_SFX_LASH = 0,
+    AUDIO_SFX_LAND,
+    AUDIO_SFX_SCREAM,
+    AUDIO_SFX_LIFEUP,
+    AUDIO_SFX_MONEY_PICKUP,
+    AUDIO_SFX_BAG_DROP,
+    AUDIO_SFX_BURN,
+    AUDIO_SFX_STONE_PUSH,
+    AUDIO_SFX_COUNT
+} AudioSfxId;
+
 /* Canal XA intercalado en \ASSETS\SOUNDS\MUSIC.XA (ver iso.xml).
  * Coincide con el orden de canciones generado por xa-interleaver. */
 #define AUDIO_XA_LEVEL1_CHANNEL 0
@@ -25,16 +38,13 @@ typedef enum
 #define AUDIO_XA_LEVEL2_LOOP_SECOND 0
 #define AUDIO_XA_LEVEL2_ROOM6_LOOP_SECOND 26
 
-/* Inicializa la SPU una sola vez y carga en SPU RAM los SFX del latigo,
- * aterrizaje y dano (\\ASSETS\\SOUNDS\\SFX\\LASH.VAG, LAND.VAG, SCREAM.VAG).
+/* Inicializa la SPU una sola vez y carga en SPU RAM todos los SFX definidos.
  * Debe llamarse antes de reproducir musica XA.
  * Devuelve AUDIO_OK o un codigo de error negativo. */
 int audio_init(void);
 
-/* Reproducen una vez su efecto en su voz SPU reservada (canal 0/1/2). */
-void audio_play_lash(void);
-void audio_play_land(void);
-void audio_play_scream(void);
+/* Reproduce una vez el efecto en su voz SPU reservada (canales 0..7). */
+void audio_play_sfx(uint8_t sfx_id);
 
 /* Inicia, cambia o detiene la musica de fondo XA segun nivel y habitacion.
  * Cada nivel/habitacion puede mapear a un canal del archivo intercalado;
