@@ -9,6 +9,17 @@
 #include "audio.h"
 #include "cd_loader.h"
 
+/* Flag de progreso de Iori derrotado (LevelProgressId = 3 en level_progress.h).
+ * Se define aqui para que engine/ no dependa de helpers/; si el juego no
+ * enlaza level_manager, el simbolo debil queda NULL y se trata como "no derrotado". */
+#define AUDIO_PROGRESS_IORI_DEFEATED 3u
+
+#ifdef __GNUC__
+extern uint8_t level_manager_progress_has(uint16_t progress_id) __attribute__((weak));
+#else
+extern uint8_t level_manager_progress_has(uint16_t progress_id);
+#endif
+
 /*
  * Politica de recursos de audio (PS1 SPU, 512 KiB de SPU RAM):
  *
@@ -445,6 +456,15 @@ int audio_resume_music(void)
     return AUDIO_OK;
 }
 
+/* Devuelve 1 si Iori sigue sin ser derrotado segun el progreso persistente. */
+static uint8_t audio_iori_not_defeated(void)
+{
+    if (!level_manager_progress_has)
+        return 1;
+
+    return !level_manager_progress_has(AUDIO_PROGRESS_IORI_DEFEATED);
+}
+
 /* Traduce (nivel, habitacion) al canal XA intercalado. */
 static uint8_t audio_channel_for_room(uint8_t level, uint8_t room)
 {
@@ -453,7 +473,9 @@ static uint8_t audio_channel_for_room(uint8_t level, uint8_t room)
     case 1:
         return AUDIO_XA_LEVEL1_CHANNEL;
     case 2:
-        return room == 6 ? AUDIO_XA_LEVEL2_ROOM6_CHANNEL : AUDIO_XA_LEVEL2_CHANNEL;
+        if (room == 6 && audio_iori_not_defeated())
+            return AUDIO_XA_LEVEL2_ROOM6_CHANNEL;
+        return AUDIO_XA_LEVEL2_CHANNEL;
     default:
         return 0xff;
     }
