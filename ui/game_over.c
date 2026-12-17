@@ -8,6 +8,8 @@
 #include "../graphics/graphic.h"
 
 #define GAME_OVER_DURATION_FRAMES 600 /* Aproximadamente 10 segundos a 60 Hz. */
+#define GAME_OVER_FADE_IN_FRAMES (GAME_OVER_DURATION_FRAMES / 6)  /* Entrada: negro -> imagen */
+#define GAME_OVER_FADE_OUT_FRAMES (GAME_OVER_DURATION_FRAMES / 6) /* Salida: imagen -> negro */
 
 void game_over_display(void)
 {
@@ -46,8 +48,29 @@ void game_over_display(void)
 
 	for (uint16_t frame = 0; frame < GAME_OVER_DURATION_FRAMES; frame++)
 	{
+		uint8_t fade_level = 0;
+
+		/* Transicion de entrada: el overlay negro se reduce hasta desaparecer */
+		if (frame < GAME_OVER_FADE_IN_FRAMES)
+		{
+			fade_level = (uint8_t)(
+				((GAME_OVER_FADE_IN_FRAMES - 1 - frame) * GRAPHIC_FADE_BLACK +
+				 GAME_OVER_FADE_IN_FRAMES - 1) /
+				GAME_OVER_FADE_IN_FRAMES);
+		}
+		/* Transicion de salida: el overlay negro crece hasta cubrir la pantalla */
+		else if (frame >= GAME_OVER_DURATION_FRAMES - GAME_OVER_FADE_OUT_FRAMES)
+		{
+			uint16_t fade_frame = frame - (GAME_OVER_DURATION_FRAMES - GAME_OVER_FADE_OUT_FRAMES);
+
+			fade_level = (uint8_t)(
+				(fade_frame * GRAPHIC_FADE_BLACK + GAME_OVER_FADE_OUT_FRAMES - 1) /
+				GAME_OVER_FADE_OUT_FRAMES);
+		}
+
 		/* Si la pista no se repite, asegurar que se detenga al agotarse. */
 		audio_ensure_music();
+		graphic_fade_overlay(fade_level);
 		render_sprt(game_over_texture, 0, 0, 256, 240, 0, 0, 128, 128, 128);
 		render_sprt(game_over_right_texture, 256, 0, 64, 240, 0, 0, 128, 128, 128);
 		graphic_display();
