@@ -33,9 +33,13 @@ GameState menu_display()
     int16_t velocity_q8 = 5;
     int8_t direction = 1;
 
-    // Load logo image
-    CD_TEXTURE texture;
-    cd_load_image("\\ASSETS\\IMG\\LOGO.TIM", &texture);
+    CD_TEXTURE image_texture;
+    cd_load_image("\\ASSETS\\IMG\\MAINMENU.TIM", &image_texture);
+    CD_TEXTURE image_right_texture = image_texture;
+    image_right_texture.image_x += 256;
+
+    CD_TEXTURE logo_texture;
+    cd_load_image("\\ASSETS\\IMG\\LOGO.TIM", &logo_texture);
 
     /* Inicializacion del audio (idempotente): necesaria para la pista XA del menu. */
     if (audio_init() != AUDIO_OK)
@@ -91,7 +95,7 @@ GameState menu_display()
         }
 
         // Render menu
-        render_sprt(texture, 32, 32, 256, 64, 0, 0, 128, 128, 128);
+        render_sprt(logo_texture, 32, 32, 256, 64, 0, 0, 128, 128, 128);
         render_text(112, 120, 0, "INICIAR JUEGO");
         render_text(112, 140, 0, "CONTINUAR");
         render_text(112, 160, 0, "CONFIGURACION");
@@ -113,6 +117,9 @@ GameState menu_display()
         }
         render_rect(76, selected_y, 168, 20, selector_color.r, selector_color.g, selector_color.b); // Dibuja un rectángulo detrás de la opción seleccionada
         render_text(92, selected_y + 4, 0, ">");                                                    // Dibuja un símbolo de flecha delante de la opción seleccionada
+
+        render_sprt_z(image_texture, 0, 0, 256, 240, 0, 0, 128, 128, 128, Z_BG_IMG);
+		render_sprt_z(image_right_texture, 256, 0, 64, 240, 0, 0, 128, 128, 128, Z_BG_IMG);
 
         graphic_display();
     }
