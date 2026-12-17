@@ -144,7 +144,8 @@
 						<file name="IORI02.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/iori_tonysha.vag" />
 						<file name="IORI03.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/iori_guof.vag" />
 						<file name="IORI04.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/iori_hurt.vag" />
-						<file name="IORI05.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/iori-win.vag" />
+						<file name="IORI05.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/iori_win.vag" />
+						<file name="IORI06.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/iori_die.vag" />
 					</dir>
 				</dir>
 			</dir>

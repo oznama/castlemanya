@@ -66,6 +66,7 @@ extern uint8_t level_manager_progress_has(uint16_t progress_id);
 #define AUDIO_SFX_CHANNEL_IORI03 10u
 #define AUDIO_SFX_CHANNEL_IORI04 11u
 #define AUDIO_SFX_CHANNEL_IORI05 12u
+#define AUDIO_SFX_CHANNEL_IORI06 13u
 #define AUDIO_SFX_CHANNEL_MASK ((1u << AUDIO_SFX_CHANNEL_LASH) | \
                                 (1u << AUDIO_SFX_CHANNEL_LAND) | \
                                 (1u << AUDIO_SFX_CHANNEL_SCREAM) | \
@@ -78,7 +79,8 @@ extern uint8_t level_manager_progress_has(uint16_t progress_id);
                                 (1u << AUDIO_SFX_CHANNEL_IORI02) | \
                                 (1u << AUDIO_SFX_CHANNEL_IORI03) | \
                                 (1u << AUDIO_SFX_CHANNEL_IORI04) | \
-                                (1u << AUDIO_SFX_CHANNEL_IORI05))
+                                (1u << AUDIO_SFX_CHANNEL_IORI05) | \
+                                (1u << AUDIO_SFX_CHANNEL_IORI06))
 
 /* Direccion de inicio en SPU RAM, despues del espacio reservado por el SDK. */
 #define AUDIO_SPU_START_ADDR 0x1010u
@@ -146,6 +148,7 @@ static AudioSfxSlot audio_sfx[AUDIO_SFX_COUNT] = {
     {"\\ASSETS\\SOUNDS\\SFX\\IORI03.VAG", AUDIO_SFX_CHANNEL_IORI03, 0, 0, 0, 0},
     {"\\ASSETS\\SOUNDS\\SFX\\IORI04.VAG", AUDIO_SFX_CHANNEL_IORI04, 0, 0, 0, 0},
     {"\\ASSETS\\SOUNDS\\SFX\\IORI05.VAG", AUDIO_SFX_CHANNEL_IORI05, 0, 0, 0, 0},
+    {"\\ASSETS\\SOUNDS\\SFX\\IORI06.VAG", AUDIO_SFX_CHANNEL_IORI06, 0, 0, 0, 0},
 };
 
 /* Buffer estatico alineado a 64 bytes para la copia ADPCM del VAG (reutilizado

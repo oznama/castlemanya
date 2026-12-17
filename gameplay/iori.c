@@ -235,6 +235,9 @@ static void iori_change_state(Enemy *enemy, IoriState new_state)
         case IORI_STATE_HURT:
             audio_play_sfx(AUIDO_SFX_IORI_04);
             break;
+        case IORI_STATE_DEFEATED:
+            audio_play_sfx(AUIDO_SFX_IORI_06);
+            break;
         default:
             break;
         }

@@ -29,6 +29,7 @@ typedef enum
     AUIDO_SFX_IORI_03,
     AUIDO_SFX_IORI_04,
     AUIDO_SFX_IORI_05,
+    AUIDO_SFX_IORI_06,
     AUDIO_SFX_COUNT,
 } AudioSfxId;
 
