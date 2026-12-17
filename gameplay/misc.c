@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <psxgpu.h>
 
+#include "../engine/audio.h"
 #include "../engine/cd_loader.h"
 #include "../graphics/graphic.h"
 #include "../graphics/sprite.h"
@@ -130,6 +131,8 @@ void misc_hit_effects_render_in_camera(int32_t cam_x, int32_t cam_y)
 
 uint8_t misc_death_flame_spawn(int32_t center_x, int32_t center_y)
 {
+    audio_play_sfx(AUDIO_SFX_BURN);
+
     int16_t oldest_index = -1;
     uint16_t max_age = 0;
 
