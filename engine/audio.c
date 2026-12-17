@@ -167,12 +167,23 @@ static CdlFILE audio_xa_file;
 static uint8_t audio_xa_file_found;
 static uint8_t audio_xa_vblank_registered;
 
-#define AUDIO_XA_DURATION_COUNT 3
+/* Tablas por canal XA intercalado en MUSIC.XA (ver engine/audio.h):
+ *   canal 0 -> pista 1: menu principal (46 s), loop desde el segundo 0
+ *   canal 1 -> pista 2: game over (9 s), sin loop: al terminar se detiene
+ *   canal 2 -> pista 3: nivel 1 (104 s), loop desde el segundo 43
+ *   canal 3 -> pista 4: nivel 2 (166 s), loop desde el inicio
+ *   canal 4 -> pista 5: nivel 2, sala 6 (122 s), loop desde el segundo 26
+ * Loop ms = 0xFFFFFFFF indica una pista que no se repite: al agotarse se
+ * detiene la reproduccion en lugar de reiniciarse. */
+#define AUDIO_XA_DURATION_COUNT 5
+#define AUDIO_XA_NO_LOOP 0xffffffffu
 #define AUDIO_XA_STRIDE 8
 static const uint32_t audio_xa_duration_ms[AUDIO_XA_DURATION_COUNT] =
-    { 104000u, 166000u, 122000u };
+    { 46000u, 9000u, 104000u, 166000u, 122000u };
 static const uint32_t audio_xa_loop_ms[AUDIO_XA_DURATION_COUNT] =
-    { AUDIO_XA_LEVEL1_LOOP_SECOND * 1000u,
+    { AUDIO_XA_MENU_LOOP_SECOND * 1000u,
+      AUDIO_XA_NO_LOOP,
+      AUDIO_XA_LEVEL1_LOOP_SECOND * 1000u,
       AUDIO_XA_LEVEL2_LOOP_SECOND * 1000u,
       AUDIO_XA_LEVEL2_ROOM6_LOOP_SECOND * 1000u };
 
@@ -187,6 +198,24 @@ static int audio_start_xa_channel(
     uint32_t start_ms,
     uint8_t reset_frame_counter);
 static uint32_t audio_xa_position_ms(void);
+
+/* Devuelve el punto de reinicio del canal o AUDIO_XA_NO_LOOP si no se repite. */
+static uint32_t audio_xa_channel_loop_ms(uint8_t channel)
+{
+    if (channel >= AUDIO_XA_DURATION_COUNT)
+        return AUDIO_XA_NO_LOOP;
+    return audio_xa_loop_ms[channel];
+}
+
+/* Arranca el canal en su punto de loop, o lo detiene si la pista no se repite. */
+static int audio_xa_restart_or_stop(uint8_t channel)
+{
+    uint32_t loop_ms = audio_xa_channel_loop_ms(channel);
+
+    if (loop_ms == AUDIO_XA_NO_LOOP)
+        return audio_stop_music();
+    return audio_start_xa_channel(channel, loop_ms, 1);
+}
 
 static uint32_t vag_read_be32(const uint8_t *p)
 {
@@ -447,7 +476,16 @@ int audio_resume_music(void)
     {
         duration_ms = audio_xa_duration_ms[audio_playing_channel];
         if (audio_xa_start_ms >= duration_ms)
-            audio_xa_start_ms = audio_xa_loop_ms[audio_playing_channel];
+        {
+            uint32_t loop_ms = audio_xa_channel_loop_ms(audio_playing_channel);
+
+            if (loop_ms == AUDIO_XA_NO_LOOP)
+            {
+                audio_paused = 0;
+                return audio_stop_music();
+            }
+            audio_xa_start_ms = loop_ms;
+        }
     }
 
     status = audio_start_xa_channel(
@@ -580,6 +618,40 @@ static int audio_start_xa_channel(
     return AUDIO_OK;
 }
 
+int audio_play_menu_music(void)
+{
+    int status;
+
+    audio_desired_channel = AUDIO_XA_MENU_CHANNEL;
+    audio_paused = 0;
+
+    /* Ya suena la pista del menu (p. ej. tras volver de gameplay): no reiniciar. */
+    if (audio_playing && audio_playing_channel == AUDIO_XA_MENU_CHANNEL)
+        return AUDIO_OK;
+
+    audio_xa_start_ms = 0;
+
+    if (audio_playing && !CdControlB(CdlPause, 0, 0))
+        return AUDIO_ERROR_CD;
+    audio_playing = 0;
+
+    status = audio_start_xa_channel(AUDIO_XA_MENU_CHANNEL, 0, 1);
+    return status;
+}
+
+int audio_play_game_over_music(void)
+{
+    audio_desired_channel = AUDIO_XA_GAME_OVER_CHANNEL;
+    audio_paused = 0;
+    audio_xa_start_ms = 0;
+
+    if (audio_playing && !CdControlB(CdlPause, 0, 0))
+        return AUDIO_ERROR_CD;
+    audio_playing = 0;
+
+    return audio_start_xa_channel(AUDIO_XA_GAME_OVER_CHANNEL, 0, 1);
+}
+
 int audio_set_level_music(uint8_t level, uint8_t room)
 {
     uint8_t channel = audio_channel_for_room(level, room);
@@ -615,7 +687,6 @@ int audio_ensure_music(void)
 {
     uint8_t status;
     uint32_t threshold_frames;
-    uint32_t loop_ms;
     uint32_t position_ms;
 
     if (audio_desired_channel == 0xff)
@@ -635,11 +706,7 @@ int audio_ensure_music(void)
     if (threshold_frames != 0 &&
         audio_xa_frame_counter >= threshold_frames)
     {
-        loop_ms = audio_playing_channel < AUDIO_XA_DURATION_COUNT
-            ? audio_xa_loop_ms[audio_playing_channel]
-            : 0;
-        return audio_start_xa_channel(
-            audio_desired_channel, loop_ms, 1);
+        return audio_xa_restart_or_stop(audio_desired_channel);
     }
 
     /* Una lectura del CD pudo interrumpir el XA. Reanudar en la posicion
@@ -650,9 +717,7 @@ int audio_ensure_music(void)
         if (audio_playing_channel < AUDIO_XA_DURATION_COUNT &&
             position_ms >= audio_xa_duration_ms[audio_playing_channel])
         {
-            loop_ms = audio_xa_loop_ms[audio_playing_channel];
-            return audio_start_xa_channel(
-                audio_desired_channel, loop_ms, 1);
+            return audio_xa_restart_or_stop(audio_desired_channel);
         }
 
         return audio_start_xa_channel(

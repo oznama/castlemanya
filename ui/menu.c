@@ -1,8 +1,10 @@
 #include <stdint.h>
+#include <stdio.h>
 #include <psxgpu.h>
 #include <psxpad.h>
 
 #include "menu.h"
+#include "../engine/audio.h"
 #include "../engine/cd_loader.h"
 #include "../engine/input.h"
 #include "../graphics/graphic.h"
@@ -35,10 +37,26 @@ GameState menu_display()
     CD_TEXTURE texture;
     cd_load_image("\\ASSETS\\IMG\\LOGO.TIM", &texture);
 
+    /* Inicializacion del audio (idempotente): necesaria para la pista XA del menu. */
+    if (audio_init() != AUDIO_OK)
+    {
+        printf("Error inicializando el sistema de audio en el menu\n");
+    }
+
+    /* Pista 1 de MUSIC.XA: musica del menu en loop desde el segundo 0. */
+    if (audio_play_menu_music() != AUDIO_OK)
+    {
+        printf("Error iniciando la musica del menu\n");
+    }
+
     uint16_t buttons_history[10] = {0};
     // Main cycle
     while (menuActive)
     {
+        /* Las lecturas de CD (logo) pueden interrumpir el XA; reanudarlo si hace
+         * falta y aplicar el loop de la pista al llegar a su duracion. */
+        audio_ensure_music();
+
         uint16_t held_buttons; // Not used in this page
         uint16_t pressed_buttons;
         input_read(&held_buttons, &pressed_buttons, buttons_history);

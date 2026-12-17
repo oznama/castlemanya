@@ -143,22 +143,30 @@ de cada frame: reproducir el mismo ID reinicia su voz SPU y evita que la muestra
 
 `\ASSETS\SOUNDS\MUSIC.XA;1` contiene pistas XA intercaladas. Canales (`audio.h`):
 
-| Constante | Canal | Uso | Loop |
-|---|---:|---|---:|
-| `AUDIO_XA_LEVEL1_CHANNEL` | 0 | Nivel 1 | desde segundo 43 |
-| `AUDIO_XA_LEVEL2_CHANNEL` | 1 | Nivel 2 (salas ≠ 6) | desde 0 |
-| `AUDIO_XA_LEVEL2_ROOM6_CHANNEL` | 2 | Nivel 2, sala 6 (Iori) | desde segundo 26 |
+| Constante | Canal | Pista XA | Uso | Duración | Loop |
+|---|---:|---:|---|---:|---:|
+| `AUDIO_XA_MENU_CHANNEL` | 0 | 1 | Menú principal (`ui/menu.c`) | 46 s | desde segundo 0 |
+| `AUDIO_XA_GAME_OVER_CHANNEL` | 1 | 2 | Game over (`ui/game_over.c`) | 9 s | **sin loop** (se detiene al terminar) |
+| `AUDIO_XA_LEVEL1_CHANNEL` | 2 | 3 | Nivel 1 | 104 s | desde segundo 43 |
+| `AUDIO_XA_LEVEL2_CHANNEL` | 3 | 4 | Nivel 2 (salas ≠ 6) | 166 s | desde 0 |
+| `AUDIO_XA_LEVEL2_ROOM6_CHANNEL` | 4 | 5 | Nivel 2, sala 6 (Iori) | 122 s | desde segundo 26 |
 
-`audio_channel_for_room(level, room)` traduce: nivel 1 → canal 0; nivel 2 → canal 2 si
-`room == 6`, si no canal 1; otros niveles → `0xff` (sin música).
+`audio_channel_for_room(level, room)` traduce: nivel 1 → canal 2; nivel 2 → canal 4 si
+`room == 6`, si no canal 3; otros niveles → `0xff` (sin música).
 
 Duración y loop (ms):
 
 ```c
-static const uint32_t audio_xa_duration_ms[3] = { 104000, 166000, 122000 };
-static const uint32_t audio_xa_loop_ms[3] =
-    { LEVEL1_LOOP_SECOND*1000, LEVEL2_LOOP_SECOND*1000, ROOM6_LOOP_SECOND*1000 };
+#define AUDIO_XA_DURATION_COUNT 5
+#define AUDIO_XA_NO_LOOP 0xffffffffu
+static const uint32_t audio_xa_duration_ms[5] = { 46000, 9000, 104000, 166000, 122000 };
+static const uint32_t audio_xa_loop_ms[5] =
+    { MENU_LOOP_SECOND*1000, AUDIO_XA_NO_LOOP, LEVEL1_LOOP_SECOND*1000,
+      LEVEL2_LOOP_SECOND*1000, ROOM6_LOOP_SECOND*1000 };
 ```
+
+`AUDIO_XA_NO_LOOP` marca una pista que no se repite: al alcanzar su duración se llama a
+`audio_stop_music()` en vez de reiniciarla.
 
 `AUDIO_XA_STRIDE = 8` (interleaving 2x).
 
@@ -200,15 +208,18 @@ CdIntToPos(lba, &loc) → CdlReadS(loc)
 | `audio_pause_music()` | Si hay música sonando y no está pausada: guarda `position_ms = audio_xa_position_ms()`, `CdPause`, fija `start_ms`, resetea contador, `playing = 0`, `paused = 1`. |
 | `audio_resume_music()` | Si estaba pausada: si el canal deseado es `0xff` solo limpia pausa; si la posición ≥ duración salta al `loop_ms`; arranca el canal deseado desde `start_ms` con contador a 0; limpia pausa. |
 | `audio_stop_music()` | Si suena, `CdPause`; deseado = `0xff`, todo a cero. |
-| `audio_ensure_music()` | Se llama cada frame desde `gameplay_main`. Si hay canal deseado, no pausado: si no está sonando, arranca desde `start_ms`; si el contador de VBlanks supera los frames restantes hasta la duración, **loop**: arranca desde `loop_ms`; si el CD ya no está leyendo (`CdStatus()` sin `Read/Seek/Play`), reanuda desde la **posición estimada** (no desde el inicio). |
+| `audio_play_menu_music()` | Reproduce la pista 1 (menú, canal 0) desde 0 en loop. Si ya suena ese canal no hace nada. La llama `menu_display()` al entrar. |
+| `audio_play_game_over_music()` | Reproduce la pista 2 (game over, canal 1) desde 0 sin loop. La llama `game_over_display()` al iniciar la pantalla. |
+| `audio_ensure_music()` | Se llama cada frame desde `gameplay_main`, `menu_display` y `game_over_display`. Si hay canal deseado, no pausado: si no está sonando, arranca desde `start_ms`; si el contador de VBlanks supera los frames restantes hasta la duración, **loop** (arranca desde `loop_ms`) o **stop** si `loop_ms == AUDIO_XA_NO_LOOP`; si el CD ya no está leyendo (`CdStatus()` sin `Read/Seek/Play`), reanuda desde la **posición estimada** (no desde el inicio). |
 
 ### Loop
 
 El drive no repite XA por sí solo. El loop se hace por tiempo:
 
 - Frames restantes: `audio_xa_remaining_frames(ch)` = frames(duración − `start_ms`).
-- En `audio_ensure_music`, cuando `frame_counter >= restantes`, arranca de nuevo desde
-  `loop_ms` del canal.
+- En `audio_ensure_music`, cuando `frame_counter >= restantes`, `audio_xa_restart_or_stop` arranca
+de nuevo desde `loop_ms` del canal, o detiene la música si la pista es `AUDIO_XA_NO_LOOP`
+(game over). Tras detenerse, `audio_desired_channel` vuelve a `0xff`, por lo que sigue en silencio.
 
 ### Ciclo de vida en el bucle de juego
 
@@ -222,7 +233,13 @@ En `ui/gameplay.c`:
 4. Al abrir la pausa: `audio_pause_music()` → `pause_menu_display` →
    `audio_resume_music()`.
 5. Al abandonar el nivel (muerte, salida o error): `audio_stop_music()`.
-6. `main.c` también llama `audio_stop_music()` tras volver al menú.
+6. `main.c` también llama `audio_stop_music()` tras volver al menú; al entrar de nuevo,
+   `menu_display()` llama `audio_init()` y `audio_play_menu_music()`.
+7. Game over (`ui/game_over.c`): `game_over_display()` llama `audio_stop_music()`,
+   `audio_play_game_over_music()` y `audio_ensure_music()` por frame; la pista 2 (9 s) se
+   detiene sola al terminar. Al salir llama `audio_stop_music()`.
+8. Menú (`ui/menu.c`): `menu_display()` llama `audio_init()` y `audio_play_menu_music()`, y
+   `audio_ensure_music()` en cada frame para reanudar tras la carga del logo y aplicar el loop.
 
 ### Notas y limitaciones
 

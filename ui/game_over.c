@@ -1,0 +1,58 @@
+#include <stdint.h>
+#include <stdio.h>
+
+#include "game_over.h"
+
+#include "../engine/audio.h"
+#include "../engine/cd_loader.h"
+#include "../graphics/graphic.h"
+
+#define GAME_OVER_DURATION_FRAMES 300 /* Aproximadamente 5 segundos a 60 Hz. */
+
+void game_over_display(void)
+{
+	CD_TEXTURE game_over_texture;
+	int load_result;
+
+	/* El audio debe estar inicializado (idempotente) para reproducir la pista XA. */
+	if (audio_init() != AUDIO_OK)
+	{
+		printf("Error inicializando el sistema de audio en game over\n");
+	}
+
+	load_result = cd_load_image("\\ASSETS\\IMG\\GAMEOVER.TIM", &game_over_texture);
+	if (load_result != 0)
+	{
+		printf("Error cargando pantalla de game over (codigo %d)\n", load_result);
+		return;
+	}
+
+	if ((game_over_texture.mode & 3) != 2)
+	{
+		printf("Error: Game-over.tim debe usar color de 16 bits\n");
+		return;
+	}
+
+	/* Pista 2 de MUSIC.XA: suena una vez y se detiene sola al terminar (sin loop). */
+	audio_stop_music();
+	if (audio_play_game_over_music() != AUDIO_OK)
+	{
+		printf("Error iniciando la musica de game over\n");
+	}
+
+	/* La imagen de 320 px cruza el limite de 256 px de una pagina de textura. */
+	CD_TEXTURE game_over_right_texture = game_over_texture;
+	game_over_right_texture.image_x += 256;
+
+	for (uint16_t frame = 0; frame < GAME_OVER_DURATION_FRAMES; frame++)
+	{
+		/* Si la pista no se repite, asegurar que se detenga al agotarse. */
+		audio_ensure_music();
+		render_sprt(game_over_texture, 0, 0, 256, 240, 0, 0, 128, 128, 128);
+		render_sprt(game_over_right_texture, 256, 0, 64, 240, 0, 0, 128, 128, 128);
+		graphic_display();
+	}
+
+	/* Asegurar que no quede reproduccion al volver al menu. */
+	audio_stop_music();
+}

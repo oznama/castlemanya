@@ -4,6 +4,7 @@
 
 #include "ui/menu.h"
 
+#include "ui/game_over.h"
 #include "ui/gameplay.h"
 #include "gameplay/many.h"
 #include "engine/audio.h"
@@ -14,36 +15,6 @@
 /* Nivel y sala iniciales de una partida nueva */
 #define START_LEVEL 1
 #define START_ROOM 1
-#define GAME_OVER_DURATION_FRAMES 300 /* Aproximadamente 5 segundos a 60 Hz. */
-
-static void game_over_display(void)
-{
-	CD_TEXTURE game_over_texture;
-	int load_result = cd_load_image("\\ASSETS\\IMG\\GAMEOVER.TIM", &game_over_texture);
-
-	if (load_result != 0)
-	{
-		printf("Error cargando pantalla de game over (codigo %d)\n", load_result);
-		return;
-	}
-
-	if ((game_over_texture.mode & 3) != 2)
-	{
-		printf("Error: Game-over.tim debe usar color de 16 bits\n");
-		return;
-	}
-
-	/* La imagen de 320 px cruza el limite de 256 px de una pagina de textura. */
-	CD_TEXTURE game_over_right_texture = game_over_texture;
-	game_over_right_texture.image_x += 256;
-
-	for (uint16_t frame = 0; frame < GAME_OVER_DURATION_FRAMES; frame++)
-	{
-		render_sprt(game_over_texture, 0, 0, 256, 240, 0, 0, 128, 128, 128);
-		render_sprt(game_over_right_texture, 256, 0, 64, 240, 0, 0, 128, 128, 128);
-		graphic_display();
-	}
-}
 
 /* CONTINUE: conserva nivel, experiencia, atributos y reliquias, pero
  * restablece el estado transitorio y recarga HP/MP al maximo. */

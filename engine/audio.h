@@ -35,11 +35,14 @@ typedef enum
 
 /* Canal XA intercalado en \ASSETS\SOUNDS\MUSIC.XA (ver iso.xml).
  * Coincide con el orden de canciones generado por xa-interleaver. */
-#define AUDIO_XA_LEVEL1_CHANNEL 0
-#define AUDIO_XA_LEVEL2_CHANNEL 1
-#define AUDIO_XA_LEVEL2_ROOM6_CHANNEL 2
+#define AUDIO_XA_MENU_CHANNEL 0
+#define AUDIO_XA_GAME_OVER_CHANNEL 1
+#define AUDIO_XA_LEVEL1_CHANNEL 2
+#define AUDIO_XA_LEVEL2_CHANNEL 3
+#define AUDIO_XA_LEVEL2_ROOM6_CHANNEL 4
 
 /* Segundo opcional desde el que se reinicia cada loop; 0 = desde el inicio. */
+#define AUDIO_XA_MENU_LOOP_SECOND 0
 #define AUDIO_XA_LEVEL1_LOOP_SECOND 43
 #define AUDIO_XA_LEVEL2_LOOP_SECOND 0
 #define AUDIO_XA_LEVEL2_ROOM6_LOOP_SECOND 26
@@ -51,6 +54,14 @@ int audio_init(void);
 
 /* Reproduce una vez el efecto en su voz SPU reservada (canales 0..7). */
 void audio_play_sfx(uint8_t sfx_id);
+
+/* Inicia la pista de musica del menu principal (pista 1 de MUSIC.XA, en loop
+ * desde el segundo 0). Devuelve AUDIO_OK o error. */
+int audio_play_menu_music(void);
+
+/* Inicia la pista de game over (pista 2 de MUSIC.XA, sin loop: al terminar
+ * se detiene la reproduccion). Devuelve AUDIO_OK o error. */
+int audio_play_game_over_music(void);
 
 /* Inicia, cambia o detiene la musica de fondo XA segun nivel y habitacion.
  * Cada nivel/habitacion puede mapear a un canal del archivo intercalado;
