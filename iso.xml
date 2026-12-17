@@ -99,6 +99,7 @@
 							<file name="IORIP2.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Iori-gof.tim" />
 							<file name="IORISFX.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Iori-sfx.tim" />
 							<file name="IORIDEF.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Iori-defeated.tim" />
+							<file name="IORIWIN.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Iori-laughs.tim" />
 							<file name="IORIFACE.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Iori-face.tim" />
 						</dir>
 					</dir>

@@ -24,6 +24,7 @@
  * 5. IORIP2:   240x176, 6 sprites de 80x88 en 2 filas x 3 columnas (Guof)
  * 6. IORISFX:  240x240, 9 sprites de 80x80 en 3 3 filas x 3 columnas
  * 7. IORIDEF:  240x128, 5 sprites de 80x64 en 2 filas x 3 columnas (La ultima posicion de la fila 2 esta vacia)
+ * 8. IORIWIN: 144x128, 8 sprites de 32x64 en 2 filas x 4 columnas
  */
 static CD_TEXTURE s_tim_iori_base;
 static CD_TEXTURE s_tim_iori_run;
@@ -32,6 +33,7 @@ static CD_TEXTURE s_tim_iori_p1;
 static CD_TEXTURE s_tim_iori_p2;
 static CD_TEXTURE s_tim_iori_sfx;
 static CD_TEXTURE s_tim_iori_defeated;
+static CD_TEXTURE s_tim_iori_win;
 static CD_TEXTURE s_tim_iori_face;
 static uint8_t s_iori_tims_loaded = 0;
 
@@ -91,7 +93,6 @@ static uint16_t s_many_still_frames;
 static uint8_t s_many_position_initialized;
 static uint8_t s_many_stationary_mode;
 static uint8_t s_stationary_retreat_done;
-static uint8_t s_iori_player_death_sfx_played;
 
 /* LCG determinista rápido para PS1 */
 static uint32_t s_iori_rand_seed = 98765;
@@ -116,17 +117,18 @@ uint8_t iori_init(void)
     int r5 = cd_load_image("\\ASSETS\\IMG\\ENEMIES\\IORI\\IORIP2.TIM", &s_tim_iori_p2);
     int r6 = cd_load_image("\\ASSETS\\IMG\\ENEMIES\\IORI\\IORISFX.TIM", &s_tim_iori_sfx);
     int r7 = cd_load_image("\\ASSETS\\IMG\\ENEMIES\\IORI\\IORIDEF.TIM", &s_tim_iori_defeated);
-    int r8 = cd_load_image("\\ASSETS\\IMG\\ENEMIES\\IORI\\IORIFACE.TIM", &s_tim_iori_face);
+    int r8 = cd_load_image("\\ASSETS\\IMG\\ENEMIES\\IORI\\IORIWIN.TIM", &s_tim_iori_win);
+    int r9 = cd_load_image("\\ASSETS\\IMG\\ENEMIES\\IORI\\IORIFACE.TIM", &s_tim_iori_face);
 
     if (r1 == 0 && r2 == 0 && r3 == 0 && r4 == 0
-        && r5 == 0 && r6 == 0 && r7 == 0 && r8 == 0)
+        && r5 == 0 && r6 == 0 && r7 == 0 && r8 == 0 && r9 == 0)
     {
         s_iori_tims_loaded = 1;
         return 1;
     }
 
-    printf("Error cargando texturas de Iori: %d, %d, %d, %d, %d, %d, %d, %d\n",
-           r1, r2, r3, r4, r5, r6, r7, r8);
+    printf("Error cargando texturas de Iori: %d, %d, %d, %d, %d, %d, %d, %d, %d\n",
+           r1, r2, r3, r4, r5, r6, r7, r8, r9);
     return 0;
 }
 
@@ -177,6 +179,14 @@ void iori_setup(Enemy *enemy, int32_t x, int32_t y)
     enemy->anim.anim_speed = 10;
     enemy->anim.anim_dir = 1;
 
+    if (enemy->state == IORI_STATE_WIN)
+    {
+        enemy->anim.w = 32;
+        enemy->anim.h = 64;
+        enemy->anim.total_frames = 8;
+        enemy->anim.anim_speed = 16;
+    }
+
     /* Proyectil Tonyshak inactivo */
     enemy->projectile_active = 0;
     enemy->projectile_x_fp = 0;
@@ -195,7 +205,6 @@ void iori_setup(Enemy *enemy, int32_t x, int32_t y)
     s_many_still_frames = 0;
     s_many_stationary_mode = 0;
     s_stationary_retreat_done = 0;
-    s_iori_player_death_sfx_played = 0;
 }
 
 static uint8_t iori_update_animation_once(SPRITE_OBJECT *anim)
@@ -237,6 +246,9 @@ static void iori_change_state(Enemy *enemy, IoriState new_state)
             break;
         case IORI_STATE_DEFEATED:
             audio_play_sfx(AUIDO_SFX_IORI_06);
+            break;
+        case IORI_STATE_WIN:
+            audio_play_sfx(AUIDO_SFX_IORI_05);
             break;
         default:
             break;
@@ -344,12 +356,22 @@ static void iori_change_state(Enemy *enemy, IoriState new_state)
         enemy->anim.u = 0;
         enemy->anim.v = 0;
         enemy->anim.total_frames = 5;
-        enemy->anim.anim_speed = 30;
+        enemy->anim.anim_speed = 24;
         /* Desplazamiento hacia atrás: dirección opuesta a la que mira */
         enemy->velocity_x = enemy->direction ? -2 : 2;
         enemy->velocity_y = -3;
         enemy->damage = 0;
         enemy->projectile_active = 0;
+        break;
+
+    case IORI_STATE_WIN:
+        enemy->anim.w = 32;
+        enemy->anim.h = 64;
+        enemy->anim.u = 0;
+        enemy->anim.v = 0;
+        enemy->anim.total_frames = 8;
+        enemy->anim.anim_speed = 16;
+        enemy->velocity_x = 0;
         break;
     }
 }
@@ -473,15 +495,11 @@ void iori_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t level_w, 
     MANY_OBJECT *many = many_get_instance();
 
     if(many->hp == 0) {
-        if (!s_iori_player_death_sfx_played)
-        {
-            audio_play_sfx(AUIDO_SFX_IORI_05);
-            s_iori_player_death_sfx_played = 1;
-        }
-        iori_change_state(enemy, IORI_STATE_IDLE);
+        if (enemy->state != IORI_STATE_WIN)
+            iori_change_state(enemy, IORI_STATE_WIN);
+        update_animation(&enemy->anim);
         return;
     }
-    s_iori_player_death_sfx_played = 0;
 
     DynamicLevel *level = level_manager_get_current_level();
 
@@ -520,6 +538,10 @@ void iori_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t level_w, 
     /* 1. Comportamiento según el estado */
     switch ((IoriState)enemy->state)
     {
+    case IORI_STATE_WIN:
+        update_animation(&enemy->anim);
+        break;
+
     case IORI_STATE_WAIT_DIALOG:
         enemy->direction = (dx >= 0) ? 1 : 0;
         update_animation(&enemy->anim);
@@ -838,7 +860,7 @@ void iori_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
         cur_tim = &s_tim_iori_base;
         w = 52;
         h = 64;
-        u = (uint8_t)(enemy->anim.current_frame * 52);
+        u = (uint8_t)(enemy->anim.current_frame * w);
         v = 0;
         /*
          * Centrado con respecto a la caja de colisión recortada:
@@ -847,7 +869,7 @@ void iori_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
          * Por lo tanto, el origen del sprite se alinea con enemy->x - 16.
          */
         draw_x -= IORI_COL_OFFSET_X;
-        draw_y -= (64 - IORI_COL_H);
+        draw_y -= (h - IORI_COL_H);
         break;
 
     case IORI_STATE_RUN_FORWARD:
@@ -856,46 +878,46 @@ void iori_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
         w = 80;
         h = 56;
         /* Cuadrícula 2x2: frames 0, 1 en fila 0; frames 2, 3 en fila 1 */
-        u = (uint8_t)((enemy->anim.current_frame % 2) * 80);
-        v = (uint8_t)((enemy->anim.current_frame / 2) * 56);
-        draw_x -= (80 - IORI_COL_W) / 2;
-        draw_y -= (56 - IORI_COL_H);
+        u = (uint8_t)((enemy->anim.current_frame % 2) * w);
+        v = (uint8_t)((enemy->anim.current_frame / 2) * h);
+        draw_x -= (w - IORI_COL_W) / 2;
+        draw_y -= (h - IORI_COL_H);
         break;
 
     case IORI_STATE_ATTACK_KICK:
         cur_tim = &s_tim_iori_attack;
         w = 64;
         h = 80;
-        u = (uint8_t)(enemy->anim.current_frame * 64);
+        u = (uint8_t)(enemy->anim.current_frame * w);
         v = 0; /* Renglón 0 */
-        draw_x -= (64 - IORI_COL_W) / 2;
-        draw_y -= (80 - IORI_COL_H);
+        draw_x -= (w - IORI_COL_W) / 2;
+        draw_y -= (h - IORI_COL_H);
         break;
 
     case IORI_STATE_ATTACK_PUNCH:
         cur_tim = &s_tim_iori_attack;
         w = 64;
         h = 80;
-        u = (uint8_t)(enemy->anim.current_frame * 64);
-        v = 80; /* Renglón 1 */
-        draw_x -= (64 - IORI_COL_W) / 2;
-        draw_y -= (80 - IORI_COL_H);
+        u = (uint8_t)(enemy->anim.current_frame * w);
+        v = h; /* Renglón 1 */
+        draw_x -= (w - IORI_COL_W) / 2;
+        draw_y -= (h - IORI_COL_H);
         break;
 
     case IORI_STATE_SPECIAL_TONYSHAK:
         cur_tim = &s_tim_iori_p1;
         w = 48;
         h = 72;
-        u = (uint8_t)(enemy->anim.current_frame * 48);
+        u = (uint8_t)(enemy->anim.current_frame * w);
         v = 0;
-        draw_x -= (48 - IORI_COL_W) / 2;
-        draw_y -= (72 - IORI_COL_H);
+        draw_x -= (w - IORI_COL_W) / 2;
+        draw_y -= (h - IORI_COL_H);
 
         if (enemy->anim.current_frame >= 1 && enemy->anim.current_frame <= 2) {
             render_poly_ft4_z(
                 s_tim_iori_sfx,
                 draw_x, draw_y,
-                48, 48,
+                w, w,
                 enemy->anim.current_frame == 2 ? 80 : 0, 0,
                 128, 128, 128,
                 flip_u, 0, Z_ENEMY_WEAPON);
@@ -908,17 +930,17 @@ void iori_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
         w = 80;
         h = 88;
         /* Cuadrícula 2 filas x 3 columnas */
-        u = (uint8_t)((enemy->anim.current_frame % 3) * 80);
-        v = (uint8_t)((enemy->anim.current_frame / 3) * 88);
-        draw_x -= (80 - IORI_COL_W) / 2;
-        draw_y -= (88 - IORI_COL_H);
+        u = (uint8_t)((enemy->anim.current_frame % 3) * w);
+        v = (uint8_t)((enemy->anim.current_frame / 3) * h);
+        draw_x -= (w - IORI_COL_W) / 2;
+        draw_y -= (h - IORI_COL_H);
 
         if (enemy->anim.current_frame >= 2 && enemy->anim.current_frame <= 4) {
             render_poly_ft4_z(
                 s_tim_iori_sfx,
                 draw_x, draw_y,
-                80, 80,
-                enemy->anim.current_frame == 4 ? 160 : enemy->anim.current_frame == 3 ? 80 : 0, 160,
+                w, w,
+                enemy->anim.current_frame == 4 ? 160 : enemy->anim.current_frame == 3 ? w : 0, (w*2),
                 128, 128, 128,
                 flip_u, 0, Z_ENEMY_WEAPON);
         }
@@ -929,10 +951,10 @@ void iori_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
         cur_tim = &s_tim_iori_attack;
         w = 64;
         h = 80;
-        u = (uint8_t)(enemy->anim.current_frame * 64);
+        u = (uint8_t)(enemy->anim.current_frame * w);
         v = 160; /* Renglón 2 */
-        draw_x -= (64 - IORI_COL_W) / 2;
-        draw_y -= (80 - IORI_COL_H);
+        draw_x -= (w - IORI_COL_W) / 2;
+        draw_y -= (h - IORI_COL_H);
         break;
 
     case IORI_STATE_DEFEATED:
@@ -946,11 +968,23 @@ void iori_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
             if (def_frame > 4)
                 def_frame = 4;
 
-            u = (uint8_t)((def_frame % 3) * 80);
-            v = (uint8_t)(page_v + (def_frame / 3) * 64);
+            u = (uint8_t)((def_frame % 3) * w);
+            v = (uint8_t)(page_v + (def_frame / 3) * h);
         }
         draw_x -= (20 - IORI_COL_W) / 2;
-        draw_y -= (64 - IORI_COL_H);
+        draw_y -= (h - IORI_COL_H);
+        break;
+
+    case IORI_STATE_WIN:
+        cur_tim = &s_tim_iori_win;
+        w = 36;
+        h = 64;
+        /* Cuadrícula 2 filas x 4 columnas */
+        u = (uint8_t)((enemy->anim.current_frame % 4) * w);
+        v = (uint8_t)((s_tim_iori_win.image_y & 0xFF) +
+            (enemy->anim.current_frame / 4) * h);
+        draw_x -= (w - IORI_COL_W) / 2;
+        draw_y -= (h - IORI_COL_H);
         break;
     }
 
