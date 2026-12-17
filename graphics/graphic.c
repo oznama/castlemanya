@@ -122,6 +122,28 @@ void graphic_fade_overlay(uint8_t level)
     setDrawTPage(tpage, 0, 0, getTPage(0, 0, 0, 0));
 }
 
+uint8_t graphic_fade_in_level(uint16_t frame, uint16_t duration)
+{
+    if (duration == 0 || frame >= duration)
+        return 0;
+
+    return (uint8_t)(
+        ((uint32_t)(duration - 1 - frame) * GRAPHIC_FADE_BLACK + duration - 1) /
+        duration);
+}
+
+uint8_t graphic_fade_out_level(uint16_t frame, uint16_t duration)
+{
+    if (duration == 0)
+        return GRAPHIC_FADE_BLACK;
+    if (frame >= duration)
+        return GRAPHIC_FADE_BLACK;
+
+    return (uint8_t)(
+        ((uint32_t)frame * GRAPHIC_FADE_BLACK + duration - 1) /
+        duration);
+}
+
 void render_text(int x, int y, uint8_t z, const char *text) {
 	DB *buffer = &(db[db_active]);
 	db_nextpri = (char *) FntSort(&(buffer->ot[z]), db_nextpri, x, y, text);

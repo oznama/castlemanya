@@ -72,6 +72,7 @@
 
 			<dir name="ASSETS" source="${PROJECT_SOURCE_DIR}/assets">
 				<dir name="IMG" source="${PROJECT_SOURCE_DIR}/assets/images">
+					<file name="CORPLOGO.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/Osos-dormidos-logo.tim" />
 					<file name="LOGO.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/Castlemanya-logo.tim" />
 					<file name="MAINMENU.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/Main-menu.tim" />
 					<file name="GAMEOVER.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/Game-over.tim" />

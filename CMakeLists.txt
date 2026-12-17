@@ -39,6 +39,7 @@ psn00bsdk_add_executable(
 	ui/frame.c
 	ui/game_over.c
 	ui/menu.c
+	ui/splash_screen.c
 	ui/pause_menu.c
 	ui/event_banner.c
 	ui/gameplay.c

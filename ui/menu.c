@@ -10,6 +10,8 @@
 #include "../graphics/graphic.h"
 #include "../helpers/utils.h"
 
+#define MENU_FADE_DURATION_FRAMES 100
+
 GameState menu_display()
 {
 
@@ -20,6 +22,8 @@ GameState menu_display()
 
     // Menu infinite till option selected
     uint8_t menuActive = 1;
+    uint16_t fade_in_frame = 0;
+    uint16_t fade_out_frame = MENU_FADE_DURATION_FRAMES;
 
     // Selector vars
     uint8_t option_count = 3;
@@ -55,43 +59,60 @@ GameState menu_display()
 
     uint16_t buttons_history[10] = {0};
     // Main cycle
-    while (menuActive)
+    while (menuActive || fade_out_frame < MENU_FADE_DURATION_FRAMES)
     {
         /* Las lecturas de CD (logo) pueden interrumpir el XA; reanudarlo si hace
          * falta y aplicar el loop de la pista al llegar a su duracion. */
         audio_ensure_music();
 
-        uint16_t held_buttons; // Not used in this page
-        uint16_t pressed_buttons;
-        input_read(&held_buttons, &pressed_buttons, buttons_history);
+        if (menuActive)
+        {
+            uint16_t held_buttons; // Not used in this page
+            uint16_t pressed_buttons;
+            input_read(&held_buttons, &pressed_buttons, buttons_history);
 
-        // Rect selector (punto fijo Q8)
-        selector_color = interpolateColor(SELECTOR_COLOR_1, SELECTOR_COLOR_2, (uint16_t)factor_q8);
-        factor_q8 += (int16_t)(velocity_q8 * direction);
-        if (factor_q8 >= 256)
-        {
-            factor_q8 = 256;
-            direction = -1;
-        }
-        else if (factor_q8 <= 0)
-        {
-            factor_q8 = 0;
-            direction = 1;
+            // Rect selector (punto fijo Q8)
+            selector_color = interpolateColor(SELECTOR_COLOR_1, SELECTOR_COLOR_2, (uint16_t)factor_q8);
+            factor_q8 += (int16_t)(velocity_q8 * direction);
+            if (factor_q8 >= 256)
+            {
+                factor_q8 = 256;
+                direction = -1;
+            }
+            else if (factor_q8 <= 0)
+            {
+                factor_q8 = 0;
+                direction = 1;
+            }
+
+            // Buttons functions
+            if (pressed_buttons & (PAD_UP | PAD_DOWN))
+            {
+                if (pressed_buttons & PAD_UP && selected_option > 0)
+                    selected_option--;
+                else if (pressed_buttons & PAD_DOWN && selected_option < option_count - 1)
+                    selected_option++;
+            }
+            if ((pressed_buttons & (PAD_CROSS | PAD_START)) &&
+                fade_in_frame >= MENU_FADE_DURATION_FRAMES)
+            {
+                menuActive = 0; // Break menu input cycle
+                fade_out_frame = 0;
+                currentState = selected_option == 2 ? GAME_STATE_SETTINGS : selected_option == 1 ? GAME_STATE_CONTINUE
+                                                                                                 : GAME_STATE_GAME;
+            }
         }
 
-        // Buttons functions
-        if (pressed_buttons & (PAD_UP | PAD_DOWN))
+        if (menuActive)
         {
-            if (pressed_buttons & PAD_UP && selected_option > 0)
-                selected_option--;
-            else if (pressed_buttons & PAD_DOWN && selected_option < option_count - 1)
-                selected_option++;
+            graphic_fade_overlay(graphic_fade_in_level(fade_in_frame, MENU_FADE_DURATION_FRAMES));
+            if (fade_in_frame < MENU_FADE_DURATION_FRAMES)
+                fade_in_frame++;
         }
-        if (pressed_buttons & (PAD_CROSS | PAD_START))
+        else
         {
-            menuActive = 0; // Break infinite while
-            currentState = selected_option == 2 ? GAME_STATE_SETTINGS : selected_option == 1 ? GAME_STATE_CONTINUE
-                                                                                             : GAME_STATE_GAME;
+            graphic_fade_overlay(graphic_fade_out_level(fade_out_frame, MENU_FADE_DURATION_FRAMES));
+            fade_out_frame++;
         }
 
         // Render menu
@@ -115,6 +136,7 @@ GameState menu_display()
             selected_y = 115;
             break;
         }
+
         render_rect(76, selected_y, 168, 20, selector_color.r, selector_color.g, selector_color.b); // Dibuja un rectángulo detrás de la opción seleccionada
         render_text(92, selected_y + 4, 0, ">");                                                    // Dibuja un símbolo de flecha delante de la opción seleccionada
 

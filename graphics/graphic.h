@@ -24,6 +24,8 @@
 void graphic_init();
 void graphic_display();
 void graphic_fade_overlay(uint8_t level);
+uint8_t graphic_fade_in_level(uint16_t frame, uint16_t duration);
+uint8_t graphic_fade_out_level(uint16_t frame, uint16_t duration);
 
 void render_rect(int x, int y, int w, int h, int r, int g, int b);
 void render_rect_z(int x, int y, int w, int h, int r, int g, int b, uint32_t z);

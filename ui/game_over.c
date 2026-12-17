@@ -53,19 +53,14 @@ void game_over_display(void)
 		/* Transicion de entrada: el overlay negro se reduce hasta desaparecer */
 		if (frame < GAME_OVER_FADE_IN_FRAMES)
 		{
-			fade_level = (uint8_t)(
-				((GAME_OVER_FADE_IN_FRAMES - 1 - frame) * GRAPHIC_FADE_BLACK +
-				 GAME_OVER_FADE_IN_FRAMES - 1) /
-				GAME_OVER_FADE_IN_FRAMES);
+			fade_level = graphic_fade_in_level(frame, GAME_OVER_FADE_IN_FRAMES);
 		}
 		/* Transicion de salida: el overlay negro crece hasta cubrir la pantalla */
 		else if (frame >= GAME_OVER_DURATION_FRAMES - GAME_OVER_FADE_OUT_FRAMES)
 		{
 			uint16_t fade_frame = frame - (GAME_OVER_DURATION_FRAMES - GAME_OVER_FADE_OUT_FRAMES);
 
-			fade_level = (uint8_t)(
-				(fade_frame * GRAPHIC_FADE_BLACK + GAME_OVER_FADE_OUT_FRAMES - 1) /
-				GAME_OVER_FADE_OUT_FRAMES);
+			fade_level = graphic_fade_out_level(fade_frame, GAME_OVER_FADE_OUT_FRAMES);
 		}
 
 		/* Si la pista no se repite, asegurar que se detenga al agotarse. */

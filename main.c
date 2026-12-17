@@ -3,6 +3,7 @@
 #include <stdlib.h>
 
 #include "ui/menu.h"
+#include "ui/splash_screen.h"
 
 #include "ui/game_over.h"
 #include "ui/gameplay.h"
@@ -42,6 +43,8 @@ static void reset_progress(uint8_t *currentLevel, uint8_t *currentRoom)
 
 int main()
 {
+	/* Mostrar el logotipo de la compania solo al iniciar el juego. */
+	splash_screen_display();
 
 	int dummy;
 	// Usa la dirección de memoria en el stack como semilla
