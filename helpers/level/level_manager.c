@@ -667,7 +667,7 @@ static int level_manager_begin_opening_animation(
             opening, side, 0, opening->size);
         s_opening_animation.hidden_positions = opening->size;
     }
-
+    audio_play_sfx(AUDIO_SFX_STONE_PUSH, SPEED_1X);
     return 0;
 }
 

@@ -940,6 +940,7 @@ void many_take_damage(MANY_OBJECT *many_ptr, uint16_t damage, int32_t source_x)
     if (!many_ptr || many_ptr->hp == 0 || invulnerable_timer > 0 || many_ptr->current_state == MANY_STATE_HURT)
         return;
 
+    audio_play_sfx(AUDIO_SFX_PUNCH, SPEED_1X);
     if (many_ptr->hp > damage)
         many_ptr->hp -= damage;
     else {
