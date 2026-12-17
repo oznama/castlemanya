@@ -47,13 +47,20 @@ typedef enum
 #define AUDIO_XA_LEVEL2_LOOP_SECOND 0
 #define AUDIO_XA_LEVEL2_ROOM6_LOOP_SECOND 26
 
+/* Multiplicadores en punto fijo (donde 256 equivale a 1.0x) */
+// #define SPEED_0_25X  64   /* 256 * 0.25 */
+#define SPEED_0_75X     192  /* 256 * 0.75 */
+#define SPEED_1X        256  /* 256 * 1.00 */
+// #define SPEED_1_5X   384  /* 256 * 1.50 */
+// #define SPEED_2X     512  /* 256 * 2.00 */
+
 /* Inicializa la SPU una sola vez y carga en SPU RAM todos los SFX definidos.
  * Debe llamarse antes de reproducir musica XA.
  * Devuelve AUDIO_OK o un codigo de error negativo. */
 int audio_init(void);
 
 /* Reproduce una vez el efecto en su voz SPU reservada (canales 0..7). */
-void audio_play_sfx(uint8_t sfx_id);
+void audio_play_sfx(uint8_t sfx_id, uint16_t speed_fixed);
 
 /* Inicia la pista de musica del menu principal (pista 1 de MUSIC.XA, en loop
  * desde el segundo 0). Devuelve AUDIO_OK o error. */

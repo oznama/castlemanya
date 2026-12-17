@@ -236,19 +236,19 @@ static void iori_change_state(Enemy *enemy, IoriState new_state)
         switch (new_state)
         {
         case IORI_STATE_SPECIAL_TONYSHAK:
-            audio_play_sfx(AUIDO_SFX_IORI_02);
+            audio_play_sfx(AUIDO_SFX_IORI_02, SPEED_1X);
             break;
         case IORI_STATE_SPECIAL_GUOF:
-            audio_play_sfx(AUIDO_SFX_IORI_03);
+            audio_play_sfx(AUIDO_SFX_IORI_03, SPEED_1X);
             break;
         case IORI_STATE_HURT:
-            audio_play_sfx(AUIDO_SFX_IORI_04);
+            audio_play_sfx(AUIDO_SFX_IORI_04, SPEED_1X);
             break;
         case IORI_STATE_DEFEATED:
-            audio_play_sfx(AUIDO_SFX_IORI_06);
+            audio_play_sfx(AUIDO_SFX_IORI_06, SPEED_1X);
             break;
         case IORI_STATE_WIN:
-            audio_play_sfx(AUIDO_SFX_IORI_05);
+            audio_play_sfx(AUIDO_SFX_IORI_05, SPEED_1X);
             break;
         default:
             break;

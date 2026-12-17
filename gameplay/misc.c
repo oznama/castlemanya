@@ -131,7 +131,7 @@ void misc_hit_effects_render_in_camera(int32_t cam_x, int32_t cam_y)
 
 uint8_t misc_death_flame_spawn(int32_t center_x, int32_t center_y)
 {
-    audio_play_sfx(AUDIO_SFX_BURN);
+    audio_play_sfx(AUDIO_SFX_BURN, SPEED_1X);
 
     int16_t oldest_index = -1;
     uint16_t max_age = 0;

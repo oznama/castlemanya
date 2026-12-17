@@ -354,26 +354,31 @@ static int audio_load_sfx(AudioSfxSlot *slot)
     return AUDIO_OK;
 }
 
-static void audio_play_sfx_slot(const AudioSfxSlot *slot)
+static void audio_play_sfx_slot(const AudioSfxSlot *slot, uint16_t speed_fixed)
 {
     uint8_t ch;
+    uint32_t target_rate;
+    uint16_t spu_pitch;
 
-    if (!slot || !slot->loaded)
-        return;
+    if (!slot || !slot->loaded) return;
 
     ch = slot->channel;
 
-    /* Detener la voz antes de reiniciar el sample. */
+    /* Calcular nueva frecuencia en Hz */
+    target_rate = ((uint32_t)slot->sample_rate * speed_fixed) >> 8;
+
+    /* Convertir a valor de registro SPU y limitar al máximo del hardware (0x3FFF) */
+    spu_pitch = getSPUSampleRate(target_rate);
+    if (spu_pitch > 0x3FFF) {
+        spu_pitch = 0x3FFF;
+    }
+
     SpuSetKey(0, 1u << ch);
 
-    SPU_CH_FREQ(ch) = getSPUSampleRate(slot->sample_rate);
-    SPU_CH_ADDR(ch) = getSPUAddr(slot->spu_addr);
-
+    SPU_CH_FREQ(ch)  = spu_pitch;
+    SPU_CH_ADDR(ch)  = getSPUAddr(slot->spu_addr);
     SPU_CH_VOL_L(ch) = AUDIO_SFX_VOLUME;
     SPU_CH_VOL_R(ch) = AUDIO_SFX_VOLUME;
-
-    /* Envolvente deshabilitada (igual que en vagsample del SDK): el sample
-     * suena una vez hasta el final. */
     SPU_CH_ADSR1(ch) = 0x00ff;
     SPU_CH_ADSR2(ch) = 0x0000;
 
@@ -421,9 +426,9 @@ int audio_init(void)
     return AUDIO_OK;
 }
 
-void audio_play_sfx(uint8_t sfx_id)
+void audio_play_sfx(uint8_t sfx_id, uint16_t speed_fixed)
 {
-    audio_play_sfx_slot(&audio_sfx[sfx_id]);
+    audio_play_sfx_slot(&audio_sfx[sfx_id], speed_fixed);
 }
 
 int audio_stop_music(void)

@@ -7,7 +7,7 @@
 #include "../engine/cd_loader.h"
 #include "../graphics/graphic.h"
 
-#define GAME_OVER_DURATION_FRAMES 300 /* Aproximadamente 5 segundos a 60 Hz. */
+#define GAME_OVER_DURATION_FRAMES 600 /* Aproximadamente 10 segundos a 60 Hz. */
 
 void game_over_display(void)
 {

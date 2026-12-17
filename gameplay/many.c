@@ -708,7 +708,7 @@ GameState many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, 
             backdash_remaining = 0;
             many_change_state(MANY_STATE_CROUNCH);
             /* SFX de aterrizaje: una sola vez por caida real. */
-            audio_play_sfx(AUDIO_SFX_LAND);
+            audio_play_sfx(AUDIO_SFX_LAND, SPEED_1X);
         }
 
         many.can_double_jump = many.reliq.has_double_jump;
@@ -769,7 +769,7 @@ GameState many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, 
     }
     else if (many_get_whip_hitbox(0, 0, 0, 0) && !lash_sfx_played)
     {
-        audio_play_sfx(AUDIO_SFX_LASH);
+        audio_play_sfx(AUDIO_SFX_LASH, SPEED_1X);
         lash_sfx_played = 1;
     }
 
@@ -812,7 +812,7 @@ void many_collect_relic(MANY_OBJECT *many_ptr, uint8_t relic_type)
     if (!many_ptr)
         return;
 
-    audio_play_sfx(AUDIO_SFX_LIFEUP);
+    audio_play_sfx(AUDIO_SFX_LIFEUP, SPEED_1X);
 
     switch (relic_type)
     {
@@ -849,7 +849,7 @@ void many_collect_misc(MANY_OBJECT *many_ptr, uint8_t relic_type, uint8_t value)
     {
         case 8: /* MISC_CASH */
             many_ptr->money += value;
-            audio_play_sfx(AUDIO_SFX_MONEY_PICKUP);
+            audio_play_sfx(AUDIO_SFX_MONEY_PICKUP, SPEED_1X);
             break;
         case 9: /* MISC_LIFE_UP */
             many_ptr->max_hp += 5;
@@ -950,6 +950,7 @@ void many_take_damage(MANY_OBJECT *many_ptr, uint16_t damage, int32_t source_x)
         death_many_up = 1;
         many_ptr->grouded = 0;
         many_ptr->hp = 0;
+        audio_play_sfx(AUDIO_SFX_SCREAM, SPEED_0_75X);
         many_change_state(MANY_STATE_DIED);
         return;
     }
@@ -958,7 +959,7 @@ void many_take_damage(MANY_OBJECT *many_ptr, uint16_t damage, int32_t source_x)
     many_change_state(MANY_STATE_HURT);
 
     /* SFX de daño: solo tras pasar las validaciones de many_take_damage. */
-    audio_play_sfx(AUDIO_SFX_SCREAM);
+    audio_play_sfx(AUDIO_SFX_SCREAM, SPEED_1X);
 
     /* Duración de la animación de dolor y de los frames de invulnerabilidad (i-frames) */
     hurt_timer = HURT_KNOCKBACK_FRAMES;
@@ -1010,6 +1011,6 @@ void many_add_exp(MANY_OBJECT *many_ptr, uint16_t enemy_exp)
 
         event_banner_trigger(EVENT_BANNER_LEVEL_UP, "LEVEL UP!", NULL, 90);
 
-        audio_play_sfx(AUDIO_SFX_LIFEUP);
+        audio_play_sfx(AUDIO_SFX_LIFEUP, SPEED_1X);
     }
 }

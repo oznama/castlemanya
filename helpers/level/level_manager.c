@@ -1049,7 +1049,7 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
                     misc->r = money_value == 10 ? 111 : money_value == 50 ? 192 : 212;
                     misc->g = money_value == 10 ? 78 : money_value == 50 ? 192 : 175;
                     misc->b = money_value == 10 ? 55 : money_value == 50 ? 192 : 55;
-                    audio_play_sfx(AUDIO_SFX_BAG_DROP);
+                    audio_play_sfx(AUDIO_SFX_BAG_DROP, SPEED_1X);
                 } else {
                     misc->active = 0;
                 }
