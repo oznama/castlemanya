@@ -5,6 +5,7 @@
 
 #include "iori.h"
 #include "many.h"
+#include "../engine/audio.h"
 #include "../engine/cd_loader.h"
 #include "../graphics/graphic.h"
 #include "../helpers/collisions.h"
@@ -90,6 +91,7 @@ static uint16_t s_many_still_frames;
 static uint8_t s_many_position_initialized;
 static uint8_t s_many_stationary_mode;
 static uint8_t s_stationary_retreat_done;
+static uint8_t s_iori_player_death_sfx_played;
 
 /* LCG determinista rápido para PS1 */
 static uint32_t s_iori_rand_seed = 98765;
@@ -193,6 +195,7 @@ void iori_setup(Enemy *enemy, int32_t x, int32_t y)
     s_many_still_frames = 0;
     s_many_stationary_mode = 0;
     s_stationary_retreat_done = 0;
+    s_iori_player_death_sfx_played = 0;
 }
 
 static uint8_t iori_update_animation_once(SPRITE_OBJECT *anim)
@@ -219,6 +222,24 @@ static uint8_t iori_update_animation_once(SPRITE_OBJECT *anim)
 
 static void iori_change_state(Enemy *enemy, IoriState new_state)
 {
+    if (enemy->state != (uint8_t)new_state)
+    {
+        switch (new_state)
+        {
+        case IORI_STATE_SPECIAL_TONYSHAK:
+            audio_play_sfx(AUIDO_SFX_IORI_02);
+            break;
+        case IORI_STATE_SPECIAL_GUOF:
+            audio_play_sfx(AUIDO_SFX_IORI_03);
+            break;
+        case IORI_STATE_HURT:
+            audio_play_sfx(AUIDO_SFX_IORI_04);
+            break;
+        default:
+            break;
+        }
+    }
+
     enemy->state = (uint8_t)new_state;
     enemy->anim.current_frame = 0;
     enemy->anim.anim_timer = 0;
@@ -449,9 +470,15 @@ void iori_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t level_w, 
     MANY_OBJECT *many = many_get_instance();
 
     if(many->hp == 0) {
+        if (!s_iori_player_death_sfx_played)
+        {
+            audio_play_sfx(AUIDO_SFX_IORI_05);
+            s_iori_player_death_sfx_played = 1;
+        }
         iori_change_state(enemy, IORI_STATE_IDLE);
         return;
     }
+    s_iori_player_death_sfx_played = 0;
 
     DynamicLevel *level = level_manager_get_current_level();
 

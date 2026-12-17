@@ -14,7 +14,7 @@
  *
  * - Los primeros 4 KiB (0x0000..0x0FFF) estan reservados por la consola y
  *   psxspu (buffers de captura + sample dummy de 16 bytes en 0x1000).
- * - Voces SPU 0..7 reservadas para SFX, una por efecto, de modo que dos efectos
+ * - Voces SPU 0..12 reservadas para SFX, una por efecto, de modo que dos efectos
  *   distintos nunca se cortan entre si cuando sus eventos coinciden. Ningun
  *   otro sistema debe usar estas voces. Si un mismo efecto se vuelve a
  *   disparar mientras suena, se reinicia en su propia voz.
@@ -22,9 +22,19 @@
  *   la direccion 0x1010 (despues del sample dummy del SDK en 0x1000), con cada
  *   inicio alineado a 64 bytes y cada transferencia redondeada a bloques DMA de
  *   64 bytes (tamanos maximos actuales):
- *     LASH.VAG   : 3008 bytes -> 0x1040..0x1C00
- *     LAND.VAG   : 3840 bytes -> 0x1C00..0x2B00
- *     SCREAM.VAG : 3968 bytes -> 0x2B00..0x3A80
+ *     LASH.VAG    :  3008 bytes -> 0x1040..0x1C00
+ *     LAND.VAG    :  3840 bytes -> 0x1C00..0x2B00
+ *     SCREAM.VAG  :  3968 bytes -> 0x2B00..0x3A80
+ *     LVLP.VAG    :  7872 bytes -> 0x3A80..0x5940
+ *     MNYPK.VAG   :  3136 bytes -> 0x5940..0x6580
+ *     BGDRP.VAG   :  3072 bytes -> 0x6580..0x7180
+ *     BURN.VAG    :  5184 bytes -> 0x7180..0x85C0
+ *     STBPSH.VAG  : 10368 bytes -> 0x85C0..0xAE40
+ *     IORI01.VAG  : 12096 bytes -> 0xAE40..0xDD80
+ *     IORI02.VAG  :  3904 bytes -> 0xDD80..0xECC0
+ *     IORI03.VAG  :  3328 bytes -> 0xECC0..0xF9C0
+ *     IORI04.VAG  :  1408 bytes -> 0xF9C0..0xFF40
+ *     IORI05.VAG  : 14400 bytes -> 0xFF40..0x13780
  *   El resto de SPU RAM queda libre. La musica se reproduce como XA-ADPCM
  *   desde el disco (no consume SPU RAM).
  * - Volumen: SFX al 75 % (0x3000 por lado). El volumen de la salida XA usa el
@@ -40,6 +50,11 @@
 #define AUDIO_SFX_CHANNEL_BAG_DROP 5u
 #define AUDIO_SFX_CHANNEL_BURN 6u
 #define AUDIO_SFX_CHANNEL_STONE_PUSH 7u
+#define AUDIO_SFX_CHANNEL_IORI01 8u
+#define AUDIO_SFX_CHANNEL_IORI02 9u
+#define AUDIO_SFX_CHANNEL_IORI03 10u
+#define AUDIO_SFX_CHANNEL_IORI04 11u
+#define AUDIO_SFX_CHANNEL_IORI05 12u
 #define AUDIO_SFX_CHANNEL_MASK ((1u << AUDIO_SFX_CHANNEL_LASH) | \
                                 (1u << AUDIO_SFX_CHANNEL_LAND) | \
                                 (1u << AUDIO_SFX_CHANNEL_SCREAM) | \
@@ -47,7 +62,12 @@
                                 (1u << AUDIO_SFX_CHANNEL_MONEY_PICKUP) | \
                                 (1u << AUDIO_SFX_CHANNEL_BAG_DROP) | \
                                 (1u << AUDIO_SFX_CHANNEL_BURN) | \
-                                (1u << AUDIO_SFX_CHANNEL_STONE_PUSH))
+                                (1u << AUDIO_SFX_CHANNEL_STONE_PUSH) | \
+                                (1u << AUDIO_SFX_CHANNEL_IORI01) | \
+                                (1u << AUDIO_SFX_CHANNEL_IORI02) | \
+                                (1u << AUDIO_SFX_CHANNEL_IORI03) | \
+                                (1u << AUDIO_SFX_CHANNEL_IORI04) | \
+                                (1u << AUDIO_SFX_CHANNEL_IORI05))
 
 /* Direccion de inicio en SPU RAM, despues del espacio reservado por el SDK. */
 #define AUDIO_SPU_START_ADDR 0x1010u
@@ -110,6 +130,11 @@ static AudioSfxSlot audio_sfx[AUDIO_SFX_COUNT] = {
     {"\\ASSETS\\SOUNDS\\SFX\\BGDRP.VAG", AUDIO_SFX_CHANNEL_BAG_DROP, 4, 0, 0, 0},
     {"\\ASSETS\\SOUNDS\\SFX\\BURN.VAG", AUDIO_SFX_CHANNEL_BURN, 1, 0, 0, 0},
     {"\\ASSETS\\SOUNDS\\SFX\\STBPSH.VAG", AUDIO_SFX_CHANNEL_STONE_PUSH, 0, 0, 0, 0},
+    {"\\ASSETS\\SOUNDS\\SFX\\IORI01.VAG", AUDIO_SFX_CHANNEL_IORI01, 0, 0, 0, 0},
+    {"\\ASSETS\\SOUNDS\\SFX\\IORI02.VAG", AUDIO_SFX_CHANNEL_IORI02, 0, 0, 0, 0},
+    {"\\ASSETS\\SOUNDS\\SFX\\IORI03.VAG", AUDIO_SFX_CHANNEL_IORI03, 0, 0, 0, 0},
+    {"\\ASSETS\\SOUNDS\\SFX\\IORI04.VAG", AUDIO_SFX_CHANNEL_IORI04, 0, 0, 0, 0},
+    {"\\ASSETS\\SOUNDS\\SFX\\IORI05.VAG", AUDIO_SFX_CHANNEL_IORI05, 0, 0, 0, 0},
 };
 
 /* Buffer estatico alineado a 64 bytes para la copia ADPCM del VAG (reutilizado
@@ -496,6 +521,15 @@ static int audio_start_xa_channel(
     filter.file = 1;
     filter.chan = channel;
     filter.pad = 0;
+
+    CdlATV vol;
+    // Rango de 0 a 127 (0x40 = 64 ≈ 50% de volumen)
+    vol.val0 = 0x40; // Canal Izquierdo del CD -> Altavoz Izquierdo (L-to-L)
+    vol.val1 = 0x00; // Canal Izquierdo del CD -> Altavoz Derecho (L-to-R)
+    vol.val2 = 0x40; // Canal Derecho del CD   -> Altavoz Derecho (R-to-R)
+    vol.val3 = 0x00; // Canal Derecho del CD   -> Altavoz Izquierdo (R-to-L)
+    CdMix(&vol);
+
     if (!CdControlB(CdlSetfilter, &filter, 0))
         return AUDIO_ERROR_CD;
 

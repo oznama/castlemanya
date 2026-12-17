@@ -24,7 +24,12 @@ typedef enum
     AUDIO_SFX_BAG_DROP,
     AUDIO_SFX_BURN,
     AUDIO_SFX_STONE_PUSH,
-    AUDIO_SFX_COUNT
+    AUIDO_SFX_IORI_01,
+    AUIDO_SFX_IORI_02,
+    AUIDO_SFX_IORI_03,
+    AUIDO_SFX_IORI_04,
+    AUIDO_SFX_IORI_05,
+    AUDIO_SFX_COUNT,
 } AudioSfxId;
 
 /* Canal XA intercalado en \ASSETS\SOUNDS\MUSIC.XA (ver iso.xml).

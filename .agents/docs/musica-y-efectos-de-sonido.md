@@ -10,7 +10,7 @@ Cabecera de `audio.c`:
 
 - **SPU RAM (512 KiB)**: los primeros 4 KiB (`0x0000..0x0FFF`) son reservados por la consola
   y el SDK (buffer dummy en `0x1000`).
-- **Voces SPU 0..7 reservadas para SFX**, una por efecto, para que dos efectos distintos
+- **Voces SPU 0..12 reservadas para SFX**, una por efecto, para que dos efectos distintos
   nunca se corten entre sí. Ningún otro sistema debe usar estas voces. Si un mismo efecto se
   vuelve a disparar mientras suena, se reinicia en su propia voz.
 - **Muestras cargadas una sola vez**, asignadas secuencialmente desde `0x1010`
@@ -32,8 +32,13 @@ Cabecera de `audio.c`:
 | `AUDIO_SFX_BAG_DROP` | `\ASSETS\SOUNDS\SFX\BGDRP.VAG` | 5 | 4 |
 | `AUDIO_SFX_BURN` | `\ASSETS\SOUNDS\SFX\BURN.VAG` | 6 | 1 |
 | `AUDIO_SFX_STONE_PUSH` | `\ASSETS\SOUNDS\SFX\STBPSH.VAG` | 7 | 0 |
+| `AUIDO_SFX_IORI_01` | `\ASSETS\SOUNDS\SFX\IORI01.VAG` | 8 | 0 |
+| `AUIDO_SFX_IORI_02` | `\ASSETS\SOUNDS\SFX\IORI02.VAG` | 9 | 0 |
+| `AUIDO_SFX_IORI_03` | `\ASSETS\SOUNDS\SFX\IORI03.VAG` | 10 | 0 |
+| `AUIDO_SFX_IORI_04` | `\ASSETS\SOUNDS\SFX\IORI04.VAG` | 11 | 0 |
+| `AUIDO_SFX_IORI_05` | `\ASSETS\SOUNDS\SFX\IORI05.VAG` | 12 | 0 |
 
-`AUDIO_SFX_COUNT` = 8.
+`AUDIO_SFX_COUNT` = 13.
 
 ### `audio_init()`
 
@@ -87,8 +92,18 @@ Direcciones ocupadas (comentadas en el código, con los tamaños actuales):
 | `LASH.VAG` | 3008 | `0x1040..0x1C00` |
 | `LAND.VAG` | 3840 | `0x1C00..0x2B00` |
 | `SCREAM.VAG` | 3968 | `0x2B00..0x3A80` |
+| `LVLP.VAG` | 7872 | `0x3A80..0x5940` |
+| `MNYPK.VAG` | 3136 | `0x5940..0x6580` |
+| `BGDRP.VAG` | 3072 | `0x6580..0x7180` |
+| `BURN.VAG` | 5184 | `0x7180..0x85C0` |
+| `STBPSH.VAG` | 10368 | `0x85C0..0xAE40` |
+| `IORI01.VAG` | 12096 | `0xAE40..0xDD80` |
+| `IORI02.VAG` | 3904 | `0xDD80..0xECC0` |
+| `IORI03.VAG` | 3328 | `0xECC0..0xF9C0` |
+| `IORI04.VAG` | 1408 | `0xF9C0..0xFF40` |
+| `IORI05.VAG` | 14400 | `0xFF40..0x13780` |
 
-El resto de SPU RAM queda libre.
+El resto de SPU RAM queda libre (hasta `0x80000`).
 
 ### Reproducción: `audio_play_sfx(sfx_id)`
 
@@ -114,6 +129,13 @@ El resto de SPU RAM queda libre.
 | `BAG_DROP` | Vela golpeada por el látigo cuando suelta dinero. |
 | `BURN` | Muerte de enemigo por látigo. |
 | `STONE_PUSH` | Definido y cargado; sin uso en el código actual. |
+| `IORI_02` | Entrada al estado especial Tonyshak de Iori. |
+| `IORI_03` | Entrada al estado especial Guof de Iori. |
+| `IORI_04` | Entrada al estado de daño de Iori. |
+| `IORI_05` | Cuando Many llega a 0 HP; una vez hasta que recupere HP. |
+
+Los efectos asociados a estados deben dispararse al entrar al estado, no en la actualización
+de cada frame: reproducir el mismo ID reinicia su voz SPU y evita que la muestra avance.
 
 ## 3. Música de fondo XA
 

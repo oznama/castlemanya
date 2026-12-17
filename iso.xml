@@ -140,6 +140,11 @@
 						<file name="BGDRP.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/bag-drop.vag" />
 						<file name="BURN.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/burn.vag" />
 						<file name="STBPSH.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/stone-push.vag" />
+						<file name="IORI01.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/iori_sukurakunishie.vag" />
+						<file name="IORI02.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/iori_tonysha.vag" />
+						<file name="IORI03.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/iori_guof.vag" />
+						<file name="IORI04.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/iori_hurt.vag" />
+						<file name="IORI05.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/iori-win.vag" />
 					</dir>
 				</dir>
 			</dir>
