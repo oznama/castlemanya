@@ -528,8 +528,8 @@ static uint8_t audio_channel_for_room(uint8_t level, uint8_t room)
     case 1:
         return AUDIO_XA_LEVEL1_CHANNEL;
     case 2:
-        if (room == 6 && audio_iori_not_defeated())
-            return AUDIO_XA_LEVEL2_ROOM6_CHANNEL;
+        if (room == 7 && audio_iori_not_defeated())
+            return AUDIO_XA_LEVEL2_ROOM7_CHANNEL;
         return AUDIO_XA_LEVEL2_CHANNEL;
     default:
         return 0xff;

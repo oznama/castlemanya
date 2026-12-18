@@ -94,8 +94,7 @@ const LEVEL_WORLD level02_data = {
                     [3] = { .type = ENEMY_SKELETON, .active = 1, .x = 70, .y = 784 },
                     [4] = { .type = ENEMY_SKELETON, .active = 1, .x = 70, .y = 944 },
                     [5] = { .type = ENEMY_SKELETON, .active = 1, .x = 544, .y = 784 },
-                    [6] = { .type = ENEMY_SKELETON, .active = 1, .x = 544, .y = 944 },
-                    // [7] = { .type = ENEMY_FLYING_DEMON, .active = 1, .x = 300, .y = 1000 }
+                    [6] = { .type = ENEMY_SKELETON, .active = 1, .x = 544, .y = 944 }
                 },
                 .skip_border = {
                     .wall_right_openings = {
@@ -127,12 +126,30 @@ const LEVEL_WORLD level02_data = {
                 .skip_border = {
                     .wall_left_openings = {
 						{ .start = 1, .size = 5, .active = 1, .target_room = 4, .target_x = 610, .target_y = 720 },
-						{ .start = 56, .size = 5, .active = 1, .target_room = 6, .target_x = 448, .target_y = 144 }
+						{ .start = 56, .size = 5, .active = 1, .target_room = 6, .target_x = 336, .target_y = 80 }
 					},
 					.wall_left_openings_count = 2
                 }
             },
             [5] = {
+                .width_tiles = 24, .height_tiles = 45, .level_orientation = LEVEL_VERTICAL,
+                .enemies = {
+                    [0] = { .type = ENEMY_SKELETON_SOLDIER, .active = 1, .x = 310, .y = 160 },
+                    [1] = { .type = ENEMY_SKELETON_SOLDIER, .active = 1, .x = 310, .y = 320 },
+                    [2] = { .type = ENEMY_FLYING_DEMON, .active = 1, .x = 60, .y = 480 }
+                },
+                .skip_border = {
+                    .wall_right_openings = {
+                        { .start = 1, .size = 5, .active = 1, .target_room = 5, .target_x = 16, .target_y = 928 }
+                    },
+                    .wall_right_openings_count = 1,
+                    .wall_left_openings = {
+                        { .start = 37, .size = 5, .active = 1, .target_room = 7, .target_x = 448, .target_y = 144 }
+                    },
+                    .wall_left_openings_count = 1
+                }
+            },
+            [6] = {
                 .width_tiles = 30, .height_tiles = 15, .level_orientation = LEVEL_HORIZONTAL,
                 .enemies = {
                     [0] = {
@@ -153,16 +170,16 @@ const LEVEL_WORLD level02_data = {
                 },
                 .skip_border = {
                     .wall_right_openings = {
-                        { .start = 7, .size = 5, .active = 1, .target_room = 5, .target_x = 16, .target_y = 928, .progress_id = LEVEL_PROGRESS_L2_R6_RIGHT_OPENING_STATE }
+                        { .start = 7, .size = 5, .active = 1, .target_room = 6, .target_x = 16, .target_y = 928, .progress_id = LEVEL_PROGRESS_L2_R6_RIGHT_OPENING_STATE }
                     },
                     .wall_right_openings_count = 1,
                     .wall_left_openings = {
-                        { .start = 7, .size = 5, .active = 1, .target_room = 7, .target_x = 288, .target_y = 144, .progress_id = LEVEL_PROGRESS_L2_R6_LEFT_OPENING_STATE }
+                        { .start = 7, .size = 5, .active = 1, .target_room = 8, .target_x = 288, .target_y = 144, .progress_id = LEVEL_PROGRESS_L2_R6_LEFT_OPENING_STATE }
                     },
                     .wall_left_openings_count = 1
                 }
             },
-            [6] = {
+            [7] = {
                 .width_tiles = 20, .height_tiles = 15, .level_orientation = LEVEL_HORIZONTAL,
                 .miscObjects = {
                     [0] = {
@@ -177,7 +194,7 @@ const LEVEL_WORLD level02_data = {
                 },
                 .skip_border = {
                     .wall_right_openings = {
-                        { .start = 7, .size = 5, .active = 1, .target_room = 6, .target_x = 16, .target_y = 144 }
+                        { .start = 7, .size = 5, .active = 1, .target_room = 7, .target_x = 16, .target_y = 144 }
                     },
                     .wall_right_openings_count = 1
                 }

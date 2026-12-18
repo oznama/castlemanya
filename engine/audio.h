@@ -42,7 +42,7 @@ typedef enum
 #define AUDIO_XA_GAME_OVER_CHANNEL 1
 #define AUDIO_XA_LEVEL1_CHANNEL 2
 #define AUDIO_XA_LEVEL2_CHANNEL 3
-#define AUDIO_XA_LEVEL2_ROOM6_CHANNEL 4
+#define AUDIO_XA_LEVEL2_ROOM7_CHANNEL 4
 
 /* Segundo opcional desde el que se reinicia cada loop; 0 = desde el inicio. */
 #define AUDIO_XA_MENU_LOOP_SECOND 0
