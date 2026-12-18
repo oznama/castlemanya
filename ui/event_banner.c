@@ -5,6 +5,7 @@
 #include <psxgpu.h>
 #include <psxpad.h>
 #include "frame.h"
+#include "../engine/audio.h"
 #include "../graphics/graphic.h"
 #include "../gameplay/misc.h"
 #include "../gameplay/npc.h"
@@ -56,6 +57,9 @@ static void event_banner_set_conversation_line(uint8_t line_index)
 
     strncpy(s_banner.subtitle, s_conv.current_text, BANNER_MAX_SUBTITLE_LEN - 1);
     s_banner.subtitle[BANNER_MAX_SUBTITLE_LEN - 1] = '\0';
+
+    if (line->has_sfx)
+        audio_play_sfx(line->sfx_id, SPEED_1X);
 }
 
 void event_banner_init(void)

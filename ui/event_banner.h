@@ -21,6 +21,8 @@ typedef struct
     const char *speaker_name;
     uint8_t portrait_id;
     const char *text; // Maximo 47 caracteres
+    uint8_t has_sfx;
+    uint8_t sfx_id;
 } ConversationLine;
 
 /* El guion apunta a datos estáticos definidos por el módulo NPC. */

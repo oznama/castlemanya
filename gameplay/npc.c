@@ -2,6 +2,7 @@
 #include "oziel.h"
 #include "iori.h"
 #include "misc.h"
+#include "../engine/audio.h"
 #include "../graphics/graphic.h"
 #include "../helpers/level/level_manager.h"
 #include "../ui/event_banner.h"
@@ -222,7 +223,7 @@ static const ConversationLine s_oziel_dialog_05_lines[] = {
 static const ConversationLine s_iori_dialog_intro_lines[] = {
     {"MANY", NPC_PORTRAIT_MANY, "Verga Yori no mames, tu que verga quieres aqui?"},
     {"MANY", NPC_PORTRAIT_MANY, "Ni siquiera entras en contexto"},
-    {"IORI YAGAMI", NPC_PORTRAIT_IORI, "Sugu raku ni shite yaru"},
+    {"IORI YAGAMI", NPC_PORTRAIT_IORI, "Sugu raku ni shite yaru", 1, AUIDO_SFX_IORI_INTRO},
     {"MANY", NPC_PORTRAIT_MANY, "Ha ya se!"},
     {"MANY", NPC_PORTRAIT_MANY, "Es venganza por 'el show de Many' vea?"},
     {"IORI YAGAMI", NPC_PORTRAIT_IORI, "Kisama no shi o motte na!"},
