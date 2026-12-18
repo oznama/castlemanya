@@ -62,12 +62,14 @@ extern uint8_t level_manager_progress_has(uint16_t progress_id);
 #define AUDIO_SFX_CHANNEL_BURN 6u
 #define AUDIO_SFX_CHANNEL_PUNCH 7u
 #define AUDIO_SFX_CHANNEL_STONE_PUSH 8u
-#define AUDIO_SFX_CHANNEL_IORI01 9u
-#define AUDIO_SFX_CHANNEL_IORI02 10u
-#define AUDIO_SFX_CHANNEL_IORI03 11u
-#define AUDIO_SFX_CHANNEL_IORI04 12u
-#define AUDIO_SFX_CHANNEL_IORI05 13u
-#define AUDIO_SFX_CHANNEL_IORI06 14u
+#define AUDIO_SFX_CHANNEL_IORI_INTRO 9u
+#define AUDIO_SFX_CHANNEL_IORI_H1 10u
+#define AUDIO_SFX_CHANNEL_IORI_H2 11u
+#define AUDIO_SFX_CHANNEL_IORI_S1 12u
+#define AUDIO_SFX_CHANNEL_IORI_S2 13u
+#define AUDIO_SFX_CHANNEL_IORI_HURT 14u
+#define AUDIO_SFX_CHANNEL_IORI_WIN 15u
+#define AUDIO_SFX_CHANNEL_IORI_DIE 16u
 #define AUDIO_SFX_CHANNEL_MASK ((1u << AUDIO_SFX_CHANNEL_LASH) | \
                                 (1u << AUDIO_SFX_CHANNEL_LAND) | \
                                 (1u << AUDIO_SFX_CHANNEL_SCREAM) | \
@@ -77,12 +79,14 @@ extern uint8_t level_manager_progress_has(uint16_t progress_id);
                                 (1u << AUDIO_SFX_CHANNEL_BURN) | \
                                 (1u << AUDIO_SFX_CHANNEL_PUNCH) | \
                                 (1u << AUDIO_SFX_CHANNEL_STONE_PUSH) | \
-                                (1u << AUDIO_SFX_CHANNEL_IORI01) | \
-                                (1u << AUDIO_SFX_CHANNEL_IORI02) | \
-                                (1u << AUDIO_SFX_CHANNEL_IORI03) | \
-                                (1u << AUDIO_SFX_CHANNEL_IORI04) | \
-                                (1u << AUDIO_SFX_CHANNEL_IORI05) | \
-                                (1u << AUDIO_SFX_CHANNEL_IORI06))
+                                (1u << AUDIO_SFX_CHANNEL_IORI_INTRO) | \
+                                (1u << AUDIO_SFX_CHANNEL_IORI_H1) | \
+                                (1u << AUDIO_SFX_CHANNEL_IORI_H2) | \
+                                (1u << AUDIO_SFX_CHANNEL_IORI_S1) | \
+                                (1u << AUDIO_SFX_CHANNEL_IORI_S2) | \
+                                (1u << AUDIO_SFX_CHANNEL_IORI_HURT) | \
+                                (1u << AUDIO_SFX_CHANNEL_IORI_WIN) | \
+                                (1u << AUDIO_SFX_CHANNEL_IORI_DIE))
 
 /* Direccion de inicio en SPU RAM, despues del espacio reservado por el SDK. */
 #define AUDIO_SPU_START_ADDR 0x1010u
@@ -146,12 +150,14 @@ static AudioSfxSlot audio_sfx[AUDIO_SFX_COUNT] = {
     {"\\ASSETS\\SOUNDS\\SFX\\BURN.VAG", AUDIO_SFX_CHANNEL_BURN, 1, 0, 0, 0},
     {"\\ASSETS\\SOUNDS\\SFX\\PUNCH.VAG", AUDIO_SFX_CHANNEL_PUNCH, 1, 0, 0, 0},
     {"\\ASSETS\\SOUNDS\\SFX\\STBPSH.VAG", AUDIO_SFX_CHANNEL_STONE_PUSH, 0, 0, 0, 0},
-    {"\\ASSETS\\SOUNDS\\SFX\\IORI01.VAG", AUDIO_SFX_CHANNEL_IORI01, 0, 0, 0, 0},
-    {"\\ASSETS\\SOUNDS\\SFX\\IORI02.VAG", AUDIO_SFX_CHANNEL_IORI02, 4, 0, 0, 0},
-    {"\\ASSETS\\SOUNDS\\SFX\\IORI03.VAG", AUDIO_SFX_CHANNEL_IORI03, 4, 0, 0, 0},
-    {"\\ASSETS\\SOUNDS\\SFX\\IORI04.VAG", AUDIO_SFX_CHANNEL_IORI04, 0, 0, 0, 0},
-    {"\\ASSETS\\SOUNDS\\SFX\\IORI05.VAG", AUDIO_SFX_CHANNEL_IORI05, 0, 0, 0, 0},
-    {"\\ASSETS\\SOUNDS\\SFX\\IORI06.VAG", AUDIO_SFX_CHANNEL_IORI06, 0, 0, 0, 0},
+    {"\\ASSETS\\SOUNDS\\SFX\\IORI01.VAG", AUDIO_SFX_CHANNEL_IORI_INTRO, 0, 0, 0, 0},
+    {"\\ASSETS\\SOUNDS\\SFX\\IORIH1.VAG", AUDIO_SFX_CHANNEL_IORI_H1, 4, 0, 0, 0},
+    {"\\ASSETS\\SOUNDS\\SFX\\IORIH2.VAG", AUDIO_SFX_CHANNEL_IORI_H2, 4, 0, 0, 0},
+    {"\\ASSETS\\SOUNDS\\SFX\\IORIS1.VAG", AUDIO_SFX_CHANNEL_IORI_S1, 4, 0, 0, 0},
+    {"\\ASSETS\\SOUNDS\\SFX\\IORIS2.VAG", AUDIO_SFX_CHANNEL_IORI_S2, 4, 0, 0, 0},
+    {"\\ASSETS\\SOUNDS\\SFX\\IORIHRT.VAG", AUDIO_SFX_CHANNEL_IORI_HURT, 0, 0, 0, 0},
+    {"\\ASSETS\\SOUNDS\\SFX\\IORIWN.VAG", AUDIO_SFX_CHANNEL_IORI_WIN, 0, 0, 0, 0},
+    {"\\ASSETS\\SOUNDS\\SFX\\IORID.VAG", AUDIO_SFX_CHANNEL_IORI_DIE, 0, 0, 0, 0},
 };
 
 /* Buffer estatico alineado a 64 bytes para la copia ADPCM del VAG (reutilizado

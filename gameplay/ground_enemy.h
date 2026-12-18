@@ -11,7 +11,7 @@
 typedef enum
 {
     GROUND_ENEMY_STATE_WALKING = 0,
-    GROUND_ENEMY_STATE_ATTACKING
+    GROUND_ENEMY_STATE_ATTACKING,
 } GroundEnemyState;
 
 uint8_t ground_enemy_init(void);

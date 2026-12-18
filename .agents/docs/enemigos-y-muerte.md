@@ -94,9 +94,26 @@ En `enemy.c`:
   tabla `GroundEnemyConfig` (TIM, velocidades, rangos de visión/patrulla, HP, daño, exp,
   frames de animación, arma). Caminan/patrullan, atacan en rango con arma acoplada
   (`WEAPON_TYPE_ATTACHED`) y el Skeleton además lanza hueso (`WEAPON_TYPE_PROJECTILE`).
-- **Flying Demon** (`flying_demon.c`): subenemigo volador.
+  Estados: `WALKING`, `ATTACKING` y `RESTING`. Al terminar la animación de ataque pasa a
+  `RESTING` con `attack_cooldown_timer = config->attack_cooldown` (45 frames Skeleton,
+  36 Skeleton Soldier): se detiene, orienta hacia Many si está en rango vertical y espera a
+  que el timer llegue a 0 antes de volver a caminar/atacar, aunque Many siga en su área de
+  ataque.
+- **Flying Demon** (`flying_demon.c`): subenemigo volador. Su ataque melee (`ATTACK_RECOVERY`
+  embestida y `RETURNING` retorno) usa una trayectoria suave interpolada en Q8 con easing y
+  arco vertical (`flying_demon_lerp_q8`, `_ease_out_q8`, `_ease_in_out_q8`, `_arc_q8`):
+  `FLYING_DEMON_LUNGE_FRAMES = 20` (ease-out) y `FLYING_DEMON_RETURN_FRAMES = 26`
+  (ease-in-out) de vuelta a `return_x/return_y`. Campos auxiliares en `Enemy`:
+  `return_x`, `attack_start_x/y`, `attack_timer`, `attack_duration`.
 - **Iori** (`iori.c`): jefe; estados propios, ataques acoplados y proyectiles, animación de
-  muerte propia con 5 cuadros de `IORIDEF.TIM` y caída con gravedad/colisión.
+  muerte propia con 5 cuadros de `IORIDEF.TIM` y caída con gravedad/colisión. La muerte la
+  gestiona `iori_update_defeated` con fases en `enemy->death_state` (`IoriDeathPhase`):
+  `FALL` (sprites 1 y 2 alternando cada `IORI_DEATH_FALL_ANIM_FRAMES = 6` mientras cae con
+  X e Y), `LAND` (sprite 3 en el primer contacto, `IORI_DEATH_LAND_FRAMES = 5` frames),
+  `BOUNCE_UP_1` (sprite 4, `velocity_y = -8`), `BOUNCE_DOWN_1` (sprite 5), y un rebote más
+  (`BOUNCE_UP_2` sprite 4 con `velocity_y = -5`, `BOUNCE_DOWN_2` sprite 5) antes de
+  `FINAL` (sprite 5 fijo). `respawn_timer` actúa de timer de fase y `attack_cooldown_timer`
+  cuenta los rebotes. El render usa `enemy->anim.current_frame` (0..4).
 - **Oziel** (`oziel.c`): NPC no hostil (`ENEMY_OZIEL`); su `oziel_update` solo actualiza su
   estado (IDLE/TALK); no inflige daño por contacto ni puede ser dañado por el látigo.
 

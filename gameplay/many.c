@@ -70,6 +70,10 @@ void many_render_face(int32_t x, int32_t y)
 #define HIGHJUMP_SPEED ((196 * FIXED_ONE) / 10)
 #define HIGHJUMP_INPUT_WINDOW 20
 #define HURT_KNOCKBACK_FRAMES 16
+/* Ventana de buffer de entrada para el ataque: si se pulsa atacar durante una
+ * recuperación corta (aterrizaje, fin de ataque, etc.) el ataque se ejecuta al
+ * recuperar el control en lugar de perderse. */
+#define ATTACK_BUFFER_FRAMES 8
 
 /* Valores iniciales de una partida nueva */
 #define MANY_INITIAL_MAX_HP 70
@@ -91,6 +95,7 @@ static uint8_t highjump_input_timer;
 static uint8_t landing_timer;
 static uint8_t hurt_timer;
 static uint8_t invulnerable_timer;
+static uint8_t attack_buffer_timer;
 
 /* Marca por ataque para no repetir el SFX del latigo mientras la ventana activa
  * permanece abierta; se reinicia al salir del estado de ataque. */
@@ -184,19 +189,53 @@ static void many_draw_sprite(int32_t x, int32_t y)
                     !many.direction, 0, Z_MANY);
 }
 
+/* Calcula la geometria activa del latigo a partir de la posicion base de Many
+ * (esquina superior izquierda de su caja de colision, en el espacio que use el
+ * llamador). Se comparte entre render y hitbox para no duplicar la formula. */
+static uint8_t many_whip_active_rect(
+    int32_t base_x,
+    int32_t base_y,
+    int8_t *out_facing,
+    int32_t *out_x,
+    int32_t *out_y,
+    int32_t *out_w,
+    int32_t *out_h)
+{
+    if (many.current_state != MANY_STATE_ATTACK &&
+        many.current_state != MANY_STATE_ATTACK_CROUNCH)
+        return 0;
+
+    if (many.anim[many.current_state].current_frame < 2)
+        return 0;
+
+    int8_t facing = many.direction ? 1 : -1;
+    int8_t vk = many.reliq.has_vampire_killer;
+    int32_t origin_x = base_x + MANY_COLLISION_WIDTH + facing * 8;
+    int32_t segment_x = facing > 0 ? origin_x + 16 : origin_x - (vk ? 94 : 78);
+    int32_t segment_w = vk ? 64 : 48;
+    int32_t segment_y = many.current_state == MANY_STATE_ATTACK ? base_y + 8 : base_y + 20;
+
+    if (out_facing) *out_facing = facing;
+    if (out_x) *out_x = segment_x;
+    if (out_y) *out_y = segment_y;
+    if (out_w) *out_w = segment_w;
+    if (out_h) *out_h = 8;
+
+    return 1;
+}
+
 static void many_draw_whip(int32_t x, int32_t y)
 {
-    if (many.current_state != MANY_STATE_ATTACK && many.current_state != MANY_STATE_ATTACK_CROUNCH)
+    int32_t segment_x = 0;
+    int32_t segment_y = 0;
+    int32_t segment_w = 0;
+    int32_t segment_h = 0;
+
+    if (!many_whip_active_rect(x, y, NULL, &segment_x, &segment_y, &segment_w, &segment_h))
         return;
 
-    if (many.anim[many.current_state].current_frame >= 2)
-    {
-        int32_t facing = many.direction ? 1 : -1;
-        int8_t vk = many.reliq.has_vampire_killer;
-        int32_t origin_x = x + MANY_COLLISION_WIDTH + facing * 8;
-        int32_t segment_x = facing > 0 ? origin_x + 16 : origin_x - ( vk ? 94 : 78);
-        render_rect_z(segment_x, many.current_state == MANY_STATE_ATTACK ? y + 8 : y + 20, vk ? 64 : 48, 2, vk ? 205 : 69, vk ? 205 : 40, vk ? 205 : 60, Z_WHIP);
-    }
+    int8_t vk = many.reliq.has_vampire_killer;
+    render_rect_z(segment_x, segment_y, segment_w, 2, vk ? 205 : 69, vk ? 205 : 40, vk ? 205 : 60, Z_WHIP);
 }
 
 void many_reset_spawn(void);
@@ -238,6 +277,22 @@ void many_change_state(ManyState new_state)
     many.anim[new_state].anim_dir = 1;
 }
 
+/* Cambia de estado conservando el fotograma y el timer de la animación actual.
+ * Se usa para encadenar animaciones equivalentes (ej. ataque aéreo -> ataque
+ * agachado al aterrizar) sin que el ataque se reinicie o se cancele. */
+static void many_change_state_keep_anim(ManyState new_state)
+{
+    if (many.current_state == new_state)
+    {
+        return;
+    }
+
+    many.anim[new_state].current_frame = many.anim[many.current_state].current_frame;
+    many.anim[new_state].anim_timer = many.anim[many.current_state].anim_timer;
+    many.anim[new_state].anim_dir = many.anim[many.current_state].anim_dir;
+    many.current_state = new_state;
+}
+
 uint8_t many_is_state_locked(void)
 {
     if (landing_timer > 0 ||
@@ -273,8 +328,12 @@ void many_action_attack(uint16_t held_buttons, uint16_t pressed_buttons, uint16_
         // TODO DARK SOU STILL DAIK SOUL DAY MEDAMORFOSIS!;
         // TODO Poder carta del tarok
     else*/
+    (void)buttons_history;
+
     if (pressed_buttons & PAD_SQUARE)
     {
+        /* Ataque en el aire: siempre de pie. En suelo, con ABAJO mantenido o
+         * desde agachado, usa el ataque agachado. */
         if (many.grouded &&
             ((held_buttons & PAD_DOWN) || many.current_state == MANY_STATE_CROUNCH))
             many_change_state(MANY_STATE_ATTACK_CROUNCH);
@@ -366,6 +425,7 @@ void many_reset_spawn(void)
     landing_timer = 0;
     hurt_timer = 0;
     invulnerable_timer = 0;
+    attack_buffer_timer = 0;
     lash_sfx_played = 0;
     death_x_velocity = 0;
     death_lift_remaining = 0;
@@ -503,6 +563,13 @@ GameState many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, 
     // 1. Acciones de ataque y agacharse si no esta bloqueado
     uint8_t highjump_requested = 0;
 
+    /* Registrar la pulsacion de ataque en un buffer corto para no perderla
+     * durante recuperaciones breves (aterrizaje, cola de ataque, etc.). */
+    if (pressed_buttons & PAD_SQUARE)
+        attack_buffer_timer = ATTACK_BUFFER_FRAMES;
+    else if (attack_buffer_timer > 0)
+        attack_buffer_timer--;
+
     if (!many_is_state_locked())
     {
         highjump_requested = many.reliq.has_high_jump && highjump_input_timer > 0 && (held_buttons & PAD_UP) && (pressed_buttons & PAD_CROSS) && many.grouded;
@@ -520,7 +587,15 @@ GameState many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, 
             highjump_input_timer--;
         }
 
-        many_action_attack(held_buttons, pressed_buttons, buttons_history);
+        if (attack_buffer_timer > 0)
+        {
+            attack_buffer_timer = 0;
+            many_action_attack(held_buttons, PAD_SQUARE, buttons_history);
+        }
+        else
+        {
+            many_action_attack(held_buttons, 0, buttons_history);
+        }
 
         if (!many_is_state_locked())
         {
@@ -652,6 +727,9 @@ GameState many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, 
                                    drop_through_row,
                                    &is_grounded);
 
+    if (many.current_state == MANY_STATE_HURT)
+        x_velocity = vx;
+
     if (drop_through_row >= 0 && current_y + MANY_COLLISION_HEIGHT > drop_through_row * TILE_SIZE + 4)
     {
         drop_through_row = -1;
@@ -696,24 +774,41 @@ GameState many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, 
     if (is_grounded)
     {
         y_velocity = 0;
-        x_velocity = 0;
+        if (many.current_state != MANY_STATE_HURT)
+            x_velocity = 0;
         many.grouded = 1;
 
         /* Solo activar la animación de aterrizaje/agacharse si venía de una caída real en el aire
          * (tiempo en el aire prolongado o velocidad de caída significativa), no por salir de una escalera */
         if (!was_grounded && !on_stair && (y_velocity_before > (GRAVITY * 3)))
         {
-            landing_timer = RECOVERY_TIMER;
-            landed_this_frame = 1;
             backdash_remaining = 0;
-            many_change_state(MANY_STATE_CROUNCH);
-            /* SFX de aterrizaje: una sola vez por caida real. */
-            audio_play_sfx(AUDIO_SFX_LAND, SPEED_1X);
+
+            if (many.current_state == MANY_STATE_ATTACK)
+            {
+                /* Ataque aéreo en curso: continuar de forma fluida como ataque
+                 * agachado conservando el fotograma en lugar de cancelarlo. */
+                many_change_state_keep_anim(MANY_STATE_ATTACK_CROUNCH);
+                audio_play_sfx(AUDIO_SFX_LAND, SPEED_1X);
+            }
+            else if (many.current_state != MANY_STATE_HURT &&
+                     many.current_state != MANY_STATE_ATTACK_CROUNCH)
+            {
+                landing_timer = RECOVERY_TIMER;
+                landed_this_frame = 1;
+                many_change_state(MANY_STATE_CROUNCH);
+                /* SFX de aterrizaje: una sola vez por caida real. */
+                audio_play_sfx(AUDIO_SFX_LAND, SPEED_1X);
+            }
         }
 
         many.can_double_jump = many.reliq.has_double_jump;
 
-        if (many.current_state != MANY_STATE_ATTACK && many.current_state != MANY_STATE_ATTACK_CROUNCH && many.current_state != MANY_STATE_CROUNCH && backdash_remaining == 0)
+        if (many.current_state != MANY_STATE_ATTACK &&
+            many.current_state != MANY_STATE_ATTACK_CROUNCH &&
+            many.current_state != MANY_STATE_CROUNCH &&
+            many.current_state != MANY_STATE_HURT &&
+            backdash_remaining == 0)
         {
             if ((held_buttons & PAD_LEFT) || (held_buttons & PAD_RIGHT))
                 many_change_state(MANY_STATE_RUN);
@@ -854,6 +949,7 @@ void many_collect_misc(MANY_OBJECT *many_ptr, uint8_t relic_type, uint8_t value)
         case 9: /* MISC_LIFE_UP */
             many_ptr->max_hp += 5;
             many_ptr->hp = many_ptr->max_hp;
+            audio_play_sfx(AUDIO_SFX_LIFEUP, SPEED_1X);
             event_banner_trigger(EVENT_BANNER_LIFE_UP, "LIFE UP!", NULL, 90);
             break;
         case 10: /* MISC_POTION */
@@ -868,28 +964,11 @@ void many_collect_misc(MANY_OBJECT *many_ptr, uint8_t relic_type, uint8_t value)
 
 uint8_t many_get_whip_hitbox(int32_t *out_x, int32_t *out_y, int32_t *out_w, int32_t *out_h)
 {
-    if (many.current_state != MANY_STATE_ATTACK && many.current_state != MANY_STATE_ATTACK_CROUNCH)
-        return 0;
-
-    if (many.anim[many.current_state].current_frame >= 2)
-    {
-        int32_t facing = many.direction ? 1 : -1;
-        int8_t vk = many.reliq.has_vampire_killer;
-        int32_t origin_x = (int32_t)many.x + MANY_COLLISION_WIDTH + facing * 8;
-        int32_t segment_x = facing > 0 ? origin_x + 16 : origin_x - ( vk ? 94 : 78);
-        int32_t segment_w = vk ? 64 : 48;
-        int32_t player_y = (int32_t)(many.y >> FIXED_SHIFT);
-        int32_t segment_y = many.current_state == MANY_STATE_ATTACK ? player_y + 8 : player_y + 20;
-
-        if (out_x) *out_x = segment_x;
-        if (out_y) *out_y = segment_y;
-        if (out_w) *out_w = segment_w;
-        if (out_h) *out_h = 8; /* Altura del látigo */
-
-        return 1;
-    }
-
-    return 0;
+    return many_whip_active_rect(
+        (int32_t)many.x,
+        (int32_t)(many.y >> FIXED_SHIFT),
+        NULL,
+        out_x, out_y, out_w, out_h);
 }
 
 uint8_t many_get_hurtbox(const MANY_OBJECT *many_ptr, int32_t *out_x, int32_t *out_y, int32_t *out_w, int32_t *out_h)
@@ -972,7 +1051,6 @@ void many_take_damage(MANY_OBJECT *many_ptr, uint16_t damage, int32_t source_x)
     many_ptr->direction = (knock_dir > 0) ? 0 : 1; /* Mira hacia el enemigo que lo golpeó */
 
     x_velocity = knock_dir * 2;
-    y_velocity = -(4 * FIXED_ONE);
     many_ptr->grouded = 0;
 }
 

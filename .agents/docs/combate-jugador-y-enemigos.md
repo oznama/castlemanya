@@ -26,6 +26,7 @@ Constantes de movimiento (`many.c`):
 | `BACKDASH_DISTANCE` | `2 * MANY_COLLISION_WIDTH` = 32 px |
 | `HURT_KNOCKBACK_FRAMES` | 16 |
 | `RECOVERY_TIMER` | 6 |
+| `ATTACK_BUFFER_FRAMES` | 8 (buffer de pulsación de CUADRADO) |
 | `MANY_COLLISION_WIDTH/HEIGHT` | 16 / 48 |
 | `DEATH_ANIMATION_TIME` | 240 frames |
 | `DEATH_KNOCKBACK_SPEED` | 128, `DEATH_INERTIAL_UP` | 48 |
@@ -80,8 +81,11 @@ Si `current_state == MANY_STATE_DIED`:
    - **High jump**: si tiene reliquia `has_high_jump`, `highjump_input_timer > 0`, mantiene
      ARRIBA y pulsa CRUZ en suelo. El timer se arma con 20 frames al pulsar ABAJO.
    - **Ataque**: `many_action_attack` — con CUADRADO pasa a `ATTACK` (o `ATTACK_CROUNCH` si
-     está agachado/en suelo manteniendo ABAJO). Hay entradas comentadas como TODO para
-     combos (cuarto círculo, back + up + forward + cuadrado).
+     está agachado/en suelo manteniendo ABAJO). La pulsación se guarda en `attack_buffer_timer`
+     (`ATTACK_BUFFER_FRAMES` = 8) para no perderla durante recuperaciones cortas: si Many
+     recupera el control dentro de esa ventana, el ataque se ejecuta igualmente. En el aire
+     el ataque es siempre `ATTACK`. Hay entradas comentadas como TODO para combos (cuarto
+     círculo, back + up + forward + cuadrado).
    - **Agacharse**: `many_move_crouch` — en suelo con ABAJO pasa a `CROUNCH`; al soltar y
      hay dirección pasa a `RUN`, si no a `IDLE`.
    - **Backdash**: si no está agachado, en suelo, sin highjump ni backdash activo y pulsa
@@ -111,9 +115,14 @@ Si `current_state == MANY_STATE_DIED`:
 9. **Si tocó suelo** (`is_grounded`):
    - Anula velocidades, `grouded = 1`.
    - **Aterrizaje real**: si no estaba en suelo, no estaba sobre escalera y venía con caída
-     significativa (`y_velocity_before > GRAVITY*3`): `landing_timer = RECOVERY_TIMER`,
-     `landed_this_frame = 1`, `backdash_remaining = 0`, estado `CROUNCH` y SFX
-     `AUDIO_SFX_LAND`.
+     significativa (`y_velocity_before > GRAVITY*3`):
+     - Si estaba en `ATTACK` (ataque aéreo en curso) se convierte de forma fluida en
+       `ATTACK_CROUNCH` conservando fotograma y timer (`many_change_state_keep_anim`), sin
+       `landing_timer`, y suena `AUDIO_SFX_LAND`. El ataque no se cancela al tocar suelo.
+     - Si estaba en `HURT` o `ATTACK_CROUNCH` no se cambia el estado ni se arma
+       `landing_timer`.
+     - En el resto de casos: `landing_timer = RECOVERY_TIMER`, `landed_this_frame = 1`,
+       estado `CROUNCH` y SFX `AUDIO_SFX_LAND`.
    - Restaura `can_double_jump = has_double_jump` (recarga el doble salto).
    - Si no está en ataque/agachado/backdash: con dirección → `RUN`, si no → `IDLE`.
    - Si no tocó suelo y está en suelo previo: actualiza `grouded = 0` y animación de salto.
@@ -142,6 +151,9 @@ Si `current_state == MANY_STATE_DIED`:
   desde el render).
 
 ## 5. Recibir daño
+
+La geometría activa del látigo se calcula una sola vez en `many_whip_active_rect()` y la
+comparten `many_draw_whip()` (render) y `many_get_whip_hitbox()` (combate).
 
 ### Hurtbox: `many_get_hurtbox()`
 

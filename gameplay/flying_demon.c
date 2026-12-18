@@ -19,9 +19,13 @@
 
 /* Velocidades */
 #define FLYING_DEMON_PROJECTILE_SPEED 3 /* Píxeles por frame */
-#define FLYING_DEMON_LUNGE_SPEED_X 5
-#define FLYING_DEMON_LUNGE_SPEED_Y 4
-#define FLYING_DEMON_RETURN_SPEED_Y 2
+
+/* Trayectoria suave del ataque melee (embestida y retorno): interpolación
+ * con easing y arco vertical en lugar de movimiento rectilíneo a velocidad fija */
+#define FLYING_DEMON_LUNGE_FRAMES 20
+#define FLYING_DEMON_RETURN_FRAMES 26
+#define FLYING_DEMON_LUNGE_ARC_HEIGHT 14 /* Píxeles de arco máximo en la embestida */
+#define FLYING_DEMON_RETURN_ARC_HEIGHT 6  /* Píxeles de arco máximo en el retorno */
 
 /* Radio de activación cuando Many llega a las coordenadas */
 #define FLYING_DEMON_TRIGGER_DIST_X 200
@@ -77,7 +81,12 @@ void flying_demon_setup(Enemy *enemy, int32_t x, int32_t y)
     enemy->x = x;
     enemy->y = y;
     enemy->target_y = y;
+    enemy->return_x = x;
     enemy->return_y = y;
+    enemy->attack_start_x = x;
+    enemy->attack_start_y = y;
+    enemy->attack_timer = 0;
+    enemy->attack_duration = 0;
     enemy->direction = 0; /* Mirando a la izquierda por defecto */
 
     enemy->hp = 28;
@@ -116,15 +125,70 @@ void flying_demon_setup(Enemy *enemy, int32_t x, int32_t y)
     enemy->projectile_vy_fp = 0;
 }
 
-static int32_t approach(int32_t value, int32_t target, int32_t step)
+/* Progreso normalizado de la trayectoria actual en Q8 (0..256). */
+static int32_t flying_demon_motion_t_q8(const Enemy *enemy)
 {
-    if (value < target)
-        return value + ((target - value < step) ? target - value : step);
+    if (enemy->attack_duration == 0)
+        return 256;
 
-    if (value > target)
-        return value - ((value - target < step) ? value - target : step);
+    if (enemy->attack_timer >= enemy->attack_duration)
+        return 256;
 
-    return value;
+    return ((int32_t)enemy->attack_timer << 8) / (int32_t)enemy->attack_duration;
+}
+
+/* Interpolacion lineal con t en Q8 (0..256). */
+static int32_t flying_demon_lerp_q8(int32_t from, int32_t to, int32_t t_q8)
+{
+    return from + (((to - from) * t_q8) >> 8);
+}
+
+/* Curva de salida suave: f(t) = t * (2 - t), t en Q8. Rapida al inicio,
+ * desacelera al final (ideal para la embestida). */
+static int32_t flying_demon_ease_out_q8(int32_t t_q8)
+{
+    return (t_q8 * (512 - t_q8)) >> 8;
+}
+
+/* Curva de entrada/salida suave: f(t) = t^2 * (3 - 2t), t en Q8.
+ * Acelera y desacelera (ideal para el retorno a la posicion de vuelo). */
+static int32_t flying_demon_ease_in_out_q8(int32_t t_q8)
+{
+    int32_t t2 = (t_q8 * t_q8) >> 8;
+    return (t2 * (768 - (t_q8 << 1))) >> 8;
+}
+
+/* Arco vertical (parabola) que vale 0 en los extremos y arc_height en t=128. */
+static int32_t flying_demon_arc_q8(int32_t t_q8, int32_t arc_height)
+{
+    int32_t curve = (t_q8 * (256 - t_q8)) >> 8; /* 0..64 */
+    return (curve * arc_height) >> 6;
+}
+
+/* Posiciona al demonio a lo largo de la trayectoria de embestida
+ * (attack_start -> target) o de retorno (attack_start -> return). */
+static void flying_demon_apply_arc_motion(
+    Enemy *enemy,
+    int32_t dest_x,
+    int32_t dest_y,
+    int32_t eased_q8,
+    int32_t arc_height)
+{
+    int32_t t_q8 = flying_demon_motion_t_q8(enemy);
+
+    enemy->x = flying_demon_lerp_q8(enemy->attack_start_x, dest_x, eased_q8);
+    enemy->y = flying_demon_lerp_q8(enemy->attack_start_y, dest_y, eased_q8)
+             - flying_demon_arc_q8(t_q8, arc_height);
+}
+
+static void flying_demon_begin_attack_motion(Enemy *enemy, int32_t dest_x, int32_t dest_y, uint16_t duration)
+{
+    enemy->attack_start_x = enemy->x;
+    enemy->attack_start_y = enemy->y;
+    enemy->attack_timer = 0;
+    enemy->attack_duration = duration;
+    enemy->target_x = dest_x;
+    enemy->target_y = dest_y;
 }
 
 static int32_t clamp_demon_y(int32_t y, int32_t level_h)
@@ -173,6 +237,7 @@ void flying_demon_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t l
             enemy->state = FLYING_DEMON_STATE_HOVERING;
             enemy->attack_cooldown_timer = 0;
             enemy->respawn_timer = 0;
+            enemy->target_y = enemy->y;
             enemy->direction =
                 (many_x >= enemy->x + FLYING_DEMON_SPRITE_W / 2) ? 1 : 0;
         }
@@ -201,6 +266,7 @@ void flying_demon_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t l
         else
         {
             /* Iniciar secuencia de ataque: frames 4, 5, 6 */
+            enemy->return_x = enemy->x;
             enemy->return_y = enemy->y;
             enemy->target_y = enemy->return_y;
             enemy->state = FLYING_DEMON_STATE_CHARGING;
@@ -280,9 +346,13 @@ void flying_demon_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t l
     {
         if (!enemy->projectile_active)
         {
+            /* Iniciar embestida melee con trayectoria suave hacia Many */
             enemy->state = FLYING_DEMON_STATE_ATTACK_RECOVERY;
-            enemy->target_x = many_x + 8 - FLYING_DEMON_COL_W / 2;
-            enemy->target_y = clamp_demon_y(many_y + 24 - FLYING_DEMON_COL_H / 2, level_h);
+            flying_demon_begin_attack_motion(
+                enemy,
+                many_x + 8 - FLYING_DEMON_COL_W / 2,
+                clamp_demon_y(many_y + 24 - FLYING_DEMON_COL_H / 2, level_h),
+                FLYING_DEMON_LUNGE_FRAMES);
             enemy->anim.current_frame = 0;
             enemy->anim.total_frames = 3;
             enemy->anim.anim_timer = 0;
@@ -296,13 +366,31 @@ void flying_demon_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t l
     {
         update_animation(&enemy->anim);
 
-        enemy->x = approach(enemy->x, enemy->target_x, FLYING_DEMON_LUNGE_SPEED_X);
-        enemy->y = approach(enemy->y, enemy->target_y, FLYING_DEMON_LUNGE_SPEED_Y);
+        /* Embestida con ease-out y arco: rapida al inicio, frena al llegar */
+        if (enemy->attack_timer < enemy->attack_duration)
+            enemy->attack_timer++;
+
+        int32_t t_q8 = flying_demon_motion_t_q8(enemy);
+        flying_demon_apply_arc_motion(
+            enemy,
+            enemy->target_x,
+            enemy->target_y,
+            flying_demon_ease_out_q8(t_q8),
+            FLYING_DEMON_LUNGE_ARC_HEIGHT);
+
         enemy->direction = (many_x >= enemy->x + FLYING_DEMON_SPRITE_W / 2) ? 1 : 0;
 
-        if (enemy->x == enemy->target_x && enemy->y == enemy->target_y)
+        if (enemy->attack_timer >= enemy->attack_duration)
         {
-            enemy->target_y = enemy->return_y;
+            enemy->x = enemy->target_x;
+            enemy->y = enemy->target_y;
+
+            /* Iniciar retorno suave a la posicion de vuelo original */
+            flying_demon_begin_attack_motion(
+                enemy,
+                enemy->return_x,
+                enemy->return_y,
+                FLYING_DEMON_RETURN_FRAMES);
             enemy->state = FLYING_DEMON_STATE_RETURNING;
         }
         break;
@@ -310,13 +398,28 @@ void flying_demon_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t l
     case FLYING_DEMON_STATE_RETURNING:
     {
         update_animation(&enemy->anim);
-        enemy->y = approach(enemy->y, enemy->return_y, FLYING_DEMON_RETURN_SPEED_Y);
+
+        /* Retorno con ease-in-out y arco suave hacia la posicion de origen */
+        if (enemy->attack_timer < enemy->attack_duration)
+            enemy->attack_timer++;
+
+        int32_t t_q8 = flying_demon_motion_t_q8(enemy);
+        flying_demon_apply_arc_motion(
+            enemy,
+            enemy->return_x,
+            enemy->return_y,
+            flying_demon_ease_in_out_q8(t_q8),
+            FLYING_DEMON_RETURN_ARC_HEIGHT);
+
         enemy->direction = (many_x >= enemy->x + FLYING_DEMON_SPRITE_W / 2) ? 1 : 0;
 
-        if (enemy->y == enemy->return_y)
+        if (enemy->attack_timer >= enemy->attack_duration)
         {
-            enemy->state = FLYING_DEMON_STATE_HOVERING;
+            enemy->x = enemy->return_x;
+            enemy->y = enemy->return_y;
             enemy->target_y = enemy->return_y;
+            enemy->target_x = enemy->return_x;
+            enemy->state = FLYING_DEMON_STATE_HOVERING;
             enemy->attack_cooldown_timer = FLYING_DEMON_HOVER_TIME;
             enemy->respawn_timer = 0;
         }

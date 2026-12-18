@@ -102,8 +102,34 @@ static uint16_t iori_rand(void)
     return (uint16_t)((s_iori_rand_seed >> 16) & 0x7FFF);
 }
 
-#define IORI_DEFEATED_MOVE_FRAMES 30
-#define IORI_DEFEATED_MOVE_SPEED 1
+/* Secuencia de muerte de Iori (IORIDEF.TIM: 5 sprites)
+ * Orden requerido:
+ *   1) Sprites 1 y 2 alternándose mientras cae con movimiento en X e Y hasta el piso.
+ *   2) Al tocar el piso se muestra el sprite 3 (pausa breve).
+ *   3) Al rebotar (velocidad Y negativa) se muestra el sprite 4.
+ *   4) Al caer de nuevo al piso se muestra el sprite 5.
+ *   5) Se repite el efecto de rebote una vez (sprite 4 subiendo, sprite 5 bajando).
+ *   6) Finaliza con el sprite 5.
+ */
+typedef enum
+{
+    IORI_DEATH_FALL = 0,        /* Sprites 1 y 2 cayendo con colisión */
+    IORI_DEATH_LAND,            /* Sprite 3: contacto con el suelo antes de rebotar */
+    IORI_DEATH_BOUNCE_UP_1,     /* Sprite 4: primer rebote ascendente */
+    IORI_DEATH_BOUNCE_DOWN_1,   /* Sprite 5: caída tras el primer rebote */
+    IORI_DEATH_BOUNCE_UP_2,     /* Sprite 4: segundo rebote ascendente */
+    IORI_DEATH_BOUNCE_DOWN_2,   /* Sprite 5: caída tras el segundo rebote */
+    IORI_DEATH_FINAL            /* Sprite 5: reposo final en el suelo */
+} IoriDeathPhase;
+
+#define IORI_DEATH_LAND_FRAMES 5        /* Frames mostrando el sprite 3 al tocar el piso */
+#define IORI_DEATH_BOUNCE_1_VY (-8)     /* Impulso del primer rebote (px/frame) */
+#define IORI_DEATH_BOUNCE_2_VY (-5)     /* Impulso del segundo rebote (más bajo) */
+#define IORI_DEATH_FALL_ANIM_FRAMES 6   /* Frames que dura cada sprite (1 o 2) durante la caída */
+
+/* Fases del estado de muerte guardadas en Enemy (campos libres durante la muerte):
+ * death_state = IoriDeathPhase, respawn_timer = timer de fase,
+ * attack_cooldown_timer = número de rebotes realizados. */
 
 uint8_t iori_init(void)
 {
@@ -235,20 +261,26 @@ static void iori_change_state(Enemy *enemy, IoriState new_state)
     {
         switch (new_state)
         {
+        case IORI_STATE_ATTACK_PUNCH:
+            audio_play_sfx(AUIDO_SFX_IORI_H1, SPEED_1X);
+            break;
+        case IORI_STATE_ATTACK_KICK:
+            audio_play_sfx(AUIDO_SFX_IORI_H2, SPEED_1X);
+            break;
         case IORI_STATE_SPECIAL_TONYSHAK:
-            audio_play_sfx(AUIDO_SFX_IORI_02, SPEED_1X);
+            audio_play_sfx(AUIDO_SFX_IORI_S1, SPEED_1X);
             break;
         case IORI_STATE_SPECIAL_GUOF:
-            audio_play_sfx(AUIDO_SFX_IORI_03, SPEED_1X);
+            audio_play_sfx(AUIDO_SFX_IORI_S2, SPEED_1X);
             break;
         case IORI_STATE_HURT:
-            audio_play_sfx(AUIDO_SFX_IORI_04, SPEED_1X);
+            audio_play_sfx(AUIDO_SFX_IORI_HURT, SPEED_1X);
             break;
         case IORI_STATE_DEFEATED:
-            audio_play_sfx(AUIDO_SFX_IORI_06, SPEED_1X);
+            audio_play_sfx(AUIDO_SFX_IORI_DIE, SPEED_1X);
             break;
         case IORI_STATE_WIN:
-            audio_play_sfx(AUIDO_SFX_IORI_05, SPEED_1X);
+            audio_play_sfx(AUIDO_SFX_IORI_WIN, SPEED_1X);
             break;
         default:
             break;
@@ -487,10 +519,172 @@ static void iori_track_many_motion(int32_t many_x, int32_t many_y)
     }
 }
 
+/* Actualiza la secuencia de muerte/rebotes de Iori con física propia. */
+static void iori_update_defeated(Enemy *enemy, DynamicLevel *level)
+{
+    uint8_t phase = enemy->death_state;
+
+    /* Fase de contacto: breve pausa antes del siguiente rebote */
+    if (phase == IORI_DEATH_LAND)
+    {
+        enemy->velocity_x = 0;
+        enemy->velocity_y = 0;
+
+        /* Primer contacto tras la caída: sprite 3.
+         * Contactos posteriores (rebotes 2 y 3): sprite 5. */
+        enemy->anim.current_frame = (enemy->attack_cooldown_timer == 0) ? 2 : 4;
+
+        if (enemy->respawn_timer > 0)
+            enemy->respawn_timer--;
+
+        if (enemy->respawn_timer == 0)
+        {
+            /* Iniciar rebote: restar valores a la coordenada Y */
+            enemy->velocity_y = (enemy->attack_cooldown_timer == 0)
+                ? IORI_DEATH_BOUNCE_1_VY
+                : IORI_DEATH_BOUNCE_2_VY;
+            enemy->attack_cooldown_timer++;
+            enemy->death_state = (enemy->attack_cooldown_timer == 1)
+                ? IORI_DEATH_BOUNCE_UP_1
+                : IORI_DEATH_BOUNCE_UP_2;
+            enemy->anim.current_frame = 3; /* Sprite 4 al rebotar */
+        }
+        return;
+    }
+
+    /* Fase final: reposo sobre el sprite 5 */
+    if (phase == IORI_DEATH_FINAL)
+    {
+        enemy->anim.current_frame = 4; /* Sprite 5 */
+        enemy->velocity_x = 0;
+        enemy->velocity_y = 0;
+        return;
+    }
+
+    /* Física común: gravedad + colisión con el escenario */
+    int32_t x = enemy->x;
+    int32_t y = enemy->y;
+    int32_t vx = enemy->velocity_x;
+    int32_t vy = enemy->velocity_y;
+    bool grounded = false;
+
+    if (vy < IORI_MAX_FALL_SPEED)
+        vy += IORI_GRAVITY;
+
+    if (level)
+    {
+        level_resolve_entity_collision(
+            level, &x, &y, &vx, &vy,
+            IORI_COL_W, IORI_COL_H,
+            -1, &grounded);
+    }
+    else
+    {
+        x += vx;
+        y += vy;
+    }
+
+    enemy->x = x;
+    enemy->y = y;
+    enemy->velocity_x = (int16_t)vx;
+    enemy->velocity_y = (int16_t)vy;
+
+    switch (phase)
+    {
+    case IORI_DEATH_FALL:
+    {
+        /* Sprites 1 y 2 alternándose mientras cae hasta tocar el suelo.
+         * respawn_timer cuenta frames; cada IORI_DEATH_FALL_ANIM_FRAMES alterna
+         * el sprite (sin division en el bucle). */
+        enemy->respawn_timer++;
+        if (enemy->respawn_timer >= IORI_DEATH_FALL_ANIM_FRAMES)
+        {
+            enemy->respawn_timer = 0;
+            enemy->anim.current_frame ^= 1; /* Alternar entre sprite 1 y 2 */
+        }
+
+        if (grounded)
+        {
+            enemy->velocity_x = 0;
+            enemy->velocity_y = 0;
+            enemy->respawn_timer = IORI_DEATH_LAND_FRAMES;
+            enemy->death_state = IORI_DEATH_LAND;
+            enemy->anim.current_frame = 2; /* Sprite 3 */
+        }
+        break;
+    }
+
+    case IORI_DEATH_BOUNCE_UP_1:
+    case IORI_DEATH_BOUNCE_UP_2:
+    {
+        /* Rebote ascendente: sprite 4 */
+        enemy->anim.current_frame = 3; /* Sprite 4 */
+
+        if (vy >= 0)
+        {
+            /* Llegó al punto más alto: iniciar la caída con sprite 5 */
+            enemy->death_state = (phase == IORI_DEATH_BOUNCE_UP_1)
+                ? IORI_DEATH_BOUNCE_DOWN_1
+                : IORI_DEATH_BOUNCE_DOWN_2;
+            enemy->anim.current_frame = 4; /* Sprite 5 */
+        }
+        break;
+    }
+
+    case IORI_DEATH_BOUNCE_DOWN_1:
+    case IORI_DEATH_BOUNCE_DOWN_2:
+    {
+        /* Caída tras el rebote: sprite 5 */
+        enemy->anim.current_frame = 4; /* Sprite 5 */
+
+        if (grounded)
+        {
+            enemy->velocity_x = 0;
+            enemy->velocity_y = 0;
+
+            if (phase == IORI_DEATH_BOUNCE_DOWN_1)
+            {
+                /* Repetir una vez el efecto de rebote tras una breve pausa en suelo */
+                enemy->respawn_timer = IORI_DEATH_LAND_FRAMES / 2;
+                enemy->death_state = IORI_DEATH_LAND;
+                enemy->anim.current_frame = 4; /* Sprite 5 al tocar el suelo */
+            }
+            else if (enemy->attack_cooldown_timer < 3)
+            {
+                /* Último rebote (efecto de rebote repetido una vez):
+                 * contacto con sprite 5 y rebote final con sprite 4/5. */
+                enemy->respawn_timer = IORI_DEATH_LAND_FRAMES / 2;
+                enemy->death_state = IORI_DEATH_LAND;
+                enemy->anim.current_frame = 4; /* Sprite 5 al tocar el suelo */
+            }
+            else
+            {
+                /* Fin de los rebotes: finalizar con el sprite 5 */
+                enemy->death_state = IORI_DEATH_FINAL;
+                enemy->anim.current_frame = 4; /* Sprite 5 */
+            }
+        }
+        break;
+    }
+
+    default:
+        break;
+    }
+}
+
 void iori_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t level_w, int32_t level_h)
 {
     if (!enemy || !enemy->active)
         return;
+
+    DynamicLevel *level = level_manager_get_current_level();
+
+    /* Mientras está derrotado, ejecutar solo la secuencia de muerte/rebotes */
+    if (enemy->state == IORI_STATE_DEFEATED)
+    {
+        iori_update_defeated(enemy, level);
+        return;
+    }
 
     MANY_OBJECT *many = many_get_instance();
 
@@ -500,8 +694,6 @@ void iori_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t level_w, 
         update_animation(&enemy->anim);
         return;
     }
-
-    DynamicLevel *level = level_manager_get_current_level();
 
     int32_t dx = many_x - enemy->x;
     int32_t dist_x = dx < 0 ? -dx : dx;
@@ -758,17 +950,7 @@ void iori_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t level_w, 
     }
 
     case IORI_STATE_DEFEATED:
-        if (enemy->death_timer < IORI_DEFEATED_MOVE_FRAMES)
-        {
-            /* Dirección opuesta a la que miraba Iori al recibir el golpe. */
-            enemy->velocity_x = enemy->direction
-                ? -IORI_DEFEATED_MOVE_SPEED
-                : IORI_DEFEATED_MOVE_SPEED;
-        }
-        else
-        {
-            enemy->velocity_x = 0;
-        }
+        /* Gestionado por iori_update_defeated antes de este switch */
         break;
     }
 
@@ -798,15 +980,6 @@ void iori_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t level_w, 
     enemy->y = y;
     enemy->velocity_x = (int16_t)vx;
     enemy->velocity_y = (int16_t)vy;
-
-    if (enemy->state == IORI_STATE_DEFEATED)
-    {
-        if (grounded)
-        {
-            enemy->velocity_x = 0;
-        }
-        return;
-    }
 
     /* Si Iori intentaba avanzar o retirarse pero chocó contra una pared (vx bloqueado a 0) */
     if (requested_vx != 0 && vx == 0)
@@ -962,7 +1135,8 @@ void iori_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
         w = 80;
         h = 64;
         {
-            uint8_t def_frame = (uint8_t)(enemy->death_timer / 30);
+            /* El fotograma (0..4 = sprites 1..5) lo controla iori_update_defeated */
+            uint8_t def_frame = enemy->anim.current_frame;
             uint8_t page_v = (uint8_t)(s_tim_iori_defeated.image_y & 0xFF);
 
             if (def_frame > 4)
@@ -1099,5 +1273,11 @@ void iori_start_death(Enemy *enemy)
     if (!enemy)
         return;
 
+    /* Reiniciar la secuencia de muerte: cae desde la posición actual */
+    enemy->death_state = IORI_DEATH_FALL;
+    enemy->respawn_timer = 0;
+    enemy->attack_cooldown_timer = 0;
+
     iori_change_state(enemy, IORI_STATE_DEFEATED);
+    enemy->anim.current_frame = 0; /* Sprite 1 */
 }

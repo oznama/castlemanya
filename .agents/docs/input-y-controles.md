@@ -54,7 +54,7 @@ tener el estado anterior (se pasa un `buttons_history` local nuevo en cada bucle
 |---|---|
 | IZQUIERDA / DERECHA | Caminar/correr a 2 px/frame, cambiar de dirección. |
 | CRUZ | Saltar (en suelo); doble salto (en aire, con reliquia `has_double_jump`); high jump (ABAJO + ARRIBA + CRUZ en suelo, con `has_high_jump`); bajar de plataforma one-way (ABAJO + CRUZ en suelo sobre plataforma one-way). |
-| CUADRADO | Atacar con el látigo (`MANY_STATE_ATTACK`), o ataque agachado (`MANY_STATE_ATTACK_CROUNCH`) si está agachado o mantiene ABAJO en suelo. |
+| CUADRADO | Atacar con el látigo (`MANY_STATE_ATTACK`), o ataque agachado (`MANY_STATE_ATTACK_CROUNCH`) si está agachado o mantiene ABAJO en suelo. En el aire ataca con `ATTACK`; si aterriza durante el ataque continúa como `ATTACK_CROUNCH` sin cancelarse. La pulsación se guarda hasta 8 frames (`ATTACK_BUFFER_FRAMES`) para ejecutarse al recuperar el control. |
 | ABAJO | Agacharse (`CROUNCH`) en suelo; ARMAR la ventana de high jump (`highjump_input_timer` = 20 frames). Manteniendo ABAJO + CUADRADO ataca agachado. |
 | TRIÁNGULO | Backdash (esquiva) en suelo si no está bloqueado: 32 px en sentido contrario a la mirada. |
 | START | Abrir/cerrar el menú de pausa. |
@@ -64,7 +64,8 @@ Notas:
 
 - El estado del jugador está bloqueado (`many_is_state_locked`) durante `landing_timer`,
   `ATTACK`, `ATTACK_CROUNCH`, `HURT`, `BACKDASH` y `DIED`; mientras está bloqueado no se
-  procesan nuevas acciones (salvo la propia animación/hurt/backdash).
+  procesan nuevas acciones (salvo la propia animación/hurt/backdash), aunque una pulsación
+  de ataque queda en buffer hasta `ATTACK_BUFFER_FRAMES` frames.
 - Combos comentados como TODO en `many_action_attack`:
   - ABAJO → ADELANTE → CUADRADO (combo especial).
   - ATRÁS → ARRIBA → ADELANTE → CUADRADO (otro combo).

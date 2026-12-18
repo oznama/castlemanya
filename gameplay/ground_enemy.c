@@ -58,7 +58,7 @@ static const GroundEnemyConfig s_ground_enemy_configs[] = {
         .exp = 10,
         .walk_anim_speed = 16,
         .attack_anim_speed = 12,
-        .attack_cooldown = 30,
+        .attack_cooldown = 45, /* ~0.75 s de descanso tras cada ataque */
         .walk_frame_count = 3,
         .attack_first_frame = 3,
         .attack_frame_count = 3,
@@ -81,7 +81,7 @@ static const GroundEnemyConfig s_ground_enemy_configs[] = {
         .exp = 15,
         .walk_anim_speed = 18,
         .attack_anim_speed = 16,
-        .attack_cooldown = 30,
+        .attack_cooldown = 36, /* ~0.6 s de descanso tras cada ataque */
         .walk_frame_count = 3,
         .attack_first_frame = 3,
         .attack_frame_count = 3,
@@ -139,8 +139,7 @@ static void ground_enemy_animate_attack(Enemy *enemy, const GroundEnemyConfig *c
     enemy->anim.anim_timer = 0;
     enemy->anim.current_frame++;
 
-    if (enemy->anim.current_frame >=
-        config->attack_first_frame + config->attack_frame_count)
+    if (enemy->anim.current_frame >= config->attack_first_frame + config->attack_frame_count)
     {
         enemy->state = GROUND_ENEMY_STATE_WALKING;
         enemy->attack_cooldown_timer = config->attack_cooldown;
@@ -276,9 +275,6 @@ void ground_enemy_update(Enemy *enemy, int32_t many_x, int32_t many_y)
         enemy->projectile_vy_fp += GROUND_ENEMY_PROJECTILE_GRAVITY;
     }
 
-    if (enemy->attack_cooldown_timer > 0)
-        enemy->attack_cooldown_timer--;
-
     int32_t dx = many_x + 8 - (enemy->x + GROUND_ENEMY_FRAME_W / 2);
     int32_t vertical_delta = enemy->y - many_y;
     uint8_t many_in_vertical_range = vertical_delta >= -GROUND_ENEMY_VERTICAL_ALIGNMENT_TOLERANCE && vertical_delta <= GROUND_ENEMY_MAX_TARGET_HEIGHT;
@@ -304,6 +300,9 @@ void ground_enemy_update(Enemy *enemy, int32_t many_x, int32_t many_y)
     {
         enemy->state = GROUND_ENEMY_STATE_WALKING;
 
+        if (enemy->attack_cooldown_timer > 0)
+            enemy->attack_cooldown_timer--;
+
         int32_t patrol_left = enemy->initial_x - config->patrol_range;
         int32_t patrol_right = enemy->initial_x + config->patrol_range;
 
@@ -327,9 +326,7 @@ void ground_enemy_update(Enemy *enemy, int32_t many_x, int32_t many_y)
         else if (!enemy->direction && enemy->x <= patrol_left)
             enemy->direction = 1;
 
-        enemy->velocity_x = enemy->direction
-            ? config->walk_speed
-            : -config->walk_speed;
+        enemy->velocity_x = enemy->direction ? config->walk_speed : -config->walk_speed;
 
         enemy->anim.anim_speed = config->walk_anim_speed;
         ground_enemy_animate_walk(enemy, config);
@@ -357,7 +354,7 @@ void ground_enemy_update(Enemy *enemy, int32_t many_x, int32_t many_y)
         y += vy;
     }
 
-    if (enemy->velocity_x != 0 && vx == 0) enemy->direction = enemy->velocity_x > 0 ? 1 : 0;
+    if (enemy->velocity_x != 0 && vx == 0) enemy->direction = enemy->velocity_x > 0 ? 0 : 1;
 
     enemy->x = x;
     enemy->y = y;

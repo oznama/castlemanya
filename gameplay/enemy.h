@@ -65,7 +65,12 @@ typedef struct
     int32_t initial_y;  // Posición Y inicial para reaparición
     int32_t target_x;   // Posicion X destino
     int32_t target_y;   // Posicion Y destino
+    int32_t return_x;   // Posicion X de retorno (trayectorias suaves, ej. Flying Demon)
     int32_t return_y;
+    int32_t attack_start_x; // Origen X de la trayectoria de ataque actual
+    int32_t attack_start_y; // Origen Y de la trayectoria de ataque actual
+    uint16_t attack_timer;  // Progreso (frames) de la trayectoria de ataque actual
+    uint16_t attack_duration; // Duracion total (frames) de la trayectoria actual
     int16_t velocity_x; // Velocidad horizontal
     int16_t velocity_y; // Velocidad vertical
     uint8_t direction;  // 0: Izquierda, 1: Derecha
@@ -78,7 +83,7 @@ typedef struct
     uint8_t invulnerable_timer; // Temporizador de invulnerabilidad / parpadeo de daño
     uint8_t hit_this_attack; /* Ya recibió daño durante este ataque */
     uint16_t respawn_timer;     // Temporizador de reaparición dinámico (ej. Zombie SotN)
-    uint8_t attack_cooldown_timer;
+    uint8_t attack_cooldown_timer; // Cooldown/descanso tras atacar (Skeleton) o carga (Flying Demon)
 
     // Hitbox y animación
     int16_t col_w;      // Ancho de la caja de colisión

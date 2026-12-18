@@ -145,11 +145,13 @@
 						<file name="BURN.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/burn.vag" />
 						<file name="STBPSH.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/stone-push.vag" />
 						<file name="IORI01.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/iori_sukurakunishie.vag" />
-						<file name="IORI02.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/iori_tonysha.vag" />
-						<file name="IORI03.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/iori_guof.vag" />
-						<file name="IORI04.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/iori_hurt.vag" />
-						<file name="IORI05.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/iori_win.vag" />
-						<file name="IORI06.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/iori_die.vag" />
+						<file name="IORIH1.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/iori_hit_01.vag" />
+						<file name="IORIH2.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/iori_hit_02.vag" />
+						<file name="IORIS1.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/iori_tonysha.vag" />
+						<file name="IORIS2.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/iori_guof.vag" />
+						<file name="IORIHRT.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/iori_hurt.vag" />
+						<file name="IORIWN.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/iori_win.vag" />
+						<file name="IORID.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/iori_die.vag" />
 					</dir>
 				</dir>
 			</dir>

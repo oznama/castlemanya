@@ -95,7 +95,7 @@ const LEVEL_WORLD level02_data = {
                     [4] = { .type = ENEMY_SKELETON, .active = 1, .x = 70, .y = 944 },
                     [5] = { .type = ENEMY_SKELETON, .active = 1, .x = 544, .y = 784 },
                     [6] = { .type = ENEMY_SKELETON, .active = 1, .x = 544, .y = 944 },
-                    [7] = { .type = ENEMY_FLYING_DEMON, .active = 1, .x = 300, .y = 1000 }
+                    // [7] = { .type = ENEMY_FLYING_DEMON, .active = 1, .x = 300, .y = 1000 }
                 },
                 .skip_border = {
                     .wall_right_openings = {
@@ -111,7 +111,7 @@ const LEVEL_WORLD level02_data = {
                     [0] = {.type = MISC_LIFEUP, .x = 1270, .y = 128, .vertical_direction = 1, .active = 1, .progress_id = LEVEL_PROGRESS_IORI_HIDEOUT_LIFEUP_01}
                 },
                 .enemies = {
-                    [0] = { .type = ENEMY_SKELETON_SOLDIER, .active = 1, .x = 600, .y = 64 },
+                    [0] = { .type = ENEMY_SKELETON_SOLDIER, .active = 1, .x = 400, .y = 64 },
                     [1] = { .type = ENEMY_SKELETON_SOLDIER, .active = 1, .x = 1500, .y = 224 },
                     [2] = { .type = ENEMY_SKELETON_SOLDIER, .active = 1, .x = 1300, .y = 384 },
                     [3] = { .type = ENEMY_SKELETON_SOLDIER, .active = 1, .x = 500, .y = 416 },
