@@ -6,11 +6,72 @@
 #include "../graphics/graphic.h"
 
 static CD_TEXTURE s_tim_oziel;
+static CD_TEXTURE s_tim_oziel_attack;
 static CD_TEXTURE s_tim_oziel_face;
 static uint8_t s_oziel_tims_loaded = 0;
 
 #define OZIEL_COL_W 20
 #define OZIEL_COL_H 64
+
+static void oziel_change_state(Enemy *enemy, OzielState new_state)
+{
+    enemy->state = (uint8_t)new_state;
+    enemy->anim.current_frame = 0;
+    enemy->anim.anim_timer = 0;
+    enemy->anim.anim_dir = 1;
+
+    switch (new_state)
+    {
+        case OZIEL_STATE_IDLE:
+        case OZIEL_STATE_TALK:
+            enemy->anim.w = OZIEL_COL_W;
+            enemy->anim.h = OZIEL_COL_H;
+            enemy->anim.u = 0;
+            enemy->anim.v = 0;
+            enemy->anim.total_frames = 1;
+            enemy->anim.anim_speed = 0;
+        case OZIEL_STATE_INSTALL_KILL:
+            enemy->anim.w = 128;
+            enemy->anim.h = 128;
+            enemy->anim.u = 0;
+            enemy->anim.v = 0;
+            enemy->anim.total_frames = 8;
+            enemy->anim.anim_speed = 12;
+            break;
+    }
+}
+
+static uint8_t oziel_charge_pager_times = 0;
+
+static uint8_t oziel_update_install_kill(SPRITE_OBJECT *anim)
+{
+    if (!anim || anim->total_frames <= 1)
+        return 1;
+
+    if (anim->current_frame >= anim->total_frames - 1)
+    {
+        if (anim->anim_timer < anim->anim_speed)
+            anim->anim_timer++;
+
+        return anim->anim_timer >= anim->anim_speed;
+    }
+
+    anim->anim_timer++;
+    if (anim->anim_timer < anim->anim_speed)
+        return 0;
+
+    anim->anim_timer = 0;
+
+    if(anim->current_frame == 0) oziel_charge_pager_times = 0;
+
+    if ((anim->current_frame == 4 || anim->current_frame == 5) && oziel_charge_pager_times < 5){
+        oziel_charge_pager_times++;
+        if (anim->current_frame == 4) anim->current_frame++;
+        else anim->current_frame--;
+    } else anim->current_frame++;
+
+    return 0;
+}
 
 uint8_t oziel_init(void)
 {
@@ -18,15 +79,16 @@ uint8_t oziel_init(void)
         return 1;
 
     int r1 = cd_load_image("\\ASSETS\\IMG\\OZ\\OZSPRT.TIM", &s_tim_oziel);
-    int r2 = cd_load_image("\\ASSETS\\IMG\\OZ\\OZFACE.TIM", &s_tim_oziel_face);
+    int r2 = cd_load_image("\\ASSETS\\IMG\\OZ\\OZATK.TIM", &s_tim_oziel_attack);
+    int r3 = cd_load_image("\\ASSETS\\IMG\\OZ\\OZFACE.TIM", &s_tim_oziel_face);
 
-    if (r1 == 0 && r2 == 0)
+    if (r1 == 0 && r2 == 0 && r3 == 0)
     {
         s_oziel_tims_loaded = 1;
         return 1;
     }
 
-    printf("Error cargando texturas de Oziel: %d, %d\n", r1, r2);
+    printf("Error cargando texturas de Oziel: %d, %d, %d\n", r1, r2, r3);
     return 0;
 }
 
@@ -54,6 +116,12 @@ void oziel_setup(Enemy *enemy, int32_t x, int32_t y)
     enemy->death_timer = 0;
     enemy->death_duration = ENEMY_DEATH_DURATION_NORMAL;
     enemy->death_state = 0;
+
+    enemy->anim.w = OZIEL_COL_W;
+    enemy->anim.h = OZIEL_COL_H;
+    enemy->anim.u = 0;
+    enemy->anim.v = 0;
+    enemy->anim.total_frames = 1;
 }
 
 void oziel_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
@@ -61,28 +129,46 @@ void oziel_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
     if (!enemy || !enemy->active || !s_oziel_tims_loaded)
         return;
 
+    uint8_t flip_u = (enemy->direction == 0) ? 1 : 0;
+    int32_t draw_x = enemy->x - cam_x;
+    int32_t draw_y = enemy->y - cam_y;
+
+    CD_TEXTURE *cur_tim = &s_tim_oziel;
+    uint8_t u = 0, v = 0;
+    uint32_t w = enemy->anim.w;
+    uint32_t h = enemy->anim.h;
+
+    switch ((OzielState)enemy->state)
+    {
+    case OZIEL_STATE_INSTALL_KILL:
+        cur_tim = &s_tim_oziel_attack;
+        // TODO, set real value in
+        // u =
+        draw_x -= w/2 - (OZIEL_COL_W + ((enemy->anim.current_frame == 5 || (enemy->anim.current_frame > 5 && enemy->anim.current_frame < enemy->anim.total_frames)) ? 2 : enemy->anim.current_frame == 4 ? -2 : 0 ));
+        draw_y -= OZIEL_COL_H;
+        break;
+
+    default:
+        break;
+    }
+
     render_poly_ft4_z(
-        s_tim_oziel,
-        enemy->x - cam_x,
-        enemy->y - cam_y,
-        enemy->col_w,
-        enemy->col_h,
-        0, 0,
+        *cur_tim,
+        draw_x, draw_y,
+        w, h,
+        u, v,
         128, 128, 128,
-        enemy->direction == 0 ? 1 : 0, 0,
-        Z_ENEMY);
+        flip_u, 0, Z_ENEMY);
 }
 
 void oziel_update(Enemy *enemy)
 {
-    (void)enemy;
-    /*
-     * TODO Pendiente para cuando many interactue con Oziel
-     * Sera quien cambie el estado a Oziel
-    */
-    // if (!enemy || !enemy->active) return;
-    // if (enemy->state == OZIEL_STATE_IDLE) enemy->state == OZIEL_STATE_TALK;
-    // else enemy->state = OZIEL_STATE_IDLE;
+    if (!enemy || !enemy->active) return;
+    if (enemy->state == OZIEL_STATE_IDLE) enemy->state == OZIEL_STATE_TALK;
+    else if (enemy->state == OZIEL_STATE_INSTALL_KILL) {
+        oziel_update_install_kill(&enemy->anim);
+    }
+    else enemy->state = OZIEL_STATE_IDLE;
 }
 
 uint8_t oziel_take_damage(Enemy *enemy, uint16_t damage)
@@ -103,12 +189,7 @@ uint8_t oziel_take_damage(Enemy *enemy, uint16_t damage)
     //     return 1; /* Derrotado */
     // }
 
-    /*
-     * TODO
-     * Pendiente agregar el caso cuando a many se le ocurra darle un reatazo a Oziel
-     * * Oziel realizara un ataque devastador que le hara un instant kill a Many
-     */
-    // enemy->state = OZIEL_STATE_INSTALL_KILL;
+    oziel_change_state(enemy, OZIEL_STATE_INSTALL_KILL);
     return 0;
 }
 

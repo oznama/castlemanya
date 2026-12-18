@@ -1210,7 +1210,6 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
         {
             uint8_t can_damage =
                 enemy->invulnerable_timer == 0 &&
-                enemy->type != ENEMY_OZIEL &&
                 (enemy->type != ENEMY_ZOMBIE || enemy->state == ZOMBIE_STATE_WALKING);
 
             if (can_damage)

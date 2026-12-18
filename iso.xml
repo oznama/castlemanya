@@ -85,6 +85,7 @@
 					</dir>
 					<dir name="OZ" source="${PROJECT_SOURCE_DIR}/assets/images/npc">
 						<file name="OZSPRT.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/npc/Oziel-sprite.tim" />
+						<file name="OZATK.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/npc/Oziel-attack-sprite.tim" />
 						<file name="OZFACE.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/npc/Oziel-face.tim" />
 					</dir>
 					<dir name="ENEMIES" source="${PROJECT_SOURCE_DIR}/assets/images/enemies">
