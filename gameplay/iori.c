@@ -102,34 +102,55 @@ static uint16_t iori_rand(void)
     return (uint16_t)((s_iori_rand_seed >> 16) & 0x7FFF);
 }
 
-/* Secuencia de muerte de Iori (IORIDEF.TIM: 5 sprites)
- * Orden requerido:
- *   1) Sprites 1 y 2 alternándose mientras cae con movimiento en X e Y hasta el piso.
- *   2) Al tocar el piso se muestra el sprite 3 (pausa breve).
- *   3) Al rebotar (velocidad Y negativa) se muestra el sprite 4.
- *   4) Al caer de nuevo al piso se muestra el sprite 5.
- *   5) Se repite el efecto de rebote una vez (sprite 4 subiendo, sprite 5 bajando).
- *   6) Finaliza con el sprite 5.
+/* Secuencia de muerte de Iori estilo The King of Fighters (IORIDEF.TIM: 5 sprites)
+ * Cinemática 2D en punto fijo (Q8) con gravedad, rebote y fricción:
+ *   1) El golpe final lanza a Iori hacia atrás y arriba (vx y vy negativa).
+ *   2) Durante el primer vuelo (bounces == 0) se aplica cámara lenta
+ *      actualizando la física cada IORI_DEATH_SLOWMO_DIV frames.
+ *   3) Al tocar el suelo rebota con velocidad amortiguada (BOUNCE_DAMPING)
+ *      y fricción horizontal (FRICTION_DAMP).
+ *   4) Cada rebote reduce la altura; cuando vy es demasiado débil queda tendido.
+ * Sprites por fase:
+ *   - Subiendo (vy < 0): sprite 1
+ *   - Cayendo (vy > 0, bounces == 0): sprite 2
+ *   - Rebotes (bounces >= 1): sprite 4 (subiendo) / sprite 5 (bajando)
+ *   - Reposo final: sprite 5
  */
 typedef enum
 {
-    IORI_DEATH_FALL = 0,        /* Sprites 1 y 2 cayendo con colisión */
-    IORI_DEATH_LAND,            /* Sprite 3: contacto con el suelo antes de rebotar */
-    IORI_DEATH_BOUNCE_UP_1,     /* Sprite 4: primer rebote ascendente */
-    IORI_DEATH_BOUNCE_DOWN_1,   /* Sprite 5: caída tras el primer rebote */
-    IORI_DEATH_BOUNCE_UP_2,     /* Sprite 4: segundo rebote ascendente */
-    IORI_DEATH_BOUNCE_DOWN_2,   /* Sprite 5: caída tras el segundo rebote */
-    IORI_DEATH_FINAL            /* Sprite 5: reposo final en el suelo */
+    IORI_DEATH_LAUNCH = 0,      /* Vuelo inicial en cámara lenta (sprites 1 y 2) */
+    IORI_DEATH_BOUNCE_UP,       /* Rebote ascendente (sprite 4) */
+    IORI_DEATH_BOUNCE_DOWN,     /* Caída tras el rebote (sprite 5) */
+    IORI_DEATH_FINAL            /* Reposo final en el suelo (sprite 5) */
 } IoriDeathPhase;
 
-#define IORI_DEATH_LAND_FRAMES 5        /* Frames mostrando el sprite 3 al tocar el piso */
-#define IORI_DEATH_BOUNCE_1_VY (-8)     /* Impulso del primer rebote (px/frame) */
-#define IORI_DEATH_BOUNCE_2_VY (-5)     /* Impulso del segundo rebote (más bajo) */
-#define IORI_DEATH_FALL_ANIM_FRAMES 6   /* Frames que dura cada sprite (1 o 2) durante la caída */
+/* Punto fijo Q8: 1 píxel = 256 unidades */
+#define IORI_KO_FP_SHIFT 8
+#define IORI_KO_TO_FP(x) ((x) << IORI_KO_FP_SHIFT)
+#define IORI_KO_FROM_FP(x) ((x) >> IORI_KO_FP_SHIFT)
+
+/* Convierte una velocidad Q8 a píxeles truncando hacia cero (evita que
+ * valores negativos sub-píxel se redondeen a -1 px con el shift aritmético). */
+static inline int32_t iori_ko_fp_to_px(int32_t value)
+{
+    return (value >= 0) ? (value >> IORI_KO_FP_SHIFT)
+                        : -((-value) >> IORI_KO_FP_SHIFT);
+}
+
+#define IORI_DEATH_LAUNCH_VX 4                      /* Impulso horizontal inicial (px/frame) */
+#define IORI_DEATH_LAUNCH_VY (-6)                   /* Impulso vertical inicial (px/frame) */
+#define IORI_DEATH_GRAVITY_Q8 64                    /* Gravedad Q8 por paso de física (0.25 px/frame²) */
+#define IORI_DEATH_MAX_FALL_VY (8 << IORI_KO_FP_SHIFT) /* Velocidad vertical máxima de caída */
+#define IORI_DEATH_BOUNCE_DAMPING 140               /* Coef. de rebote (140/256 ≈ 55%) */
+#define IORI_DEATH_FRICTION_DAMP 170                /* Fricción horizontal (170/256 ≈ 66%) */
+#define IORI_DEATH_MIN_BOUNCE_VY (3 << IORI_KO_FP_SHIFT) /* Vy mínima para rebotar (2-3 rebotes KOF) */
+#define IORI_DEATH_SLOWMO_DIV 2                     /* Cámara lenta en el primer vuelo (1 de cada 2 frames) */
 
 /* Fases del estado de muerte guardadas en Enemy (campos libres durante la muerte):
- * death_state = IoriDeathPhase, respawn_timer = timer de fase,
- * attack_cooldown_timer = número de rebotes realizados. */
+ * death_state = IoriDeathPhase, respawn_timer = cantidad de subpasos de física
+ * aplicados en el frame (el acumulador de cámara lenta se deriva de death_timer),
+ * attack_cooldown_timer = número de rebotes realizados. Las velocidades en punto
+ * fijo Q8 se guardan en velocity_x / velocity_y (int16_t). */
 
 uint8_t iori_init(void)
 {
@@ -389,9 +410,12 @@ static void iori_change_state(Enemy *enemy, IoriState new_state)
         enemy->anim.v = 0;
         enemy->anim.total_frames = 5;
         enemy->anim.anim_speed = 24;
-        /* Desplazamiento hacia atrás: dirección opuesta a la que mira */
-        enemy->velocity_x = enemy->direction ? -2 : 2;
-        enemy->velocity_y = -3;
+        /* Impulso inicial KOF: hacia atrás y hacia arriba en punto fijo Q8.
+         * direction == 1 mira a la derecha, por lo que el retroceso es hacia la izquierda. */
+        enemy->velocity_x = (int16_t)(enemy->direction
+            ? -IORI_KO_TO_FP(IORI_DEATH_LAUNCH_VX)
+            : IORI_KO_TO_FP(IORI_DEATH_LAUNCH_VX));
+        enemy->velocity_y = (int16_t)IORI_KO_TO_FP(IORI_DEATH_LAUNCH_VY);
         enemy->damage = 0;
         enemy->projectile_active = 0;
         break;
@@ -443,10 +467,7 @@ static void iori_decide_next_action(Enemy *enemy, int32_t dist_x)
     }
 }
 
-static uint8_t iori_has_retreat_space(
-    const DynamicLevel *level,
-    const Enemy *enemy,
-    int32_t many_dx)
+static uint8_t iori_has_retreat_space(const DynamicLevel *level, const Enemy *enemy, int32_t many_dx)
 {
     if (!level || !enemy)
         return 0;
@@ -468,10 +489,7 @@ static uint8_t iori_has_retreat_space(
         level, retreat_x, enemy->y, IORI_COL_W, IORI_COL_H);
 }
 
-static void iori_start_stationary_pattern(
-    Enemy *enemy,
-    int32_t dx,
-    const DynamicLevel *level)
+static void iori_start_stationary_pattern(Enemy *enemy, int32_t dx, const DynamicLevel *level)
 {
     if (!s_stationary_retreat_done)
     {
@@ -519,40 +537,14 @@ static void iori_track_many_motion(int32_t many_x, int32_t many_y)
     }
 }
 
-/* Actualiza la secuencia de muerte/rebotes de Iori con física propia. */
+/* Actualiza la animación de muerte de Iori con física propia en punto fijo Q8:
+ * impulso inicial, gravedad, parábola amplia, rebotes amortiguados y fricción
+ * horizontal al golpear el suelo, con cámara lenta durante el primer vuelo. */
 static void iori_update_defeated(Enemy *enemy, DynamicLevel *level)
 {
     uint8_t phase = enemy->death_state;
 
-    /* Fase de contacto: breve pausa antes del siguiente rebote */
-    if (phase == IORI_DEATH_LAND)
-    {
-        enemy->velocity_x = 0;
-        enemy->velocity_y = 0;
-
-        /* Primer contacto tras la caída: sprite 3.
-         * Contactos posteriores (rebotes 2 y 3): sprite 5. */
-        enemy->anim.current_frame = (enemy->attack_cooldown_timer == 0) ? 2 : 4;
-
-        if (enemy->respawn_timer > 0)
-            enemy->respawn_timer--;
-
-        if (enemy->respawn_timer == 0)
-        {
-            /* Iniciar rebote: restar valores a la coordenada Y */
-            enemy->velocity_y = (enemy->attack_cooldown_timer == 0)
-                ? IORI_DEATH_BOUNCE_1_VY
-                : IORI_DEATH_BOUNCE_2_VY;
-            enemy->attack_cooldown_timer++;
-            enemy->death_state = (enemy->attack_cooldown_timer == 1)
-                ? IORI_DEATH_BOUNCE_UP_1
-                : IORI_DEATH_BOUNCE_UP_2;
-            enemy->anim.current_frame = 3; /* Sprite 4 al rebotar */
-        }
-        return;
-    }
-
-    /* Fase final: reposo sobre el sprite 5 */
+    /* Fase final: reposo tendido sobre el sprite 5 */
     if (phase == IORI_DEATH_FINAL)
     {
         enemy->anim.current_frame = 4; /* Sprite 5 */
@@ -561,114 +553,122 @@ static void iori_update_defeated(Enemy *enemy, DynamicLevel *level)
         return;
     }
 
-    /* Física común: gravedad + colisión con el escenario */
-    int32_t x = enemy->x;
-    int32_t y = enemy->y;
-    int32_t vx = enemy->velocity_x;
-    int32_t vy = enemy->velocity_y;
-    bool grounded = false;
-
-    if (vy < IORI_MAX_FALL_SPEED)
-        vy += IORI_GRAVITY;
-
-    if (level)
+    /* Cámara lenta: durante el primer vuelo (sin rebotes aún) solo se avanza
+     * la física 1 de cada IORI_DEATH_SLOWMO_DIV frames. respawn_timer guarda
+     * cuántos subpasos se aplicaron en este frame (0 o 1); el acumulador entre
+     * frames se obtiene del resto de death_timer. */
+    uint8_t physics_steps = 1;
+    if (enemy->attack_cooldown_timer == 0)
     {
-        level_resolve_entity_collision(
-            level, &x, &y, &vx, &vy,
-            IORI_COL_W, IORI_COL_H,
-            -1, &grounded);
+        if ((enemy->death_timer % IORI_DEATH_SLOWMO_DIV) != 0)
+            physics_steps = 0;
     }
-    else
-    {
-        x += vx;
-        y += vy;
-    }
+    enemy->respawn_timer = physics_steps;
 
-    enemy->x = x;
-    enemy->y = y;
-    enemy->velocity_x = (int16_t)vx;
-    enemy->velocity_y = (int16_t)vy;
+    for (uint8_t step = 0; step < physics_steps; step++)
+    {
+        phase = enemy->death_state;
+        if (phase == IORI_DEATH_FINAL)
+            break;
 
-    switch (phase)
-    {
-    case IORI_DEATH_FALL:
-    {
-        /* Sprites 1 y 2 alternándose mientras cae hasta tocar el suelo.
-         * respawn_timer cuenta frames; cada IORI_DEATH_FALL_ANIM_FRAMES alterna
-         * el sprite (sin division en el bucle). */
-        enemy->respawn_timer++;
-        if (enemy->respawn_timer >= IORI_DEATH_FALL_ANIM_FRAMES)
+        /* 1. Velocidades en punto fijo Q8.
+         * Se leen siempre desde Enemy para conservar exactamente los 16 bits
+         * guardados (vx/vy en Q8 caben en int16_t: ±127 px/frame). */
+        int32_t vx = enemy->velocity_x;
+        int32_t vy = enemy->velocity_y;
+
+        /* 2. Gravedad (con límite de velocidad de caída) */
+        vy += IORI_DEATH_GRAVITY_Q8;
+        if (vy > IORI_DEATH_MAX_FALL_VY)
+            vy = IORI_DEATH_MAX_FALL_VY;
+
+        /* 3. Desplazamiento en píxeles: la velocidad Q8 se conserva íntegra
+         * (incluida su fracción) y el residuo sub-píxel se trunca por frame. */
+        int32_t px = iori_ko_fp_to_px(vx);
+        int32_t py = iori_ko_fp_to_px(vy);
+
+        int32_t x = enemy->x;
+        int32_t y = enemy->y;
+        int32_t move_vx = px;
+        int32_t move_vy = py;
+        bool grounded = false;
+
+        if (level)
         {
-            enemy->respawn_timer = 0;
-            enemy->anim.current_frame ^= 1; /* Alternar entre sprite 1 y 2 */
+            level_resolve_entity_collision(
+                level, &x, &y, &move_vx, &move_vy,
+                IORI_COL_W, IORI_COL_H,
+                -1, &grounded);
+        }
+        else
+        {
+            x += px;
+            y += py;
+            grounded = (py > 0);
+            if (grounded)
+                move_vy = 0;
         }
 
-        if (grounded)
+        /* Si chocó contra una pared, se anula el movimiento horizontal.
+         * Si chocó contra el techo (ascenso), se anula el movimiento vertical.
+         * El impacto contra el suelo NO anula vy: lo usa el rebote de abajo. */
+        if (move_vx != px)
+            vx = 0;
+        if (py < 0 && move_vy != py)
+            vy = 0;
+
+        enemy->x = x;
+        enemy->y = y;
+
+        /* 4. Colisión con el suelo: rebote amortiguado y fricción */
+        if (grounded && vy > 0)
         {
-            enemy->velocity_x = 0;
-            enemy->velocity_y = 0;
-            enemy->respawn_timer = IORI_DEATH_LAND_FRAMES;
-            enemy->death_state = IORI_DEATH_LAND;
-            enemy->anim.current_frame = 2; /* Sprite 3 */
-        }
-        break;
-    }
+            int32_t bounce_vy = -((vy * IORI_DEATH_BOUNCE_DAMPING) >> IORI_KO_FP_SHIFT);
 
-    case IORI_DEATH_BOUNCE_UP_1:
-    case IORI_DEATH_BOUNCE_UP_2:
-    {
-        /* Rebote ascendente: sprite 4 */
-        enemy->anim.current_frame = 3; /* Sprite 4 */
-
-        if (vy >= 0)
-        {
-            /* Llegó al punto más alto: iniciar la caída con sprite 5 */
-            enemy->death_state = (phase == IORI_DEATH_BOUNCE_UP_1)
-                ? IORI_DEATH_BOUNCE_DOWN_1
-                : IORI_DEATH_BOUNCE_DOWN_2;
-            enemy->anim.current_frame = 4; /* Sprite 5 */
-        }
-        break;
-    }
-
-    case IORI_DEATH_BOUNCE_DOWN_1:
-    case IORI_DEATH_BOUNCE_DOWN_2:
-    {
-        /* Caída tras el rebote: sprite 5 */
-        enemy->anim.current_frame = 4; /* Sprite 5 */
-
-        if (grounded)
-        {
-            enemy->velocity_x = 0;
-            enemy->velocity_y = 0;
-
-            if (phase == IORI_DEATH_BOUNCE_DOWN_1)
+            if (-bounce_vy > IORI_DEATH_MIN_BOUNCE_VY)
             {
-                /* Repetir una vez el efecto de rebote tras una breve pausa en suelo */
-                enemy->respawn_timer = IORI_DEATH_LAND_FRAMES / 2;
-                enemy->death_state = IORI_DEATH_LAND;
-                enemy->anim.current_frame = 4; /* Sprite 5 al tocar el suelo */
-            }
-            else if (enemy->attack_cooldown_timer < 3)
-            {
-                /* Último rebote (efecto de rebote repetido una vez):
-                 * contacto con sprite 5 y rebote final con sprite 4/5. */
-                enemy->respawn_timer = IORI_DEATH_LAND_FRAMES / 2;
-                enemy->death_state = IORI_DEATH_LAND;
-                enemy->anim.current_frame = 4; /* Sprite 5 al tocar el suelo */
+                /* Rebote con energía suficiente: invertir vy amortiguado
+                 * y reducir vx por roce con el suelo */
+                vy = bounce_vy;
+                vx = (vx * IORI_DEATH_FRICTION_DAMP) >> IORI_KO_FP_SHIFT;
+                enemy->attack_cooldown_timer++;
+                enemy->death_state = IORI_DEATH_BOUNCE_UP;
+                enemy->anim.current_frame = 3; /* Sprite 4 rebotando */
             }
             else
             {
-                /* Fin de los rebotes: finalizar con el sprite 5 */
+                /* Rebote demasiado débil: queda tendido en el suelo */
+                vy = 0;
+                vx = 0;
                 enemy->death_state = IORI_DEATH_FINAL;
-                enemy->anim.current_frame = 4; /* Sprite 5 */
+                enemy->anim.current_frame = 4; /* Sprite 5 tendido */
             }
         }
-        break;
-    }
+        else if (grounded && enemy->death_state != IORI_DEATH_BOUNCE_UP)
+        {
+            /* Contacto sobre el piso sin velocidad de caída (durante un rebote
+             * ascendente ya se viene de un contacto, no debe detenerse) */
+            vy = 0;
+            vx = 0;
+            enemy->death_state = IORI_DEATH_FINAL;
+            enemy->anim.current_frame = 4; /* Sprite 5 tendido */
+        }
 
-    default:
-        break;
+        enemy->velocity_x = (int16_t)vx;
+        enemy->velocity_y = (int16_t)vy;
+
+        /* 5. Espectro de sprites según la fase y el sentido vertical */
+        if (enemy->death_state == IORI_DEATH_LAUNCH)
+        {
+            /* Vuelo inicial: sprite 1 subiendo, sprite 2 cayendo */
+            enemy->anim.current_frame = (vy < 0) ? 0 : 1;
+        }
+        else if (enemy->death_state == IORI_DEATH_BOUNCE_UP && vy >= 0)
+        {
+            /* Punto más alto del rebote: inicia la caída con sprite 5 */
+            enemy->death_state = IORI_DEATH_BOUNCE_DOWN;
+            enemy->anim.current_frame = 4; /* Sprite 5 */
+        }
     }
 }
 
@@ -1273,11 +1273,11 @@ void iori_start_death(Enemy *enemy)
     if (!enemy)
         return;
 
-    /* Reiniciar la secuencia de muerte: cae desde la posición actual */
-    enemy->death_state = IORI_DEATH_FALL;
+    /* Reiniciar la secuencia de muerte: vuelo inicial KOF desde la posición actual */
+    enemy->death_state = IORI_DEATH_LAUNCH;
     enemy->respawn_timer = 0;
     enemy->attack_cooldown_timer = 0;
 
     iori_change_state(enemy, IORI_STATE_DEFEATED);
-    enemy->anim.current_frame = 0; /* Sprite 1 */
+    enemy->anim.current_frame = 0; /* Sprite 1 subiendo */
 }

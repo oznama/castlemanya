@@ -106,14 +106,19 @@ En `enemy.c`:
   (ease-in-out) de vuelta a `return_x/return_y`. Campos auxiliares en `Enemy`:
   `return_x`, `attack_start_x/y`, `attack_timer`, `attack_duration`.
 - **Iori** (`iori.c`): jefe; estados propios, ataques acoplados y proyectiles, animación de
-  muerte propia con 5 cuadros de `IORIDEF.TIM` y caída con gravedad/colisión. La muerte la
-  gestiona `iori_update_defeated` con fases en `enemy->death_state` (`IoriDeathPhase`):
-  `FALL` (sprites 1 y 2 alternando cada `IORI_DEATH_FALL_ANIM_FRAMES = 6` mientras cae con
-  X e Y), `LAND` (sprite 3 en el primer contacto, `IORI_DEATH_LAND_FRAMES = 5` frames),
-  `BOUNCE_UP_1` (sprite 4, `velocity_y = -8`), `BOUNCE_DOWN_1` (sprite 5), y un rebote más
-  (`BOUNCE_UP_2` sprite 4 con `velocity_y = -5`, `BOUNCE_DOWN_2` sprite 5) antes de
-  `FINAL` (sprite 5 fijo). `respawn_timer` actúa de timer de fase y `attack_cooldown_timer`
-  cuenta los rebotes. El render usa `enemy->anim.current_frame` (0..4).
+  muerte propia con 5 cuadros de `IORIDEF.TIM` y cinemática de KO estilo King of Fighters
+  en punto fijo Q8 (`IORI_KO_FP_SHIFT = 8`). La muerte la gestiona `iori_update_defeated`
+  con fases en `enemy->death_state` (`IoriDeathPhase`): `LAUNCH` (vuelo inicial lanzado
+  hacia atrás y arriba con `IORI_DEATH_LAUNCH_VX = 4` y `IORI_DEATH_LAUNCH_VY = -6`,
+  cámara lenta actualizando la física 1 de cada `IORI_DEATH_SLOWMO_DIV = 2` frames, sprites
+  1 subiendo y 2 cayendo), `BOUNCE_UP` (sprite 4, rebote amortiguado con
+  `IORI_DEATH_BOUNCE_DAMPING = 140/256`), `BOUNCE_DOWN` (sprite 5) hasta que el rebote
+  quede por debajo de `IORI_DEATH_MIN_BOUNCE_VY = 3 px`, con fricción horizontal
+  `IORI_DEATH_FRICTION_DAMP = 170/256` en cada contacto, y `FINAL` (sprite 5 tendido).
+  Gravedad `IORI_DEATH_GRAVITY_Q8 = 64` (0.25 px/frame²) y caída máxima 8 px/frame.
+  Las velocidades Q8 se guardan en `velocity_x`/`velocity_y`, `respawn_timer` indica los
+  subpasos de física del frame y `attack_cooldown_timer` cuenta los rebotes. El render usa
+  `enemy->anim.current_frame` (0..4).
 - **Oziel** (`oziel.c`): NPC no hostil (`ENEMY_OZIEL`); su `oziel_update` solo actualiza su
   estado (IDLE/TALK); no inflige daño por contacto ni puede ser dañado por el látigo.
 
