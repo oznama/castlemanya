@@ -122,6 +122,8 @@ En `enemy.c`:
   `IORI_DEATH_BOUNCE_DAMPING = 140/256`), `BOUNCE_DOWN` (sprite 5) hasta que el rebote
   quede por debajo de `IORI_DEATH_MIN_BOUNCE_VY = 3 px`, con fricción horizontal
   `IORI_DEATH_FRICTION_DAMP = 170/256` en cada contacto, y `FINAL` (sprite 5 tendido).
+  Al entrar en `FINAL`, la secuencia se considera terminada inmediatamente; los
+  300 frames configurados para la categoría actúan solo como límite de seguridad.
   Gravedad `IORI_DEATH_GRAVITY_Q8 = 64` (0.25 px/frame²) y caída máxima 8 px/frame.
   Las velocidades Q8 se guardan en `velocity_x`/`velocity_y`, `respawn_timer` indica los
   subpasos de física del frame y `attack_cooldown_timer` cuenta los rebotes. El render usa
@@ -222,9 +224,9 @@ dentro del hitbox (`col_w`, `col_h`). Los sprites/animación viven en `gameplay/
 `level_manager_is_boss_death_active()` devuelve 1 si algún enemigo activo, `is_dying` y de
 categoría `BOSS` (Iori). En `ui/gameplay.c`:
 
-- Mientras está activo, Many no se actualiza (se cambia a `IDLE` una sola vez al iniciar el
-  bloqueo y se anima con `many_update_idle_animation`), se renderiza la sala y se continúa
-  el bucle.
+- Mientras está activo, Many se cambia a `IDLE` una sola vez y se actualiza con entradas
+  neutras, conservando la gravedad y las colisiones para que termine cualquier caída o
+  aterrizaje. Se renderiza la sala y se continúa el bucle.
 - Al terminar, se libera el bloqueo y el juego sigue.
 - Muertes normales y de subenemigo no bloquean a Many.
 

@@ -551,6 +551,7 @@ static void iori_update_defeated(Enemy *enemy, DynamicLevel *level)
         enemy->anim.current_frame = 4; /* Sprite 5 */
         enemy->velocity_x = 0;
         enemy->velocity_y = 0;
+        enemy->death_timer = enemy->death_duration;
         return;
     }
 
@@ -671,6 +672,11 @@ static void iori_update_defeated(Enemy *enemy, DynamicLevel *level)
             enemy->anim.current_frame = 4; /* Sprite 5 */
         }
     }
+
+    /* La física finaliza cuando Iori queda tendido: death_duration funciona
+     * como limite de seguridad, no como una espera fija tras la animación. */
+    if (enemy->death_state == IORI_DEATH_FINAL)
+        enemy->death_timer = enemy->death_duration;
 }
 
 void iori_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t level_w, int32_t level_h)

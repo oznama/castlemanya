@@ -320,7 +320,10 @@ GameState gameplay_main(uint8_t *currentLevel_inout, uint8_t *currentRoom_inout)
 					boss_death_lock_active = 1;
 				}
 
-				many_update_idle_animation();
+				/* Bloquear controles, pero conservar gravedad y colisiones.
+				 * Si el golpe final ocurre en salto o retroceso, Many debe
+				 * seguir cayendo hasta una superficie durante la cinematica. */
+				(void)many_update_in_level(0, 0, buttons_history, current_level);
 				gameplay_render_room(currentLevel, currentRoom, current_level, many_ptr, 0, NULL);
 				continue;
 			}
