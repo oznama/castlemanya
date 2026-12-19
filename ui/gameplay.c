@@ -172,7 +172,6 @@ GameState gameplay_main(uint8_t *currentLevel_inout, uint8_t *currentRoom_inout)
 	}
 
 	many_load_assets();
-	door_init();
 	misc_init();
 	event_banner_init();
 	event_system_init();
@@ -219,6 +218,12 @@ GameState gameplay_main(uint8_t *currentLevel_inout, uint8_t *currentRoom_inout)
 			break;
 		}
 
+		DynamicLevel *current_level = level_manager_get_current_level();
+		if (current_level->door_count > 0)
+		{
+			door_init();
+		}
+
 		/* Elegir la musica XA del nivel/habitacion tras cargar los recursos.
 		 * Si estaba pausada, el cambio de canal se aplica al reanudarla abajo. */
 		if (audio_set_level_music(currentLevel, currentRoom) != AUDIO_OK)
@@ -236,7 +241,6 @@ GameState gameplay_main(uint8_t *currentLevel_inout, uint8_t *currentRoom_inout)
 		custom_spawn_x = -1;
 		custom_spawn_y = -1;
 
-		DynamicLevel *current_level = level_manager_get_current_level();
 		MANY_OBJECT *many_ptr = many_get_instance();
 
 		if (fade_in_pending)

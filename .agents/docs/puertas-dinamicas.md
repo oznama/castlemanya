@@ -140,3 +140,7 @@ piso de 3 tiles).
 Nota: las puertas se añaden al `DynamicLevel` solo en las salas correspondientes, pero
 `level_manager_rebuild_current_room_geometry()` (al cambiar una abertura) preserva
 `doors[]` y `door_count` al regenerar la sala, para no perderlas.
+
+El TIM de la puerta no se carga al iniciar `gameplay_main()`. Después de construir cada
+habitación, `gameplay.c` comprueba `door_count` y llama a `door_init()` únicamente si la sala
+actual contiene una puerta activa (entrada en la primera habitación o salida en la última).
