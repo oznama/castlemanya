@@ -36,6 +36,7 @@ typedef enum
     AUIDO_SFX_IORI_DIE,
     AUDIO_SFX_OZIEL_ATTACK,
     AUDIO_SFX_WING_FLY,
+    AUDIO_SFX_FIREBRND,
     AUDIO_SFX_COUNT,
 } AudioSfxId;
 

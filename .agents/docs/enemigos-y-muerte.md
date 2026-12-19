@@ -100,11 +100,14 @@ En `enemy.c`:
   que el timer llegue a 0 antes de volver a caminar/atacar, aunque Many siga en su área de
   ataque.
 - **Flying Demon** (`flying_demon.c`): subenemigo volador. Su ataque melee (`ATTACK_RECOVERY`
-  embestida y `RETURNING` retorno) usa una trayectoria suave interpolada en Q8 con easing y
-  arco vertical (`flying_demon_lerp_q8`, `_ease_out_q8`, `_ease_in_out_q8`, `_arc_q8`):
-  `FLYING_DEMON_LUNGE_FRAMES = 20` (ease-out) y `FLYING_DEMON_RETURN_FRAMES = 26`
-  (ease-in-out) de vuelta a `return_x/return_y`. Campos auxiliares en `Enemy`:
-  `return_x`, `attack_start_x/y`, `attack_timer`, `attack_duration`.
+  alterna entre proyectil y embestida y descansa 180 frames entre ataques. La trayectoria de
+  la embestida (`ATTACK_RECOVERY`) y el retorno (`RETURNING`) usa interpolación Q8 con easing
+  y arco vertical (`flying_demon_lerp_q8`, `_ease_out_q8`, `_ease_in_out_q8`, `_arc_q8`):
+  `FLYING_DEMON_LUNGE_FRAMES = 36` (ease-out) y `FLYING_DEMON_RETURN_FRAMES = 48`
+  (ease-in-out). Tras la embestida elige otra coordenada X dentro de los límites del nivel.
+  El hitbox cubre el área efectiva de 64×64 del sprite. Campos auxiliares en `Enemy`:
+  `return_x`, `attack_start_x/y`, `attack_timer`, `attack_duration`; `weapon_fired`
+  conserva qué ataque corresponde al siguiente ciclo.
 - **Iori** (`iori.c`): jefe; estados propios, ataques acoplados y proyectiles, animación de
   muerte propia con 5 cuadros de `IORIDEF.TIM` y cinemática de KO estilo King of Fighters
   en punto fijo Q8 (`IORI_KO_FP_SHIFT = 8`). La muerte la gestiona `iori_update_defeated`

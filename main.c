@@ -15,15 +15,15 @@
 
 /* Nivel y sala iniciales de una partida nueva */
 #define START_LEVEL 1
-#define START_ROOM 1
+#define START_ROOM 4
 
 /* CONTINUE: conserva nivel, experiencia, atributos y reliquias, pero
  * restablece el estado transitorio y recarga HP/MP al maximo. */
 static void continue_progress(uint8_t *currentLevel, uint8_t *currentRoom)
 {
 	MANY_OBJECT *many_ptr = many_get_instance();
-	*currentLevel = 1;
-    *currentRoom = 4;
+	*currentLevel = 2;
+    *currentRoom = 6;
 	many_reset_spawn();
 	many_ptr->hp = many_ptr->max_hp;
 	many_ptr->mp = many_ptr->max_mp;

@@ -73,6 +73,7 @@ extern uint8_t level_manager_progress_has(uint16_t progress_id);
 #define AUDIO_SFX_CHANNEL_IORI_DIE 17u
 #define AUDIO_SFX_CHANNEL_OZIEL_ATTACK 18u
 #define AUDIO_SFX_CHANNEL_WING_FLY 19u
+#define AUDIO_SFX_CHANNEL_FIREBRND 20u
 #define AUDIO_SFX_CHANNEL_MASK ((1u << AUDIO_SFX_CHANNEL_LASH) | \
                                 (1u << AUDIO_SFX_CHANNEL_LAND) | \
                                 (1u << AUDIO_SFX_CHANNEL_SCREAM) | \
@@ -92,7 +93,8 @@ extern uint8_t level_manager_progress_has(uint16_t progress_id);
                                 (1u << AUDIO_SFX_CHANNEL_IORI_WIN) | \
                                 (1u << AUDIO_SFX_CHANNEL_IORI_DIE) | \
                                 (1u << AUDIO_SFX_CHANNEL_OZIEL_ATTACK) | \
-                                (1u << AUDIO_SFX_CHANNEL_WING_FLY))
+                                (1u << AUDIO_SFX_CHANNEL_WING_FLY) | \
+                                (1u << AUDIO_SFX_CHANNEL_FIREBRND))
 
 /* Direccion de inicio en SPU RAM, despues del espacio reservado por el SDK. */
 #define AUDIO_SPU_START_ADDR 0x1010u
@@ -167,6 +169,7 @@ static AudioSfxSlot audio_sfx[AUDIO_SFX_COUNT] = {
     {"\\ASSETS\\SOUNDS\\SFX\\IORID.VAG", AUDIO_SFX_CHANNEL_IORI_DIE, 0, 0, 0, 0},
     {"\\ASSETS\\SOUNDS\\SFX\\OZIK.VAG", AUDIO_SFX_CHANNEL_OZIEL_ATTACK, 4, 0, 0, 0},
     {"\\ASSETS\\SOUNDS\\SFX\\WNGFL.VAG", AUDIO_SFX_CHANNEL_WING_FLY, 4, 0, 0, 0},
+    {"\\ASSETS\\SOUNDS\\SFX\\FRBRND.VAG", AUDIO_SFX_CHANNEL_FIREBRND, 5, 0, 0, 0},
 };
 
 /* Buffer estatico alineado a 64 bytes para la copia ADPCM del VAG (reutilizado

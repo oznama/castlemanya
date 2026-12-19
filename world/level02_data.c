@@ -136,7 +136,7 @@ const LEVEL_WORLD level02_data = {
                 .enemies = {
                     [0] = { .type = ENEMY_SKELETON_SOLDIER, .active = 1, .x = 310, .y = 160 },
                     [1] = { .type = ENEMY_SKELETON_SOLDIER, .active = 1, .x = 310, .y = 320 },
-                    [2] = { .type = ENEMY_FLYING_DEMON, .active = 1, .x = 60, .y = 480 }
+                    [2] = { .type = ENEMY_FLYING_DEMON, .active = 1, .x = 60, .y = 520 }
                 },
                 .skip_border = {
                     .wall_right_openings = {

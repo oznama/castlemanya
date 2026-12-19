@@ -9,8 +9,8 @@ typedef enum
     FLYING_DEMON_STATE_DORMANT = 0,
     FLYING_DEMON_STATE_HOVERING,       /* Vuelo a altura alcanzable */
     FLYING_DEMON_STATE_CHARGING,       /* Transición a frames de ataque y temblor en sprite 6 */
-    FLYING_DEMON_STATE_ATTACKING,      /* Frame 7: dispara proyectil directo a Many */
-    FLYING_DEMON_STATE_ATTACK_RECOVERY, /* Espera de impacto / cooldown tras el ataque */
+    FLYING_DEMON_STATE_ATTACKING,      /* Proyectil disparado, esperando que termine */
+    FLYING_DEMON_STATE_ATTACK_RECOVERY, /* Embestida melee hacia Many */
     FLYING_DEMON_STATE_RETURNING
 } FlyingDemonState;
 

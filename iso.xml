@@ -156,6 +156,7 @@
 						<file name="IORID.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/iori_die.vag" />
 						<file name="OZIK.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/oziel-attack.vag" />
 						<file name="WNGFL.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/wing-fly.vag" />
+						<file name="FRBRND.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/firebrnd.vag" />
 					</dir>
 				</dir>
 			</dir>
