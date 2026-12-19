@@ -27,18 +27,23 @@ Cabecera de `audio.c`:
 | `AUDIO_SFX_LASH` | `\ASSETS\SOUNDS\SFX\LASH.VAG` | 0 | 0 |
 | `AUDIO_SFX_LAND` | `\ASSETS\SOUNDS\SFX\LAND.VAG` | 1 | 0 |
 | `AUDIO_SFX_SCREAM` | `\ASSETS\SOUNDS\SFX\SCREAM.VAG` | 2 | 0 |
-| `AUDIO_SFX_LIFEUP` | `\ASSETS\SOUNDS\SFX\LVLP.VAG` | 3 | 3 |
-| `AUDIO_SFX_MONEY_PICKUP` | `\ASSETS\SOUNDS\SFX\MNYPK.VAG` | 4 | 0 |
-| `AUDIO_SFX_BAG_DROP` | `\ASSETS\SOUNDS\SFX\BGDRP.VAG` | 5 | 4 |
-| `AUDIO_SFX_BURN` | `\ASSETS\SOUNDS\SFX\BURN.VAG` | 6 | 1 |
-| `AUDIO_SFX_STONE_PUSH` | `\ASSETS\SOUNDS\SFX\STBPSH.VAG` | 7 | 0 |
-| `AUIDO_SFX_IORI_01` | `\ASSETS\SOUNDS\SFX\IORI01.VAG` | 8 | 0 |
-| `AUIDO_SFX_IORI_02` | `\ASSETS\SOUNDS\SFX\IORI02.VAG` | 9 | 0 |
-| `AUIDO_SFX_IORI_03` | `\ASSETS\SOUNDS\SFX\IORI03.VAG` | 10 | 0 |
-| `AUIDO_SFX_IORI_04` | `\ASSETS\SOUNDS\SFX\IORI04.VAG` | 11 | 0 |
-| `AUIDO_SFX_IORI_05` | `\ASSETS\SOUNDS\SFX\IORI05.VAG` | 12 | 0 |
+| `AUDIO_SFX_BACKSLASH` | `\ASSETS\SOUNDS\SFX\BCKSLH.VAG` | 3 | 0 |
+| `AUDIO_SFX_LIFEUP` | `\ASSETS\SOUNDS\SFX\LVLP.VAG` | 4 | 3 |
+| `AUDIO_SFX_MONEY_PICKUP` | `\ASSETS\SOUNDS\SFX\MNYPK.VAG` | 5 | 4 |
+| `AUDIO_SFX_BAG_DROP` | `\ASSETS\SOUNDS\SFX\BGDRP.VAG` | 6 | 4 |
+| `AUDIO_SFX_BURN` | `\ASSETS\SOUNDS\SFX\BURN.VAG` | 7 | 1 |
+| `AUDIO_SFX_PUNCH` | `\ASSETS\SOUNDS\SFX\PUNCH.VAG` | 8 | 1 |
+| `AUDIO_SFX_STONE_PUSH` | `\ASSETS\SOUNDS\SFX\STBPSH.VAG` | 9 | 0 |
+| `AUIDO_SFX_IORI_INTRO` | `\ASSETS\SOUNDS\SFX\IORI01.VAG` | 10 | 0 |
+| `AUIDO_SFX_IORI_H1` | `\ASSETS\SOUNDS\SFX\IORIH1.VAG` | 11 | 4 |
+| `AUIDO_SFX_IORI_H2` | `\ASSETS\SOUNDS\SFX\IORIH2.VAG` | 12 | 4 |
+| `AUIDO_SFX_IORI_S1` | `\ASSETS\SOUNDS\SFX\IORIS1.VAG` | 13 | 4 |
+| `AUIDO_SFX_IORI_S2` | `\ASSETS\SOUNDS\SFX\IORIS2.VAG` | 14 | 4 |
+| `AUIDO_SFX_IORI_HURT` | `\ASSETS\SOUNDS\SFX\IORIHRT.VAG` | 15 | 0 |
+| `AUIDO_SFX_IORI_WIN` | `\ASSETS\SOUNDS\SFX\IORIWN.VAG` | 16 | 0 |
+| `AUIDO_SFX_IORI_DIE` | `\ASSETS\SOUNDS\SFX\IORID.VAG` | 17 | 0 |
 
-`AUDIO_SFX_COUNT` = 13.
+`AUDIO_SFX_COUNT` = 18.
 
 ### `audio_init()`
 
@@ -124,6 +129,7 @@ El resto de SPU RAM queda libre (hasta `0x80000`).
 | `LASH` | `many_update_in_level` (una vez por ataque, `lash_sfx_played`). |
 | `LAND` | `many_update_in_level` al aterrizaje real (`landed_this_frame`). |
 | `SCREAM` | `many_take_damage` solo tras validar el daño (no en i-frames/HURT/muerto). |
+| `BACKSLASH` | Entrada al estado de backdash; una sola vez por pulsación. |
 | `LIFEUP` | `many_collect_relic` y subida de nivel (`many_add_exp`). |
 | `MONEY_PICKUP` | `many_collect_misc` (dinero). |
 | `BAG_DROP` | Vela golpeada por el látigo cuando suelta dinero. |

@@ -25,7 +25,7 @@ extern uint8_t level_manager_progress_has(uint16_t progress_id);
  *
  * - Los primeros 4 KiB (0x0000..0x0FFF) estan reservados por la consola y
  *   psxspu (buffers de captura + sample dummy de 16 bytes en 0x1000).
- * - Voces SPU 0..12 reservadas para SFX, una por efecto, de modo que dos efectos
+ * - Voces SPU 0..17 reservadas para SFX, una por efecto, de modo que dos efectos
  *   distintos nunca se cortan entre si cuando sus eventos coinciden. Ningun
  *   otro sistema debe usar estas voces. Si un mismo efecto se vuelve a
  *   disparar mientras suena, se reinicia en su propia voz.
@@ -56,23 +56,27 @@ extern uint8_t level_manager_progress_has(uint16_t progress_id);
 #define AUDIO_SFX_CHANNEL_LASH 0u
 #define AUDIO_SFX_CHANNEL_LAND 1u
 #define AUDIO_SFX_CHANNEL_SCREAM 2u
-#define AUDIO_SFX_CHANNEL_LIFEUP 3u
-#define AUDIO_SFX_CHANNEL_MONEY_PICKUP 4u
-#define AUDIO_SFX_CHANNEL_BAG_DROP 5u
-#define AUDIO_SFX_CHANNEL_BURN 6u
-#define AUDIO_SFX_CHANNEL_PUNCH 7u
-#define AUDIO_SFX_CHANNEL_STONE_PUSH 8u
-#define AUDIO_SFX_CHANNEL_IORI_INTRO 9u
-#define AUDIO_SFX_CHANNEL_IORI_H1 10u
-#define AUDIO_SFX_CHANNEL_IORI_H2 11u
-#define AUDIO_SFX_CHANNEL_IORI_S1 12u
-#define AUDIO_SFX_CHANNEL_IORI_S2 13u
-#define AUDIO_SFX_CHANNEL_IORI_HURT 14u
-#define AUDIO_SFX_CHANNEL_IORI_WIN 15u
-#define AUDIO_SFX_CHANNEL_IORI_DIE 16u
+#define AUDIO_SFX_CHANNEL_BACKSLASH 3u
+#define AUDIO_SFX_CHANNEL_LIFEUP 4u
+#define AUDIO_SFX_CHANNEL_MONEY_PICKUP 5u
+#define AUDIO_SFX_CHANNEL_BAG_DROP 6u
+#define AUDIO_SFX_CHANNEL_BURN 7u
+#define AUDIO_SFX_CHANNEL_PUNCH 8u
+#define AUDIO_SFX_CHANNEL_STONE_PUSH 9u
+#define AUDIO_SFX_CHANNEL_IORI_INTRO 10u
+#define AUDIO_SFX_CHANNEL_IORI_H1 11u
+#define AUDIO_SFX_CHANNEL_IORI_H2 12u
+#define AUDIO_SFX_CHANNEL_IORI_S1 13u
+#define AUDIO_SFX_CHANNEL_IORI_S2 14u
+#define AUDIO_SFX_CHANNEL_IORI_HURT 15u
+#define AUDIO_SFX_CHANNEL_IORI_WIN 16u
+#define AUDIO_SFX_CHANNEL_IORI_DIE 17u
+#define AUDIO_SFX_CHANNEL_OZIEL_ATTACK 18u
+#define AUDIO_SFX_CHANNEL_WING_FLY 19u
 #define AUDIO_SFX_CHANNEL_MASK ((1u << AUDIO_SFX_CHANNEL_LASH) | \
                                 (1u << AUDIO_SFX_CHANNEL_LAND) | \
                                 (1u << AUDIO_SFX_CHANNEL_SCREAM) | \
+                                (1u << AUDIO_SFX_CHANNEL_BACKSLASH) | \
                                 (1u << AUDIO_SFX_CHANNEL_LIFEUP) | \
                                 (1u << AUDIO_SFX_CHANNEL_MONEY_PICKUP) | \
                                 (1u << AUDIO_SFX_CHANNEL_BAG_DROP) | \
@@ -86,7 +90,9 @@ extern uint8_t level_manager_progress_has(uint16_t progress_id);
                                 (1u << AUDIO_SFX_CHANNEL_IORI_S2) | \
                                 (1u << AUDIO_SFX_CHANNEL_IORI_HURT) | \
                                 (1u << AUDIO_SFX_CHANNEL_IORI_WIN) | \
-                                (1u << AUDIO_SFX_CHANNEL_IORI_DIE))
+                                (1u << AUDIO_SFX_CHANNEL_IORI_DIE) | \
+                                (1u << AUDIO_SFX_CHANNEL_OZIEL_ATTACK) | \
+                                (1u << AUDIO_SFX_CHANNEL_WING_FLY))
 
 /* Direccion de inicio en SPU RAM, despues del espacio reservado por el SDK. */
 #define AUDIO_SPU_START_ADDR 0x1010u
@@ -144,6 +150,7 @@ static AudioSfxSlot audio_sfx[AUDIO_SFX_COUNT] = {
     {"\\ASSETS\\SOUNDS\\SFX\\LASH.VAG", AUDIO_SFX_CHANNEL_LASH, 0, 0, 0, 0},
     {"\\ASSETS\\SOUNDS\\SFX\\LAND.VAG", AUDIO_SFX_CHANNEL_LAND, 2, 0, 0, 0},
     {"\\ASSETS\\SOUNDS\\SFX\\SCREAM.VAG", AUDIO_SFX_CHANNEL_SCREAM, 0, 0, 0, 0},
+    {"\\ASSETS\\SOUNDS\\SFX\\BCKSLH.VAG", AUDIO_SFX_CHANNEL_BACKSLASH, 0, 0, 0, 0},
     {"\\ASSETS\\SOUNDS\\SFX\\LVLP.VAG", AUDIO_SFX_CHANNEL_LIFEUP, 3, 0, 0, 0},
     {"\\ASSETS\\SOUNDS\\SFX\\MNYPK.VAG", AUDIO_SFX_CHANNEL_MONEY_PICKUP, 4, 0, 0, 0},
     {"\\ASSETS\\SOUNDS\\SFX\\BGDRP.VAG", AUDIO_SFX_CHANNEL_BAG_DROP, 4, 0, 0, 0},
@@ -158,6 +165,8 @@ static AudioSfxSlot audio_sfx[AUDIO_SFX_COUNT] = {
     {"\\ASSETS\\SOUNDS\\SFX\\IORIHRT.VAG", AUDIO_SFX_CHANNEL_IORI_HURT, 0, 0, 0, 0},
     {"\\ASSETS\\SOUNDS\\SFX\\IORIWN.VAG", AUDIO_SFX_CHANNEL_IORI_WIN, 0, 0, 0, 0},
     {"\\ASSETS\\SOUNDS\\SFX\\IORID.VAG", AUDIO_SFX_CHANNEL_IORI_DIE, 0, 0, 0, 0},
+    {"\\ASSETS\\SOUNDS\\SFX\\OZIK.VAG", AUDIO_SFX_CHANNEL_OZIEL_ATTACK, 4, 0, 0, 0},
+    {"\\ASSETS\\SOUNDS\\SFX\\WNGFL.VAG", AUDIO_SFX_CHANNEL_WING_FLY, 4, 0, 0, 0},
 };
 
 /* Buffer estatico alineado a 64 bytes para la copia ADPCM del VAG (reutilizado
@@ -739,4 +748,97 @@ int audio_ensure_music(void)
     }
 
     return AUDIO_OK;
+}
+
+
+/* 0x1000 equivale a 44100 Hz (velocidad nativa de la SPU) */
+#define PITCH_BASE      0x1000
+#define PITCH_CURSOR    0x1400  /* Tono agudo para mover cursor */
+#define PITCH_CONFIRM   0x1800  /* Quinta justa arriba para confirmar */
+#define PITCH_CANCEL    0x0C00  /* Tono grave para cancelar/error */
+
+/* Notas para el arpegio al recoger un ítem (Do -> Mi -> Sol -> Do octava) */
+static const uint16_t ITEM_ARPEGGIO[] = {
+    0x1000, /* Nota 1 (base) */
+    0x1428, /* Nota 2 (+4 semitonos aprox.) */
+    0x17F8, /* Nota 3 (+7 semitonos aprox.) */
+    0x2000  /* Nota 4 (octava aguda, 2x frecuencia) */
+};
+
+typedef struct {
+    uint32_t spu_addr;
+    uint8_t  step;
+    uint8_t  timer;
+    uint8_t  active;
+} SfxArpeggioState;
+
+static SfxArpeggioState g_item_sfx = {0};
+
+/* 1. Llamar una vez al iniciar el audio para preparar la reverberación */
+void sfx_init_sotn_reverb(void) {
+    /* Reservar espacio al final de la RAM de la SPU para el buffer de reverb */
+    SPU_REVERB_ADDR = 0xFF00;
+    SPU_REVERB_VOL_L = 0x1FFF;
+    SPU_REVERB_VOL_R = 0x1FFF;
+
+    /* Activar reverberación en las voces 0, 1, 2 y 3 (bits 0..3) */
+    SPU_REVERB_ON1 = 0x000F;
+    SPU_REVERB_ON2 = 0x0000;
+}
+
+/* Disparo rápido de una voz con control de tono y paneo */
+static void trigger_voice(uint8_t ch, uint32_t spu_addr, uint16_t pitch, int16_t vol_l, int16_t vol_r) {
+    SpuSetKey(0, 1u << ch);
+    SPU_CH_ADDR(ch)  = getSPUAddr(spu_addr);
+    SPU_CH_FREQ(ch)  = pitch;
+    SPU_CH_VOL_L(ch) = vol_l;
+    SPU_CH_VOL_R(ch) = vol_r;
+    /* Envolvente sin sustain infinito para que el sonido decaiga limpio */
+    SPU_CH_ADSR1(ch) = 0x00FF;
+    SPU_CH_ADSR2(ch) = 0x0000;
+    SpuSetKey(1, 1u << ch);
+}
+
+/* 2. Efectos de Menú e Interfaz (usa el canal 0) */
+void sfx_menu_cursor(uint32_t bell_spu_addr) {
+    trigger_voice(0, bell_spu_addr, PITCH_CURSOR, 0x2800, 0x2800);
+}
+
+void sfx_menu_confirm(uint32_t bell_spu_addr) {
+    /* Doble voz ligeramente desafinada (efecto flanging/chorus de SotN) */
+    trigger_voice(0, bell_spu_addr, PITCH_CONFIRM,        0x3000, 0x1800);
+    trigger_voice(1, bell_spu_addr, PITCH_CONFIRM + 0x18, 0x1800, 0x3000);
+}
+
+void sfx_menu_cancel(uint32_t bell_spu_addr) {
+    trigger_voice(0, bell_spu_addr, PITCH_CANCEL, 0x2800, 0x2800);
+}
+
+/* 3. Iniciar sonido al recoger un ítem */
+void sfx_pickup_item_start(uint32_t bell_spu_addr) {
+    g_item_sfx.spu_addr = bell_spu_addr;
+    g_item_sfx.step     = 0;
+    g_item_sfx.timer    = 0;
+    g_item_sfx.active   = 1;
+}
+
+/* Llamar esta función una vez por frame (60 Hz) dentro de tu bucle principal */
+void sfx_pickup_item_update(void) {
+    if (!g_item_sfx.active) return;
+
+    if (g_item_sfx.timer == 0) {
+        uint8_t step = g_item_sfx.step;
+        /* Usa canales distintos (0..3) para que las notas se superpongan con eco */
+        trigger_voice(step, g_item_sfx.spu_addr, ITEM_ARPEGGIO[step], 0x3400, 0x3400);
+
+        g_item_sfx.step++;
+        if (g_item_sfx.step >= 4) {
+            g_item_sfx.active = 0;
+        } else {
+            /* Esperar 3 frames (~50 ms) entre cada nota del arpegio */
+            g_item_sfx.timer = 3;
+        }
+    } else {
+        g_item_sfx.timer--;
+    }
 }

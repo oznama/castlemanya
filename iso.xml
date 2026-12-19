@@ -140,6 +140,7 @@
 						<file name="LAND.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/land.vag" />
 						<file name="SCREAM.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/scream.vag" />
 						<file name="PUNCH.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/punch_hit.vag" />
+						<file name="BCKSLH.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/backslash.vag" />
 						<file name="LVLP.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/level-up.vag" />
 						<file name="MNYPK.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/pickup-money.vag" />
 						<file name="BGDRP.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/bag-drop.vag" />
@@ -153,6 +154,8 @@
 						<file name="IORIHRT.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/iori_hurt.vag" />
 						<file name="IORIWN.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/iori_win.vag" />
 						<file name="IORID.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/iori_die.vag" />
+						<file name="OZIK.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/oziel-attack.vag" />
+						<file name="WNGFL.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/wing-fly.vag" />
 					</dir>
 				</dir>
 			</dir>

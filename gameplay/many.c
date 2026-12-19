@@ -96,6 +96,7 @@ static uint8_t landing_timer;
 static uint8_t hurt_timer;
 static uint8_t invulnerable_timer;
 static uint8_t attack_buffer_timer;
+static uint8_t controls_locked;
 
 /* Marca por ataque para no repetir el SFX del latigo mientras la ventana activa
  * permanece abierta; se reinicia al salir del estado de ataque. */
@@ -277,6 +278,24 @@ void many_change_state(ManyState new_state)
     many.anim[new_state].anim_dir = 1;
 }
 
+void many_set_controls_locked(uint8_t locked)
+{
+    uint8_t new_lock = locked != 0;
+
+    if (controls_locked == new_lock)
+        return;
+
+    controls_locked = new_lock;
+    attack_buffer_timer = 0;
+
+    if (controls_locked)
+    {
+        x_velocity = 0;
+        backdash_remaining = 0;
+        many_change_state(MANY_STATE_IDLE);
+    }
+}
+
 /* Cambia de estado conservando el fotograma y el timer de la animación actual.
  * Se usa para encadenar animaciones equivalentes (ej. ataque aéreo -> ataque
  * agachado al aterrizar) sin que el ataque se reinicie o se cancele. */
@@ -295,7 +314,8 @@ static void many_change_state_keep_anim(ManyState new_state)
 
 uint8_t many_is_state_locked(void)
 {
-    if (landing_timer > 0 ||
+    if (controls_locked ||
+        landing_timer > 0 ||
         many.current_state == MANY_STATE_ATTACK ||
         many.current_state == MANY_STATE_ATTACK_CROUNCH ||
         many.current_state == MANY_STATE_HURT ||
@@ -426,6 +446,7 @@ void many_reset_spawn(void)
     hurt_timer = 0;
     invulnerable_timer = 0;
     attack_buffer_timer = 0;
+    controls_locked = 0;
     lash_sfx_played = 0;
     death_x_velocity = 0;
     death_lift_remaining = 0;
@@ -612,6 +633,7 @@ GameState many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, 
             backdash_direction = many.direction ? -1 : 1;
             backdash_remaining = BACKDASH_DISTANCE;
             many_change_state(MANY_STATE_BACKDASH);
+            audio_play_sfx(AUDIO_SFX_BACKSLASH, SPEED_1X);
         }
     }
     else

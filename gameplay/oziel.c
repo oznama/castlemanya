@@ -2,6 +2,7 @@
 
 #include "oziel.h"
 
+#include "../engine/audio.h"
 #include "../engine/cd_loader.h"
 #include "../graphics/graphic.h"
 
@@ -12,6 +13,8 @@ static uint8_t s_oziel_tims_loaded = 0;
 
 #define OZIEL_COL_W 20
 #define OZIEL_COL_H 64
+#define OZIEL_ATTACK_DAMAGE 3000
+#define OZIEL_ATTACK_ACTIVE_FRAME 6
 
 static void oziel_change_state(Enemy *enemy, OzielState new_state)
 {
@@ -30,6 +33,8 @@ static void oziel_change_state(Enemy *enemy, OzielState new_state)
             enemy->anim.v = 0;
             enemy->anim.total_frames = 1;
             enemy->anim.anim_speed = 0;
+            enemy->damage = 0;
+            break;
         case OZIEL_STATE_INSTALL_KILL:
             enemy->anim.w = 128;
             enemy->anim.h = 128;
@@ -37,6 +42,7 @@ static void oziel_change_state(Enemy *enemy, OzielState new_state)
             enemy->anim.v = 0;
             enemy->anim.total_frames = 8;
             enemy->anim.anim_speed = 12;
+            enemy->damage = 0;
             break;
     }
 }
@@ -133,6 +139,7 @@ void oziel_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
     int32_t draw_x = enemy->x - cam_x;
     int32_t draw_y = enemy->y - cam_y;
 
+    CD_TEXTURE attack_tim;
     CD_TEXTURE *cur_tim = &s_tim_oziel;
     uint8_t u = 0, v = 0;
     uint32_t w = enemy->anim.w;
@@ -141,10 +148,34 @@ void oziel_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
     switch ((OzielState)enemy->state)
     {
     case OZIEL_STATE_INSTALL_KILL:
-        cur_tim = &s_tim_oziel_attack;
-        // TODO, set real value in
-        // u =
-        draw_x -= w/2 - (OZIEL_COL_W + ((enemy->anim.current_frame == 5 || (enemy->anim.current_frame > 5 && enemy->anim.current_frame < enemy->anim.total_frames)) ? 2 : enemy->anim.current_frame == 4 ? -2 : 0 ));
+        attack_tim = s_tim_oziel_attack;
+        cur_tim = &attack_tim;
+        {
+            uint8_t frame = enemy->anim.current_frame;
+
+            if (frame >= enemy->anim.total_frames)
+                frame = enemy->anim.total_frames - 1;
+
+            /* 4bpp: 64 VRAM words per 256-pixel TPage, two 128px frames each. */
+            uint32_t frame_x = frame * w;
+
+            attack_tim.image_x =
+                (uint16_t)(s_tim_oziel_attack.image_x + (frame_x / 256u) * 64u);
+            u = (uint8_t)(frame_x % 256u);
+        }
+        {
+            int32_t draw_x_offset = (int32_t)w / 2 - OZIEL_COL_W;
+
+            if (enemy->anim.current_frame == 4)
+                draw_x_offset += 2;
+            else if (enemy->anim.current_frame == 5)
+                draw_x_offset -= 2;
+            else if (enemy->anim.current_frame > 5 &&
+                     enemy->anim.current_frame < enemy->anim.total_frames)
+                draw_x_offset = 96;
+
+            draw_x -= draw_x_offset;
+        }
         draw_y -= OZIEL_COL_H;
         break;
 
@@ -166,9 +197,36 @@ void oziel_update(Enemy *enemy)
     if (!enemy || !enemy->active) return;
     if (enemy->state == OZIEL_STATE_IDLE) enemy->state == OZIEL_STATE_TALK;
     else if (enemy->state == OZIEL_STATE_INSTALL_KILL) {
-        oziel_update_install_kill(&enemy->anim);
+        if (oziel_update_install_kill(&enemy->anim))
+        {
+            oziel_change_state(enemy, OZIEL_STATE_IDLE);
+            return;
+        }
+
+        enemy->damage = enemy->anim.current_frame >= OZIEL_ATTACK_ACTIVE_FRAME
+            ? OZIEL_ATTACK_DAMAGE
+            : 0;
     }
     else enemy->state = OZIEL_STATE_IDLE;
+}
+
+uint8_t oziel_get_attack_hitbox(const Enemy *enemy, int32_t *out_x, int32_t *out_y, int32_t *out_w, int32_t *out_h)
+{
+    if (!enemy ||
+        !enemy->active ||
+        enemy->is_dying ||
+        enemy->state != OZIEL_STATE_INSTALL_KILL ||
+        enemy->anim.current_frame < OZIEL_ATTACK_ACTIVE_FRAME)
+    {
+        return 0;
+    }
+
+    if (out_x) *out_x = enemy->x - 96;
+    if (out_y) *out_y = enemy->y - OZIEL_COL_H;
+    if (out_w) *out_w = (int32_t)enemy->anim.w;
+    if (out_h) *out_h = (int32_t)enemy->anim.h;
+
+    return 1;
 }
 
 uint8_t oziel_take_damage(Enemy *enemy, uint16_t damage)
@@ -188,7 +246,7 @@ uint8_t oziel_take_damage(Enemy *enemy, uint16_t damage)
     //     enemy->active = 0;
     //     return 1; /* Derrotado */
     // }
-
+    audio_play_sfx(AUDIO_SFX_OZIEL_ATTACK, SPEED_0_75X);
     oziel_change_state(enemy, OZIEL_STATE_INSTALL_KILL);
     return 0;
 }

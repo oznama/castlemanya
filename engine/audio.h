@@ -19,6 +19,7 @@ typedef enum
     AUDIO_SFX_LASH = 0,
     AUDIO_SFX_LAND,
     AUDIO_SFX_SCREAM,
+    AUDIO_SFX_BACKSLASH,
     AUDIO_SFX_LIFEUP,
     AUDIO_SFX_MONEY_PICKUP,
     AUDIO_SFX_BAG_DROP,
@@ -33,6 +34,8 @@ typedef enum
     AUIDO_SFX_IORI_HURT,
     AUIDO_SFX_IORI_WIN,
     AUIDO_SFX_IORI_DIE,
+    AUDIO_SFX_OZIEL_ATTACK,
+    AUDIO_SFX_WING_FLY,
     AUDIO_SFX_COUNT,
 } AudioSfxId;
 
@@ -62,7 +65,7 @@ typedef enum
  * Devuelve AUDIO_OK o un codigo de error negativo. */
 int audio_init(void);
 
-/* Reproduce una vez el efecto en su voz SPU reservada (canales 0..7). */
+/* Reproduce una vez el efecto en su voz SPU reservada. */
 void audio_play_sfx(uint8_t sfx_id, uint16_t speed_fixed);
 
 /* Inicia la pista de musica del menu principal (pista 1 de MUSIC.XA, en loop
@@ -90,3 +93,13 @@ int audio_ensure_music(void);
 
 /* Detiene la musica XA activa. */
 int audio_stop_music(void);
+
+void sfx_init_sotn_reverb(void);
+
+void sfx_menu_cursor(uint32_t bell_spu_addr);
+
+void sfx_menu_confirm(uint32_t bell_spu_addr);
+
+void sfx_menu_cancel(uint32_t bell_spu_addr);
+
+void sfx_pickup_item_start(uint32_t bell_spu_addr);

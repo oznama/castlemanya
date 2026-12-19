@@ -8,6 +8,7 @@
 #include "../../gameplay/zombie.h"
 #include "../../gameplay/ground_enemy.h"
 #include "../../gameplay/iori.h"
+#include "../../gameplay/oziel.h"
 #include "../../graphics/graphic.h"
 #include "../../helpers/utils.h"
 #include "../../ui/event_banner.h"
@@ -1088,6 +1089,12 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
         /* Actualizar lógica e IA del enemigo (incluso si está inactivo esperando respawn) */
         enemy_update(enemy, (int32_t)many_ptr->x, many_full_y, (int32_t)s_current_level.pixel_width, (int32_t)s_current_level.pixel_height);
 
+        if (enemy->type == ENEMY_OZIEL &&
+            enemy->state != OZIEL_STATE_INSTALL_KILL)
+        {
+            many_set_controls_locked(0);
+        }
+
         /* Comprobar colisión del arma acoplada contra Many */
         int32_t attached_weapon_x = 0;
         int32_t attached_weapon_y = 0;
@@ -1100,6 +1107,15 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
             if (enemy->type == ENEMY_IORI)
             {
                 attached_weapon_active = iori_get_attack_hitbox(
+                    enemy,
+                    &attached_weapon_x,
+                    &attached_weapon_y,
+                    &attached_weapon_w,
+                    &attached_weapon_h);
+            }
+            else if (enemy->type == ENEMY_OZIEL)
+            {
+                attached_weapon_active = oziel_get_attack_hitbox(
                     enemy,
                     &attached_weapon_x,
                     &attached_weapon_y,
@@ -1218,6 +1234,9 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
 
                 uint8_t killed = enemy_take_damage(enemy, many_ptr->att + (many_ptr->reliq.has_vampire_killer ? 10 : 0));
 
+                if (enemy->type == ENEMY_OZIEL)
+                    many_set_controls_locked(1);
+
                 spawn_whip_hit_effect(whip_x, whip_y, whip_w, whip_h,
                                     enemy->x, enemy->y, enemy->col_w, enemy->col_h);
 
@@ -1240,7 +1259,7 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
         /* Comprobar colisión del enemigo contra el hurtbox de Many para infligir daño */
         /* Nota: el zombie solo hace daño cuando ya ha emergido y está caminando */
         uint8_t deals_contact_damage;
-        if (enemy->type == ENEMY_OZIEL) {
+        if (enemy->damage == 0) {
             deals_contact_damage = 0;
         }
         else if (ground_enemy_supports_type(enemy->type))

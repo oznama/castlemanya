@@ -54,6 +54,7 @@ void many_set_position(int32_t world_x, int32_t world_y);
 void many_reset_spawn(void);
 void many_render_in_camera(int32_t cam_x, int32_t cam_y);
 void many_change_state(ManyState new_state);
+void many_set_controls_locked(uint8_t locked);
 void many_update_idle_animation(void);
 void many_auto_walk_step(int8_t direction);
 uint8_t many_load_face(void);
