@@ -70,6 +70,13 @@ void many_render_face(int32_t x, int32_t y)
 #define HIGHJUMP_SPEED ((196 * FIXED_ONE) / 10)
 #define HIGHJUMP_INPUT_WINDOW 20
 #define HURT_KNOCKBACK_FRAMES 16
+#define WHIP_SPRITE_U 192
+#define WHIP_BASE_SPRITE_V 144
+#define WHIP_VAMPIRE_KILLER_SPRITE_V 160
+#define WHIP_SPRITE_HEIGHT 5
+#define WHIP_HIT_EFFECT_U 192
+#define WHIP_HIT_EFFECT_V 176
+#define WHIP_HIT_EFFECT_SIZE 16
 /* Ventana de buffer de entrada para el ataque: si se pulsa atacar durante una
  * recuperación corta (aterrizaje, fin de ataque, etc.) el ataque se ejecuta al
  * recuperar el control en lugar de perderse. */
@@ -215,13 +222,13 @@ static uint8_t many_whip_active_rect(
     int32_t origin_x = base_x + MANY_COLLISION_WIDTH + facing * 8;
     int32_t segment_x = facing > 0 ? origin_x + 16 : origin_x - (vk ? 94 : 78);
     int32_t segment_w = vk ? 64 : 48;
-    int32_t segment_y = many.current_state == MANY_STATE_ATTACK ? base_y + 8 : base_y + 20;
+    int32_t segment_y = many.current_state == MANY_STATE_ATTACK ? base_y + 7 : base_y + 19;
 
     if (out_facing) *out_facing = facing;
     if (out_x) *out_x = segment_x;
     if (out_y) *out_y = segment_y;
     if (out_w) *out_w = segment_w;
-    if (out_h) *out_h = 8;
+    if (out_h) *out_h = WHIP_SPRITE_HEIGHT;
 
     return 1;
 }
@@ -237,7 +244,27 @@ static void many_draw_whip(int32_t x, int32_t y)
         return;
 
     int8_t vk = many.reliq.has_vampire_killer;
-    render_rect_z(segment_x, segment_y, segment_w, 2, vk ? 205 : 69, vk ? 205 : 40, vk ? 205 : 60, Z_WHIP);
+    uint8_t v = vk ? WHIP_VAMPIRE_KILLER_SPRITE_V : WHIP_BASE_SPRITE_V;
+
+    render_poly_ft4_z(
+        many_die_tim,
+        segment_x, segment_y,
+        segment_w, segment_h,
+        WHIP_SPRITE_U, v,
+        128, 128, 128,
+        !many.direction, 0, Z_WHIP);
+}
+
+void many_render_whip_hit_effect(int32_t x, int32_t y, uint8_t frame)
+{
+    render_poly_ft4_z(
+        many_die_tim,
+        x, y,
+        WHIP_HIT_EFFECT_SIZE, WHIP_HIT_EFFECT_SIZE,
+        (uint8_t)(WHIP_HIT_EFFECT_U + frame * WHIP_HIT_EFFECT_SIZE),
+        WHIP_HIT_EFFECT_V,
+        128, 128, 128,
+        0, 0, Z_WHIP);
 }
 
 void many_reset_spawn(void);

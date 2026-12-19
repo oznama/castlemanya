@@ -8,6 +8,7 @@
 #include "../graphics/graphic.h"
 #include "../graphics/sprite.h"
 #include "../helpers/collisions.h"
+#include "many.h"
 
 #define HEALTH_BAR_SPRITES 3
 #define RELICS_SPRITES 7
@@ -20,6 +21,7 @@
 #define MISC_MAX_FALL_SPEED 4
 #define HIT_EFFECT_MAX 24
 #define HIT_EFFECT_FRAME_COUNT 3
+#define VAMPIRE_KILLER_HIT_EFFECT_FRAME_COUNT 4
 #define HIT_EFFECT_FRAME_SPEED 4
 #define HIT_EFFECT_SIZE 16
 
@@ -27,6 +29,9 @@
 #define DEATH_FLAME_FRAME_COUNT 3
 #define DEATH_FLAME_FRAME_SPEED 4
 #define DEATH_FLAME_SIZE 16
+#define BOSS_REWARD_DESCENT_SPEED 4
+#define BOSS_REWARD_BURST_MAX 4
+#define BOSS_REWARD_BURST_DURATION 16
 
 CD_TEXTURE relics_tim;
 
@@ -37,6 +42,7 @@ typedef struct
     uint8_t frame;
     uint8_t timer;
     uint8_t active;
+    uint8_t vampire_killer;
 } HitEffect;
 
 typedef struct
@@ -48,8 +54,24 @@ typedef struct
     uint8_t active;
 } DeathFlame;
 
+typedef struct
+{
+    int32_t x;
+    int32_t y;
+    uint8_t timer;
+    uint8_t active;
+} BossRewardBurst;
+
 static HitEffect s_hit_effects[HIT_EFFECT_MAX];
 static DeathFlame s_death_flames[DEATH_FLAME_MAX];
+static BossRewardBurst s_boss_reward_bursts[BOSS_REWARD_BURST_MAX];
+
+static const int8_t s_boss_reward_wave[32] = {
+    0, 1, 2, 3, 3, 4, 4, 4,
+    4, 4, 4, 3, 3, 2, 1, 0,
+    -1, -2, -3, -3, -4, -4, -4, -4,
+    -4, -4, -3, -3, -2, -1, 0, 0
+};
 
 void misc_init(void)
 {
@@ -67,7 +89,7 @@ void misc_render_icon(int32_t x, int32_t y, uint8_t u, uint8_t v, uint8_t width,
         0, 0);
 }
 
-uint8_t misc_hit_effect_spawn(int32_t center_x, int32_t center_y)
+uint8_t misc_hit_effect_spawn(int32_t center_x, int32_t center_y, uint8_t vampire_killer)
 {
     for (uint8_t i = 0; i < HIT_EFFECT_MAX; i++)
     {
@@ -80,6 +102,7 @@ uint8_t misc_hit_effect_spawn(int32_t center_x, int32_t center_y)
         effect->frame = 0;
         effect->timer = 0;
         effect->active = 1;
+        effect->vampire_killer = vampire_killer != 0;
         return 1;
     }
 
@@ -108,13 +131,19 @@ void misc_hit_effects_render_in_camera(int32_t cam_x, int32_t cam_y)
             screen_y < SCREEN_YRES &&
             screen_y + HIT_EFFECT_SIZE > 0)
         {
-            render_poly_ft4(
-                relics_tim,
-                screen_x, screen_y,
-                HIT_EFFECT_SIZE, HIT_EFFECT_SIZE,
-                (uint8_t)(16 + effect->frame * HIT_EFFECT_SIZE), 144,
-                128, 128, 128,
-                0, 0);
+            if (effect->frame < HIT_EFFECT_FRAME_COUNT)
+            {
+                render_poly_ft4(
+                    relics_tim,
+                    screen_x, screen_y,
+                    HIT_EFFECT_SIZE, HIT_EFFECT_SIZE,
+                    (uint8_t)(16 + effect->frame * HIT_EFFECT_SIZE), 144,
+                    128, 128, 128,
+                    0, 0);
+            }
+
+            if (effect->vampire_killer)
+                many_render_whip_hit_effect(screen_x, screen_y, effect->frame);
         }
 
         effect->timer++;
@@ -123,7 +152,10 @@ void misc_hit_effects_render_in_camera(int32_t cam_x, int32_t cam_y)
             effect->timer = 0;
             effect->frame++;
 
-            if (effect->frame >= HIT_EFFECT_FRAME_COUNT)
+            uint8_t frame_count = effect->vampire_killer
+                ? VAMPIRE_KILLER_HIT_EFFECT_FRAME_COUNT
+                : HIT_EFFECT_FRAME_COUNT;
+            if (effect->frame >= frame_count)
                 effect->active = 0;
         }
     }
@@ -180,6 +212,61 @@ void misc_death_flames_clear(void)
     }
 }
 
+void misc_boss_reward_burst_spawn(int32_t center_x, int32_t center_y)
+{
+    for (uint8_t i = 0; i < BOSS_REWARD_BURST_MAX; i++)
+    {
+        BossRewardBurst *burst = &s_boss_reward_bursts[i];
+        if (burst->active)
+            continue;
+
+        burst->x = center_x;
+        burst->y = center_y;
+        burst->timer = 0;
+        burst->active = 1;
+        return;
+    }
+}
+
+void misc_boss_reward_bursts_clear(void)
+{
+    for (uint8_t i = 0; i < BOSS_REWARD_BURST_MAX; i++)
+        s_boss_reward_bursts[i].active = 0;
+}
+
+void misc_boss_reward_bursts_render_in_camera(int32_t cam_x, int32_t cam_y)
+{
+    for (uint8_t i = 0; i < BOSS_REWARD_BURST_MAX; i++)
+    {
+        BossRewardBurst *burst = &s_boss_reward_bursts[i];
+        if (!burst->active)
+            continue;
+
+        int32_t screen_x = burst->x - cam_x;
+        int32_t screen_y = burst->y - cam_y;
+        int32_t radius = 2 + burst->timer * 2;
+        int32_t intensity = 96 - burst->timer * 5;
+
+        if (intensity > 0)
+        {
+            render_rect_additive_z(
+                screen_x - radius, screen_y,
+                radius * 2 + 1, 1,
+                intensity / 2, intensity, intensity,
+                Z_MISC + 1);
+            render_rect_additive_z(
+                screen_x, screen_y - radius,
+                1, radius * 2 + 1,
+                intensity / 2, intensity, intensity,
+                Z_MISC + 1);
+        }
+
+        burst->timer++;
+        if (burst->timer >= BOSS_REWARD_BURST_DURATION)
+            burst->active = 0;
+    }
+}
+
 void misc_death_flames_render_in_camera(int32_t cam_x, int32_t cam_y)
 {
     for (uint8_t i = 0; i < DEATH_FLAME_MAX; i++)
@@ -219,6 +306,74 @@ void misc_death_flames_render_in_camera(int32_t cam_x, int32_t cam_y)
     }
 }
 
+static void misc_boss_reward_render_effect(
+    const MiscObject *miscObject,
+    int32_t screen_x,
+    int32_t screen_y)
+{
+    int32_t center_x = screen_x + 8;
+    int32_t center_y = screen_y + 8;
+    int8_t pulse = s_boss_reward_wave[miscObject->boss_reward_timer & 31];
+    uint8_t descending =
+        miscObject->boss_reward_state == MISC_BOSS_REWARD_DESCENDING;
+    int32_t beam_half_width = 14 + (pulse >= 0 ? pulse : -pulse);
+    int32_t beam_bottom = center_y;
+    int32_t intensity = descending ? 80 : 36 + (pulse >= 0 ? pulse * 3 : 0);
+
+    if (beam_bottom > 0)
+    {
+        render_rect_additive_z(
+            center_x - beam_half_width, 0,
+            beam_half_width * 2, beam_bottom,
+            8, 24, 40, Z_MISC + 1);
+        render_rect_additive_z(
+            center_x - 6, 0,
+            12, beam_bottom,
+            20, intensity, intensity,
+            Z_MISC + 1);
+        render_rect_additive_z(
+            center_x - 2, 0,
+            4, beam_bottom,
+            intensity / 2, intensity, intensity,
+            Z_MISC + 1);
+    }
+
+    render_rect_additive_z(
+        center_x - 12, center_y - 2,
+        24, 4, 20, 64, 96, Z_MISC + 1);
+    render_rect_additive_z(
+        center_x - 2, center_y - 12,
+        4, 24, 20, 64, 96, Z_MISC + 1);
+
+    for (uint8_t i = 0; i < 4; i++)
+    {
+        uint16_t phase = (uint16_t)(miscObject->boss_reward_timer + i * 8);
+        int32_t sparkle_x = center_x + s_boss_reward_wave[(phase + i * 5) & 31] * 3;
+        int32_t sparkle_y = screen_y + 14 - (int32_t)((phase & 31) / 2);
+        render_rect_additive_z(
+            sparkle_x, sparkle_y, 2, 2,
+            80, 110, 128, Z_MISC + 1);
+    }
+
+    if (miscObject->boss_reward_state == MISC_BOSS_REWARD_FLOATING &&
+        (miscObject->boss_reward_timer & 31) < 10)
+    {
+        int32_t radius = 8 + (miscObject->boss_reward_timer & 7);
+        render_rect_additive_z(
+            center_x - radius, center_y - radius,
+            radius * 2, 1, 16, 48, 72, Z_MISC + 1);
+        render_rect_additive_z(
+            center_x - radius, center_y + radius,
+            radius * 2, 1, 16, 48, 72, Z_MISC + 1);
+        render_rect_additive_z(
+            center_x - radius, center_y - radius,
+            1, radius * 2, 16, 48, 72, Z_MISC + 1);
+        render_rect_additive_z(
+            center_x + radius, center_y - radius,
+            1, radius * 2, 16, 48, 72, Z_MISC + 1);
+    }
+}
+
 uint8_t relic_render_in_camera(MiscObject *relicObject, int32_t cam_x, int32_t cam_y, int32_t x, int32_t y, int32_t width, int32_t height)
 {
     SPRITE_OBJECT relic_sprites[RELICS_SPRITES] = {
@@ -230,7 +385,13 @@ uint8_t relic_render_in_camera(MiscObject *relicObject, int32_t cam_x, int32_t c
         [RELIC_TAROT_CARD] = {.u = 48, .v = 128},
         [RELIC_HIGH_JUMP] = {.u = 0, .v = 144}};
 
-    if (++relicObject->current_frame >= 6)
+    if (relicObject->boss_reward &&
+        relicObject->boss_reward_state == MISC_BOSS_REWARD_WAITING)
+    {
+        return 0;
+    }
+
+    if (!relicObject->boss_reward && ++relicObject->current_frame >= 6)
     {
         relicObject->current_frame = 0;
         if (relicObject->vertical_direction > 0)
@@ -250,9 +411,14 @@ uint8_t relic_render_in_camera(MiscObject *relicObject, int32_t cam_x, int32_t c
     int32_t screen_x = (int32_t)relicObject->x - cam_x;
     int32_t screen_y = relicObject->y - relicObject->offset_y - cam_y;
 
+    if (relicObject->boss_reward)
+        misc_boss_reward_render_effect(relicObject, screen_x, screen_y);
+
     /* Detección de colisión usando aritmética entera pura en coordenadas de mundo */
     int32_t relic_world_y = relicObject->y - relicObject->offset_y;
-    if (check_collision_box_int(x, y, width, height,
+    if ((!relicObject->boss_reward ||
+         relicObject->boss_reward_state == MISC_BOSS_REWARD_FLOATING) &&
+        check_collision_box_int(x, y, width, height,
                                 relicObject->x, relic_world_y, 16, 16))
     {
         relicObject->active = 0;
@@ -304,6 +470,10 @@ int16_t misc_render_in_camera(MiscObject *miscObject, int32_t cam_x, int32_t cam
     if (sprite_index < 0 || sprite_index >= MISC_SPRITES)
         return 0;
 
+    if (miscObject->boss_reward &&
+        miscObject->boss_reward_state == MISC_BOSS_REWARD_WAITING)
+        return 0;
+
     // TODO Este efecto no aplica para todos, en este caso aplica para las velas
     if (miscObject->type == MISC_CANDLE && ++miscObject->current_frame >= 4)
     {
@@ -314,8 +484,13 @@ int16_t misc_render_in_camera(MiscObject *miscObject, int32_t cam_x, int32_t cam
     int32_t screen_x = (int32_t)miscObject->x - cam_x;
     int32_t screen_y = miscObject->y - miscObject->offset_y - cam_y;
 
+    if (miscObject->boss_reward)
+        misc_boss_reward_render_effect(miscObject, screen_x, screen_y);
+
     /* Si se pasan dimensiones válidas, comprobar colisión con coordenadas de mundo */
-    if (width > 0 && height > 0)
+    if (width > 0 && height > 0 &&
+        (!miscObject->boss_reward ||
+         miscObject->boss_reward_state == MISC_BOSS_REWARD_FLOATING))
     {
         int32_t misc_world_y = miscObject->y - miscObject->offset_y;
         if (check_collision_box_int(x, y, width, height,
@@ -345,8 +520,78 @@ int16_t misc_render_in_camera(MiscObject *miscObject, int32_t cam_x, int32_t cam
     return 0;
 }
 
+void misc_boss_reward_start(MiscObject *miscObject, int32_t camera_y)
+{
+    if (!miscObject || !miscObject->boss_reward ||
+        miscObject->boss_reward_state != MISC_BOSS_REWARD_WAITING)
+    {
+        return;
+    }
+
+    miscObject->y = camera_y - 16;
+    if (miscObject->boss_reward_target_y <= miscObject->y)
+        miscObject->boss_reward_target_y = camera_y + 24;
+    miscObject->boss_reward_timer = 0;
+    miscObject->boss_reward_state = MISC_BOSS_REWARD_DESCENDING;
+    miscObject->velocity_y = 0;
+    miscObject->falling = 0;
+    miscObject->offset_y = 0;
+    sfx_boss_drop_start();
+}
+
 void misc_update(MiscObject *miscObject, const DynamicLevel *level)
 {
+    if (miscObject->boss_reward)
+    {
+        if (miscObject->boss_reward_state == MISC_BOSS_REWARD_DESCENDING)
+        {
+            miscObject->boss_reward_timer++;
+            miscObject->y += BOSS_REWARD_DESCENT_SPEED;
+            if (miscObject->y >= miscObject->boss_reward_target_y)
+            {
+                miscObject->y = miscObject->boss_reward_target_y;
+                miscObject->boss_reward_timer = 0;
+                miscObject->boss_reward_state = MISC_BOSS_REWARD_FLOATING;
+                miscObject->velocity_y = 0;
+                miscObject->falling = 1;
+            }
+        }
+        else if (miscObject->boss_reward_state == MISC_BOSS_REWARD_FLOATING)
+        {
+            miscObject->boss_reward_timer++;
+
+            if (miscObject->falling)
+            {
+                int32_t x = miscObject->x;
+                int32_t y = miscObject->y;
+                int32_t velocity_x = 0;
+                bool grounded = false;
+
+                if (miscObject->velocity_y < MISC_MAX_FALL_SPEED)
+                    miscObject->velocity_y += MISC_GRAVITY;
+
+                level_resolve_entity_collision(
+                    level, &x, &y, &velocity_x, &miscObject->velocity_y,
+                    16, 16, -1, &grounded);
+
+                miscObject->x = x;
+                miscObject->y = y;
+
+                if (grounded)
+                {
+                    miscObject->velocity_y = 0;
+                    miscObject->falling = 0;
+                }
+            }
+            else
+            {
+                miscObject->offset_y =
+                    s_boss_reward_wave[miscObject->boss_reward_timer & 31];
+            }
+        }
+        return;
+    }
+
     if (!miscObject->falling)
         return;
 

@@ -786,6 +786,7 @@ typedef struct {
     uint8_t  step;
     uint8_t  timer;
     uint8_t  active;
+    uint8_t  boss_drop;
 } SfxArpeggioState;
 
 static SfxArpeggioState g_item_sfx = {0};
@@ -847,6 +848,14 @@ void sfx_pickup_item_start(void) {
     g_item_sfx.step     = 0;
     g_item_sfx.timer    = 0;
     g_item_sfx.active   = 1;
+    g_item_sfx.boss_drop = 0;
+}
+
+void sfx_boss_drop_start(void) {
+    g_item_sfx.step     = 0;
+    g_item_sfx.timer    = 0;
+    g_item_sfx.active   = 1;
+    g_item_sfx.boss_drop = 1;
 }
 
 /* Llamar esta función una vez por frame (60 Hz) dentro de tu bucle principal */
@@ -855,6 +864,9 @@ void sfx_pickup_item_update(void) {
 
     if (g_item_sfx.timer == 0) {
         uint8_t step = g_item_sfx.step;
+        static const uint16_t BOSS_DROP_ARPEGGIO[] = {
+            0x0C00, 0x1000, 0x1400, 0x1800
+        };
         static const uint8_t ITEM_CHANNELS[] = {
             AUDIO_SFX_CHANNEL_BELL,
             AUDIO_SFX_CHANNEL_BELL_2,
@@ -863,14 +875,16 @@ void sfx_pickup_item_update(void) {
         };
 
         trigger_bell_voice(
-            ITEM_CHANNELS[step], ITEM_ARPEGGIO[step], 0x3400, 0x3400);
+            ITEM_CHANNELS[step],
+            g_item_sfx.boss_drop ? BOSS_DROP_ARPEGGIO[step] : ITEM_ARPEGGIO[step],
+            0x3400, 0x3400);
 
         g_item_sfx.step++;
         if (g_item_sfx.step >= 4) {
             g_item_sfx.active = 0;
         } else {
-            /* Esperar 3 frames (~50 ms) entre cada nota del arpegio */
-            g_item_sfx.timer = 3;
+            /* La aparición del jefe usa un arpegio más largo y ceremonioso. */
+            g_item_sfx.timer = g_item_sfx.boss_drop ? 6 : 3;
         }
     } else {
         g_item_sfx.timer--;

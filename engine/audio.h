@@ -105,6 +105,7 @@ void sfx_menu_confirm(void);
 void sfx_menu_cancel(void);
 
 void sfx_pickup_item_start(void);
+void sfx_boss_drop_start(void);
 
 /* Actualiza el arpegio de recogida. Debe llamarse una vez por frame. */
 void sfx_pickup_item_update(void);

@@ -916,7 +916,8 @@ void level_draw(uint8_t currentLevel, uint8_t currentRoom, DynamicLevel *level, 
 
 static void spawn_whip_hit_effect(
     int32_t whip_x, int32_t whip_y, int32_t whip_w, int32_t whip_h,
-    int32_t target_x, int32_t target_y, int32_t target_w, int32_t target_h)
+    int32_t target_x, int32_t target_y, int32_t target_w, int32_t target_h,
+    uint8_t vampire_killer)
 {
     int32_t left = whip_x > target_x ? whip_x : target_x;
     int32_t top = whip_y > target_y ? whip_y : target_y;
@@ -929,7 +930,8 @@ static void spawn_whip_hit_effect(
 
     (void)misc_hit_effect_spawn(
         left + (right - left) / 2,
-        top + (bottom - top) / 2);
+        top + (bottom - top) / 2,
+        vampire_killer);
 }
 
 static void level_manager_reset_projectile(Enemy *enemy)
@@ -984,6 +986,7 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
 
         misc_hit_effects_render_in_camera(cam_x, cam_y);
         misc_death_flames_render_in_camera(cam_x, cam_y);
+        misc_boss_reward_bursts_render_in_camera(cam_x, cam_y);
         return;
     }
 
@@ -996,6 +999,7 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
     /* Obtener hitbox del látigo de Many en este frame si está atacando */
     int32_t whip_x = 0, whip_y = 0, whip_w = 0, whip_h = 0;
     uint8_t whip_active = many_get_whip_hitbox(&whip_x, &whip_y, &whip_w, &whip_h);
+    uint8_t boss_death_active = level_manager_is_boss_death_active();
 
     /* Renderizar y evaluar colisiones de los misceláneos de la sala */
     for (int16_t i = 0; i < ARRAY_TWENTY; i++)
@@ -1007,9 +1011,34 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
         if (misc->spawn_pending)
         {
             misc->x = (int32_t)many_ptr->x + (MANY_COLLISION_WIDTH / 2) - 8;
-            misc->y = (int32_t)(many_ptr->y >> 8) - 16;
+            int32_t spawn_y =
+                (int32_t)(many_ptr->y >> 8) - (MANY_COLLISION_HEIGHT * 2);
+
+            if (misc->boss_reward)
+            {
+                misc->boss_reward_target_y = spawn_y;
+                misc->boss_reward_state = MISC_BOSS_REWARD_WAITING;
+                misc->boss_reward_timer = 0;
+                misc->falling = 0;
+                misc->offset_y = 0;
+            }
+            else
+            {
+                misc->y = spawn_y;
+                misc->falling = 1;
+            }
             misc->spawn_pending = 0;
         }
+
+        if (misc->boss_reward &&
+            misc->boss_reward_state == MISC_BOSS_REWARD_WAITING &&
+            !boss_death_active)
+        {
+            misc_boss_reward_start(misc, cam_y);
+        }
+
+        if (misc->boss_reward)
+            misc_update(misc, &s_current_level);
 
         /* Si es reliquia (< MISC_CANDLE) */
         if (misc->type < MISC_CANDLE)
@@ -1020,6 +1049,12 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
 
             if (relic_touched)
             {
+                if (misc->boss_reward)
+                {
+                    misc_boss_reward_burst_spawn(
+                        misc->x + 8,
+                        misc->y - misc->offset_y + 8);
+                }
                 many_collect_relic(many_ptr, misc->type);
                 if (misc->progress_id != LEVEL_PROGRESS_ID_NONE)
                 {
@@ -1033,7 +1068,8 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
         }
         else
         {
-            misc_update(misc, &s_current_level);
+            if (!misc->boss_reward)
+                misc_update(misc, &s_current_level);
 
             /* Cualquier otro misc (velas, dinero, etc.) */
             int16_t hit_many = misc_render_in_camera(
@@ -1045,7 +1081,10 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
             /* Comprobar si el látigo de Many golpea la vela/antorcha */
             if (misc->type == MISC_CANDLE && whip_active && check_collision_box_int(whip_x, whip_y, whip_w, whip_h, misc->x, misc_world_y, 16, 16))
             {
-                spawn_whip_hit_effect(whip_x, whip_y, whip_w, whip_h, misc->x, misc_world_y, 16, 16);
+                spawn_whip_hit_effect(
+                    whip_x, whip_y, whip_w, whip_h,
+                    misc->x, misc_world_y, 16, 16,
+                    many_ptr->reliq.has_vampire_killer);
                 uint8_t money_value = drop_money();
                 if (money_value)
                 {
@@ -1064,6 +1103,12 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
             } else if (misc->type != MISC_CANDLE && hit_many)
             {
                 misc->active = 0;
+                if (misc->boss_reward)
+                {
+                    misc_boss_reward_burst_spawn(
+                        misc->x + 8,
+                        misc->y - misc->offset_y + 8);
+                }
                 many_collect_misc(many_ptr, misc->type, misc->value);
                 if (misc->progress_id != LEVEL_PROGRESS_ID_NONE)
                 {
@@ -1245,7 +1290,8 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
                     many_set_controls_locked(1);
 
                 spawn_whip_hit_effect(whip_x, whip_y, whip_w, whip_h,
-                                    enemy->x, enemy->y, enemy->col_w, enemy->col_h);
+                                    enemy->x, enemy->y, enemy->col_w, enemy->col_h,
+                                    many_ptr->reliq.has_vampire_killer);
 
                 if (killed)
                 {
@@ -1292,6 +1338,7 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
     }
     misc_hit_effects_render_in_camera(cam_x, cam_y);
     misc_death_flames_render_in_camera(cam_x, cam_y);
+    misc_boss_reward_bursts_render_in_camera(cam_x, cam_y);
 }
 
 uint8_t level_manager_is_boss_death_active(void)
@@ -1350,17 +1397,27 @@ void level_manager_apply_object_state(uint8_t level, uint8_t room, uint16_t obje
                     misc->active = 0;
                     return;
                 }
-                if (active && !misc->active)
+                if (active &&
+                    (!misc->active ||
+                     (misc->boss_reward &&
+                      misc->boss_reward_state == MISC_BOSS_REWARD_NONE)))
                 {
                     misc->velocity_y = 0;
-                    misc->falling = 1;
+                    misc->falling = misc->boss_reward ? 0 : 1;
                     misc->spawn_pending = 1;
+                    misc->boss_reward_state = misc->boss_reward
+                        ? MISC_BOSS_REWARD_WAITING
+                        : MISC_BOSS_REWARD_NONE;
+                    misc->boss_reward_timer = 0;
+                    misc->offset_y = 0;
                 }
                 else if (!active)
                 {
                     misc->velocity_y = 0;
                     misc->falling = 0;
                     misc->spawn_pending = 0;
+                    misc->boss_reward_state = MISC_BOSS_REWARD_NONE;
+                    misc->boss_reward_timer = 0;
                 }
                 misc->active = active;
                 break;
@@ -1423,6 +1480,7 @@ int level_manager_load_room(uint8_t currentLevel, uint8_t currentRoom)
 
     misc_hit_effects_clear();
     misc_death_flames_clear();
+    misc_boss_reward_bursts_clear();
 
     const LEVEL_WORLD *level_info = LEVELS_INFO[currentLevel - 1];
     if (currentRoom < 1 || currentRoom > level_info->rooms)
@@ -1524,6 +1582,9 @@ int level_manager_load_room(uint8_t currentLevel, uint8_t currentRoom)
             misc->velocity_y = 0;
             misc->falling = 0;
             misc->spawn_pending = 0;
+            misc->boss_reward_state = MISC_BOSS_REWARD_NONE;
+            misc->boss_reward_timer = 0;
+            misc->boss_reward_target_y = 0;
             misc->current_frame = 0;
             misc->offset_y = 0;
             misc->horizontal_direction = 0;
@@ -1537,6 +1598,9 @@ int level_manager_load_room(uint8_t currentLevel, uint8_t currentRoom)
         {
             misc->active = base_active;
             misc->spawn_pending = 0;
+            misc->boss_reward_state = MISC_BOSS_REWARD_NONE;
+            misc->boss_reward_timer = 0;
+            misc->boss_reward_target_y = 0;
             if (misc->type == MISC_CASH)
             {
                 misc->type = MISC_CANDLE;
@@ -1547,6 +1611,13 @@ int level_manager_load_room(uint8_t currentLevel, uint8_t currentRoom)
 
         if (level_manager_progress_has(misc->progress_id))
             misc->active = 0;
+
+        if (misc->active && misc->boss_reward &&
+            misc->boss_reward_state == MISC_BOSS_REWARD_NONE)
+        {
+            misc->spawn_pending = 1;
+            misc->boss_reward_state = MISC_BOSS_REWARD_WAITING;
+        }
     }
 
     /* Restablecer enemigos de la habitación a sus posiciones iniciales */

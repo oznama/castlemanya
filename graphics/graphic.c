@@ -91,6 +91,19 @@ void render_rect_z(int x, int y, int w, int h, int r, int g, int b, uint32_t z){
     setRGB0(tile, r, g, b);
 }
 
+void render_rect_additive_z(int x, int y, int w, int h, int r, int g, int b, uint32_t z)
+{
+    TILE *tile = (TILE *)new_primitive(z, sizeof(TILE));
+    setTile(tile);
+    setSemiTrans(tile, 1);
+    setXY0(tile, x, y);
+    setWH(tile, w, h);
+    setRGB0(tile, r, g, b);
+
+    DR_TPAGE *tpage = (DR_TPAGE *)new_primitive(z, sizeof(DR_TPAGE));
+    setDrawTPage(tpage, 0, 1, getTPage(0, 0, 0, 0));
+}
+
 void graphic_fade_overlay(uint8_t level)
 {
     if (level == 0)

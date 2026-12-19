@@ -29,6 +29,7 @@ uint8_t graphic_fade_out_level(uint16_t frame, uint16_t duration);
 
 void render_rect(int x, int y, int w, int h, int r, int g, int b);
 void render_rect_z(int x, int y, int w, int h, int r, int g, int b, uint32_t z);
+void render_rect_additive_z(int x, int y, int w, int h, int r, int g, int b, uint32_t z);
 void render_text(int x, int y, uint8_t z, const char *text);
 void render_text_wave(int x, int y, uint8_t z, const char *text, uint8_t phase);
 void render_sprt(CD_TEXTURE tim, int x, int y, uint32_t w, uint32_t h, uint8_t u, uint8_t v, uint8_t r, uint8_t g, uint8_t b);

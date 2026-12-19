@@ -165,6 +165,7 @@ const LEVEL_WORLD level02_data = {
                         .id = ENTITY_ID_L2_R7_LIFEUP,
                         .type = MISC_LIFEUP,
                         .active = 0,
+                        .boss_reward = 1,
                         .progress_id = LEVEL_PROGRESS_L2_R7_LIFEUP_COLLECTED
                     }
                 },

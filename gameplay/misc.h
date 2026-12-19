@@ -17,6 +17,14 @@ typedef enum
     MISC_POTION = 10,
 } MISC_TYPE;
 
+typedef enum
+{
+    MISC_BOSS_REWARD_NONE = 0,
+    MISC_BOSS_REWARD_WAITING,
+    MISC_BOSS_REWARD_DESCENDING,
+    MISC_BOSS_REWARD_FLOATING
+} MiscBossRewardState;
+
 typedef struct
 {
     // Estados iniciales
@@ -26,6 +34,10 @@ typedef struct
     uint8_t initial_state_saved;
     uint8_t falling;
     uint8_t spawn_pending;
+    uint8_t boss_reward;
+    MiscBossRewardState boss_reward_state;
+    uint16_t boss_reward_timer;
+    int32_t boss_reward_target_y;
     uint8_t initial_r;
     uint8_t initial_g;
     uint8_t initial_b;
@@ -54,7 +66,11 @@ void render_health_bar(uint16_t max_hp, uint16_t hp, uint8_t max_mp, uint8_t mp)
 uint8_t relic_render_in_camera(MiscObject *relicObject, int32_t cam_x, int32_t cam_y, int32_t x, int32_t y, int32_t width, int32_t height);
 int16_t misc_render_in_camera(MiscObject *miscObject, int32_t cam_x, int32_t cam_y, int32_t x, int32_t y, int32_t width, int32_t height);
 void misc_update(MiscObject *miscObject, const DynamicLevel *level);
-uint8_t misc_hit_effect_spawn(int32_t center_x, int32_t center_y);
+void misc_boss_reward_start(MiscObject *miscObject, int32_t camera_y);
+void misc_boss_reward_burst_spawn(int32_t center_x, int32_t center_y);
+void misc_boss_reward_bursts_render_in_camera(int32_t cam_x, int32_t cam_y);
+void misc_boss_reward_bursts_clear(void);
+uint8_t misc_hit_effect_spawn(int32_t center_x, int32_t center_y, uint8_t vampire_killer);
 void misc_hit_effects_render_in_camera(int32_t cam_x, int32_t cam_y);
 void misc_hit_effects_clear(void);
 uint8_t misc_death_flame_spawn(int32_t center_x, int32_t center_y);

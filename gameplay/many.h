@@ -47,6 +47,7 @@ typedef struct
 } MANY_OBJECT;
 
 void many_load_assets(void);
+void many_render_whip_hit_effect(int32_t x, int32_t y, uint8_t frame);
 void many_reset_new_game(void);
 MANY_OBJECT* many_get_instance(void);
 void many_set_position(int32_t world_x, int32_t world_y);
