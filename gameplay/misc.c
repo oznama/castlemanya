@@ -30,6 +30,7 @@
 #define DEATH_FLAME_FRAME_SPEED 4
 #define DEATH_FLAME_SIZE 16
 #define BOSS_REWARD_DESCENT_SPEED 4
+#define BOSS_REWARD_HOVER_DURATION 120
 #define BOSS_REWARD_BURST_MAX 4
 #define BOSS_REWARD_BURST_DURATION 16
 
@@ -553,12 +554,22 @@ void misc_update(MiscObject *miscObject, const DynamicLevel *level)
                 miscObject->boss_reward_timer = 0;
                 miscObject->boss_reward_state = MISC_BOSS_REWARD_FLOATING;
                 miscObject->velocity_y = 0;
-                miscObject->falling = 1;
+                miscObject->falling = 0;
             }
         }
         else if (miscObject->boss_reward_state == MISC_BOSS_REWARD_FLOATING)
         {
             miscObject->boss_reward_timer++;
+
+            if (miscObject->boss_reward_timer < BOSS_REWARD_HOVER_DURATION)
+            {
+                miscObject->offset_y =
+                    s_boss_reward_wave[miscObject->boss_reward_timer & 31];
+                return;
+            }
+
+            miscObject->offset_y = 0;
+            miscObject->falling = 1;
 
             if (miscObject->falling)
             {
@@ -582,11 +593,6 @@ void misc_update(MiscObject *miscObject, const DynamicLevel *level)
                     miscObject->velocity_y = 0;
                     miscObject->falling = 0;
                 }
-            }
-            else
-            {
-                miscObject->offset_y =
-                    s_boss_reward_wave[miscObject->boss_reward_timer & 31];
             }
         }
         return;

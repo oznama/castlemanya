@@ -183,8 +183,8 @@ Rellena un rectángulo de tiles con una definición de textura/colisión.
 - **`MiscObject`** (`gameplay/misc.h`): tipo (`RELIC_*` < `MISC_CANDLE`, luego velas,
   dinero, life up, poción), posición, color, `active`, `value`, `progress_id`, `id` estable.
   `boss_reward` marca recompensas de cualquier jefe; al activarse esperan el final de
-  la animación de muerte, descienden con un haz aditivo y luego caen al suelo conservando
-  su efecto y flotación; reproducen efectos sonoros de aparición y recogida. Los builders de
+  la animación de muerte, descienden con un haz aditivo, permanecen dos segundos en el aire
+  y luego caen al suelo conservando su efecto; reproducen efectos sonoros de aparición y recogida. Los builders de
   eventos usan `id` para referirse a objetos.
 - **`Enemy`** (`gameplay/enemy.h`): `type` (`ENEMY_BAT`, `ENEMY_ZOMBIE`,
   `ENEMY_SKELETON`, `ENEMY_SKELETON_SOLDIER`, `ENEMY_FLYING_DEMON`, `ENEMY_IORI`,
