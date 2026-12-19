@@ -156,6 +156,8 @@ typedef struct
     uint8_t type;          /* LevelDoorType (DOOR_TYPE_GENERIC, DOOR_TYPE_ENTER, DOOR_TYPE_EXIT) */
     int16_t target_room;   /* Habitacion de destino (-1 para no configurada o segun logica global) */
     int16_t target_level;  /* Nivel de destino (-1 para no configurado o segun logica global) */
+    int16_t target_x;      /* Posicion X destino (-1 = automatica) */
+    int16_t target_y;      /* Posicion Y destino (-1 = automatica) */
 } LevelDoor;
 
 /* Estructura principal del nivel dinamico */
@@ -234,12 +236,12 @@ LevelDoor *level_get_exit_door(DynamicLevel *level);
 /**
  * Configura la posicion y propiedades de la puerta de entrada (agrega o actualiza en el array).
  */
-void level_set_enter_door(DynamicLevel *level, int32_t x, int32_t y, uint8_t rotateu, uint8_t open);
+void level_set_enter_door(DynamicLevel *level, const LevelDoor *door_config);
 
 /**
  * Configura la posicion y propiedades de la puerta de salida (agrega o actualiza en el array).
  */
-void level_set_exit_door(DynamicLevel *level, int32_t x, int32_t y, uint8_t rotateu, uint8_t open);
+void level_set_exit_door(DynamicLevel *level, const LevelDoor *door_config);
 
 /**
  * Helpers para anadir huecos / aberturas personalizadas a los bordes.

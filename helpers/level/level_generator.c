@@ -144,6 +144,8 @@ int8_t level_add_door(DynamicLevel *level, int32_t x, int32_t y, uint8_t rotateu
     level->doors[idx].type = type;
     level->doors[idx].target_room = -1;
     level->doors[idx].target_level = -1;
+    level->doors[idx].target_x = -1;
+    level->doors[idx].target_y = -1;
 
     level->door_count++;
     return (int8_t)idx;
@@ -181,45 +183,67 @@ LevelDoor *level_get_exit_door(DynamicLevel *level)
     return level_get_door_by_type(level, DOOR_TYPE_EXIT);
 }
 
-void level_set_enter_door(DynamicLevel *level, int32_t x, int32_t y, uint8_t rotateu, uint8_t open)
+static void level_set_door_properties(LevelDoor *door, const LevelDoor *door_config, uint8_t type)
 {
-    if (!level)
+    door->x = door_config->x;
+    door->y = door_config->y;
+    door->rotateu = door_config->rotateu;
+    door->open = door_config->open;
+    door->active = 1;
+    door->type = type;
+    door->target_room = (door_config->target_room > 0) ? door_config->target_room : -1;
+    door->target_level = (door_config->target_level > 0) ? door_config->target_level : -1;
+    door->target_x = door_config->target_x;
+    door->target_y = door_config->target_y;
+}
+
+void level_set_enter_door(DynamicLevel *level, const LevelDoor *door_config)
+{
+    if (!level || !door_config)
         return;
 
     LevelDoor *door = level_get_enter_door(level);
     if (!door)
     {
-        level_add_door(level, x, y, rotateu, open, DOOR_TYPE_ENTER);
+        int8_t index = level_add_door(
+            level,
+            door_config->x,
+            door_config->y,
+            door_config->rotateu,
+            door_config->open,
+            DOOR_TYPE_ENTER);
+        if (index >= 0)
+            door = level_get_door(level, (uint8_t)index);
     }
-    else
+
+    if (door)
     {
-        door->x = x;
-        door->y = y;
-        door->rotateu = rotateu;
-        door->open = open;
-        door->active = 1;
-        door->type = DOOR_TYPE_ENTER;
+        level_set_door_properties(door, door_config, DOOR_TYPE_ENTER);
     }
 }
 
-void level_set_exit_door(DynamicLevel *level, int32_t x, int32_t y, uint8_t rotateu, uint8_t open)
+void level_set_exit_door(DynamicLevel *level, const LevelDoor *door_config)
 {
-    if (!level)
+    if (!level || !door_config)
         return;
 
     LevelDoor *door = level_get_exit_door(level);
     if (!door)
     {
-        level_add_door(level, x, y, rotateu, open, DOOR_TYPE_EXIT);
+        int8_t index = level_add_door(
+            level,
+            door_config->x,
+            door_config->y,
+            door_config->rotateu,
+            door_config->open,
+            DOOR_TYPE_EXIT);
+        if (index >= 0)
+            door = level_get_door(level, (uint8_t)index);
     }
-    else
+
+    if (door)
     {
-        door->x = x;
-        door->y = y;
-        door->rotateu = rotateu;
-        door->open = open;
-        door->active = 1;
-        door->type = DOOR_TYPE_EXIT;
+        level_set_door_properties(door, door_config, DOOR_TYPE_EXIT);
     }
 }
 

@@ -2,8 +2,14 @@
 
 const LEVEL_WORLD level03_data = {
         .tilename = "TLSTENT", .bgname = {"BGENT1", "BGENT2", "BGENT3", "BGENT4"},
-        .enter_door = {.x = 28, .y = 111, .rotateu = 0, .open = 0, .active = 1},
-        .exit_door = {.x = 600, .y = 111, .rotateu = 1, .open = 0, .active = 1},
+        .enter_door = {
+			.x = 28, .y = 111, .rotateu = 0, .open = 0, .active = 1,
+			.target_level = 1, .target_room = 4, .target_x = 566, .target_y = 144
+		},
+        .exit_door = {
+			.x = 600, .y = 111, .rotateu = 1, .open = 0, .active = 1,
+			.target_x = -1, .target_y = -1
+		},
 		.level_data = {
 			[0] = {
 				.width_tiles = 128, .height_tiles = 15, .level_orientation = LEVEL_HORIZONTAL,

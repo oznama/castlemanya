@@ -20,6 +20,8 @@ typedef struct {
     uint8_t type;           // DOOR_TYPE_GENERIC / ENTER / EXIT
     int16_t target_room;    // -1 si no configurada
     int16_t target_level;   // -1 si no configurado
+    int16_t target_x;       // posición X destino (-1 = automática)
+    int16_t target_y;       // posición Y destino (-1 = automática)
 } LevelDoor;
 ```
 
@@ -32,13 +34,14 @@ Constantes (`graphics/door.h`): `DOOR_W_BASE = 13`, `DOOR_H = 81`, `DOOR_SPRITES
 En `level_manager_load_room()`:
 
 - Si `level_info->enter_door.active && currentRoom == 1`, llama a
-  `level_set_enter_door(&s_current_level, x, y, rotateu, open)`.
+  `level_set_enter_door(&s_current_level, &level_info->enter_door)`.
 - Si `level_info->exit_door.active && currentRoom == rooms`, llama a
-  `level_set_exit_door(...)`.
+  `level_set_exit_door(&s_current_level, &level_info->exit_door)`.
 
 `level_set_enter_door` / `level_set_exit_door` (en `level_generator.c`) buscan una puerta
 activa del mismo tipo; si no existe, la agregan con `level_add_door` (máx.
-`LEVEL_MAX_DOORS = 8`). Si existe, actualizan sus campos y la reactivan.
+`LEVEL_MAX_DOORS = 8`). Si existe, actualizan sus campos y la reactivan. También copian
+`target_room`, `target_level`, `target_x` y `target_y` a la puerta runtime.
 
 ### Render y animación
 
@@ -73,20 +76,25 @@ En `level_manager_check_transitions(level, room)` (ver
 [aberturas-y-transiciones.md](aberturas-y-transiciones.md)), antes de evaluar bordes:
 
 1. Recorre `s_current_level.doors`.
-2. Para una puerta `DOOR_TYPE_ENTER` activa: solo aplica si `currentRoom == 1` y
-   `currentLevel > 1`. Comprueba colisión de los pies de Many con la caja
+2. Para una puerta `DOOR_TYPE_ENTER` activa: solo aplica si `currentRoom == 1` y existe
+   un `target_level` configurado o un nivel anterior. Comprueba colisión de los pies de Many
+   con la caja
    `(door->x - 16, door->y + DOOR_H - 16, DOOR_W_BASE + 16, 16)`. Si choca:
    - `door->open = 1`
    - resultado: `triggered = 1`, `door_transition = TRANSITION_ENTER_DOOR`,
-     `transition_door_idx = d`, `target_level = currentLevel - 1`,
-     `target_room = rooms del nivel anterior`, `spawn_at_exit = 1`.
-3. Para una puerta `DOOR_TYPE_EXIT` activa: solo aplica si `currentRoom == rooms` y
-   `currentLevel < LEVELS_COUNT`. Comprueba colisión con
+     `transition_door_idx = d`, nivel/sala configurados o, automáticamente, el nivel anterior
+     y su última sala, `spawn_at_exit = 1`.
+   - `custom_spawn_x/y` toman `target_x/y` cuando sus valores son ≥ 0; -1 conserva el spawn
+     automático.
+3. Para una puerta `DOOR_TYPE_EXIT` activa: solo aplica si `currentRoom == rooms` y existe
+   un `target_level` configurado o un nivel siguiente. Comprueba colisión con
    `(door->x, door->y + DOOR_H - 16, DOOR_W_BASE + 16, 16)`. Si choca:
    - `door->open = 1`
    - resultado: `triggered = 1`, `door_transition = TRANSITION_EXIT_DOOR`,
-     `transition_door_idx = d`, `target_level = currentLevel + 1`, `target_room = 1`,
-     `spawn_at_exit = 0`.
+     `transition_door_idx = d`, nivel/sala configurados o, automáticamente, el nivel siguiente
+     y su primera sala, `spawn_at_exit = 0`.
+   - `custom_spawn_x/y` toman `target_x/y` cuando sus valores son ≥ 0; -1 conserva el spawn
+     automático.
 
 `transition_door_idx` se inicializa a -1 si la transición no vino de una puerta.
 
@@ -129,8 +137,9 @@ piso de 3 tiles).
 
 ## 6. Puertas vs. aberturas
 
-- **Puertas** (`LevelDoor`): están en los extremos del nivel (sala 1 / última sala) y
-  conectan niveles contiguos (nivel ± 1). Su detección exige `currentRoom == 1` o
+- **Puertas** (`LevelDoor`): están en los extremos del nivel (sala 1 / última sala). Por
+  defecto conectan niveles contiguos (nivel ± 1), pero pueden configurar un destino de
+  nivel/sala y coordenadas concretas. Su detección exige `currentRoom == 1` o
   `currentRoom == rooms`, y **tienen prioridad** sobre los bordes en
   `level_manager_check_transitions`.
 - **Aberturas** (`BorderOpening`): huecos en cualquier borde de cualquier sala, definidos

@@ -193,8 +193,11 @@ Rellena un rectángulo de tiles con una definición de textura/colisión.
   `active`. En el archivo de datos solo se indican los campos que interesan; el resto los
   rellena `enemy_init`/`enemy_reset` según el tipo.
 - **`LevelDoor`**: se configura a nivel de nivel (`enter_door`/`exit_door`) con posición,
-  `rotateu`, `open`, `active`. Las puertas activas se añaden al `DynamicLevel` al cargar la
-  sala correspondiente (ver [puertas-dinamicas.md](puertas-dinamicas.md)).
+  `rotateu`, `open`, `active` y, opcionalmente, `target_level`, `target_room`, `target_x`
+  y `target_y`. Un destino ≤ 0 es automático; en las coordenadas se debe usar explícitamente
+  `-1` para conservar el spawn automático, porque `0` es una coordenada válida. Las puertas
+  activas se añaden al `DynamicLevel` al cargar la sala correspondiente (ver
+  [puertas-dinamicas.md](puertas-dinamicas.md)).
 
 ## 6. Datos de ejemplo: nivel 1
 

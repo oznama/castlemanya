@@ -1737,19 +1737,11 @@ int level_manager_load_room(uint8_t currentLevel, uint8_t currentRoom)
     /* 5. Configurar puertas de entrada y salida de los extremos del nivel */
     if (level_info->enter_door.active && currentRoom == 1)
     {
-        level_set_enter_door(&s_current_level,
-                             level_info->enter_door.x,
-                             level_info->enter_door.y,
-                             level_info->enter_door.rotateu,
-                             level_info->enter_door.open);
+        level_set_enter_door(&s_current_level, &level_info->enter_door);
     }
     if (level_info->exit_door.active && currentRoom == level_info->rooms)
     {
-        level_set_exit_door(&s_current_level,
-                            level_info->exit_door.x,
-                            level_info->exit_door.y,
-                            level_info->exit_door.rotateu,
-                            level_info->exit_door.open);
+        level_set_exit_door(&s_current_level, &level_info->exit_door);
     }
 
     return 0;
@@ -1844,33 +1836,67 @@ LevelTransitionResult level_manager_check_transitions(uint8_t currentLevel, uint
         if (!door->active)
             continue;
 
-        if (door->type == DOOR_TYPE_ENTER && currentRoom == 1 && currentLevel > 1)
+        if (door->type == DOOR_TYPE_ENTER &&
+            currentRoom == 1 &&
+            (door->target_level > 0 || currentLevel > 1))
         {
             if (check_collision_box_int(many_box_x, many_box_y, many_box_w, many_box_h,
                                         door->x - 16, door->y + DOOR_H - 16, DOOR_W_BASE + 16, 16))
             {
+                int16_t target_level = (door->target_level > 0)
+                                           ? door->target_level
+                                           : (int16_t)(currentLevel - 1);
+                if (target_level < 1 || target_level > LEVELS_COUNT)
+                    return result;
+
+                int16_t target_room = (door->target_room > 0)
+                                          ? door->target_room
+                                          : (int16_t)LEVELS_INFO[target_level - 1]->rooms;
+                if (target_room < 1 ||
+                    target_room > LEVELS_INFO[target_level - 1]->rooms)
+                    return result;
+
                 door->open = 1;
                 result.triggered = 1;
                 result.door_transition = TRANSITION_ENTER_DOOR;
                 result.transition_door_idx = (int8_t)d;
-                result.target_level = currentLevel - 1;
-                result.target_room = LEVELS_INFO[currentLevel - 2]->rooms;
+                result.target_level = (uint8_t)target_level;
+                result.target_room = (uint8_t)target_room;
                 result.spawn_at_exit = 1;
+                result.custom_spawn_x = (door->target_x >= 0) ? door->target_x : -1;
+                result.custom_spawn_y = (door->target_y >= 0) ? door->target_y : -1;
                 return result;
             }
         }
-        else if (door->type == DOOR_TYPE_EXIT && currentRoom == level_info->rooms && currentLevel < LEVELS_COUNT)
+        else if (door->type == DOOR_TYPE_EXIT &&
+                 currentRoom == level_info->rooms &&
+                 (door->target_level > 0 || currentLevel < LEVELS_COUNT))
         {
             if (check_collision_box_int(many_box_x, many_box_y, many_box_w, many_box_h,
                                         door->x, door->y + DOOR_H - 16, DOOR_W_BASE + 16, 16))
             {
+                int16_t target_level = (door->target_level > 0)
+                                           ? door->target_level
+                                           : (int16_t)(currentLevel + 1);
+                if (target_level < 1 || target_level > LEVELS_COUNT)
+                    return result;
+
+                int16_t target_room = (door->target_room > 0)
+                                          ? door->target_room
+                                          : 1;
+                if (target_room < 1 ||
+                    target_room > LEVELS_INFO[target_level - 1]->rooms)
+                    return result;
+
                 door->open = 1;
                 result.triggered = 1;
                 result.door_transition = TRANSITION_EXIT_DOOR;
                 result.transition_door_idx = (int8_t)d;
-                result.target_level = currentLevel + 1;
-                result.target_room = 1;
+                result.target_level = (uint8_t)target_level;
+                result.target_room = (uint8_t)target_room;
                 result.spawn_at_exit = 0;
+                result.custom_spawn_x = (door->target_x >= 0) ? door->target_x : -1;
+                result.custom_spawn_y = (door->target_y >= 0) ? door->target_y : -1;
                 return result;
             }
         }
