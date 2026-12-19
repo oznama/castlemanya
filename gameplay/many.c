@@ -492,7 +492,9 @@ GameState many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, 
         int32_t current_x = (int32_t)many.x;
         int32_t current_y = (int32_t)(many.y >> FIXED_SHIFT);
         int32_t previous_y = current_y;
-        int32_t vx = death_x_velocity;
+        int32_t vx = death_x_velocity > 0
+                         ? (many.direction == 0 ? 1 : -1)
+                         : 0;
         int32_t vy = requested_vy;
         bool is_grounded = false;
 
@@ -510,7 +512,18 @@ GameState many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, 
         }
         else
         {
+            current_x += vx;
             current_y += vy;
+        }
+
+        many.x = (uint32_t)current_x;
+
+        if (death_x_velocity > 0)
+        {
+            if (vx == 0)
+                death_x_velocity = 0;
+            else
+                death_x_velocity--;
         }
 
         /* Cuenta el ascenso realmente realizado, respetando la colisión con techos. */
@@ -542,12 +555,6 @@ GameState many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, 
             {
                 graphic_fade_overlay(GRAPHIC_FADE_BLACK);
             }
-        }
-
-        if (death_x_velocity != 0)
-        {
-            many.x += (many.direction == 0 ? 1 : -1) * 1;
-            death_x_velocity -= 1;
         }
 
         return death_timer == DEATH_ANIMATION_TIME ? GAME_STATE_GAMEOVER : GAME_STATE_GAME;
