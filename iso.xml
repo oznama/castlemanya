@@ -136,6 +136,7 @@
 				<dir name="SOUNDS" source="${PROJECT_SOURCE_DIR}/assets/sounds">
 					<file name="MUSIC.XA" type="xa" source="${PROJECT_SOURCE_DIR}/assets/sounds/music/music.xa"/>
 					<dir name="SFX" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx">
+						<file name="BELL.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/bell.vag" />
 						<file name="LASH.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/lash.vag" />
 						<file name="LAND.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/land.vag" />
 						<file name="SCREAM.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/scream.vag" />

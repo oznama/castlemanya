@@ -985,6 +985,7 @@ void many_collect_misc(MANY_OBJECT *many_ptr, uint8_t relic_type, uint8_t value)
             many_ptr->hp += 50;
             if (many_ptr->hp > many_ptr->max_hp)
                 many_ptr->hp = many_ptr->max_hp;
+            sfx_pickup_item_start();
             break;
         default:
             break;

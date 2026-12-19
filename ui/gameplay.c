@@ -271,6 +271,7 @@ GameState gameplay_main(uint8_t *currentLevel_inout, uint8_t *currentRoom_inout)
 			/* Las lecturas de CD (texturas, fondos, enemigos) pueden interrumpir el
 			 * XA; reanudar la cancion deseada si se detuvo. Barato si sigue sonando. */
 			audio_ensure_music();
+			sfx_pickup_item_update();
 
 			input_read(&held_buttons, &pressed_buttons, buttons_history);
 

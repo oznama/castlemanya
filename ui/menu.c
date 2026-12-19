@@ -88,14 +88,20 @@ GameState menu_display()
             // Buttons functions
             if (pressed_buttons & (PAD_UP | PAD_DOWN))
             {
+                uint8_t previous_option = selected_option;
+
                 if (pressed_buttons & PAD_UP && selected_option > 0)
                     selected_option--;
                 else if (pressed_buttons & PAD_DOWN && selected_option < option_count - 1)
                     selected_option++;
+
+                if (selected_option != previous_option)
+                    sfx_menu_cursor();
             }
             if ((pressed_buttons & (PAD_CROSS | PAD_START)) &&
                 fade_in_frame >= MENU_FADE_DURATION_FRAMES)
             {
+                sfx_menu_confirm();
                 menuActive = 0; // Break menu input cycle
                 fade_out_frame = 0;
                 currentState = selected_option == 2 ? GAME_STATE_SETTINGS : selected_option == 1 ? GAME_STATE_CONTINUE

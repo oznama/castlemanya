@@ -37,6 +37,7 @@ typedef enum
     AUDIO_SFX_OZIEL_ATTACK,
     AUDIO_SFX_WING_FLY,
     AUDIO_SFX_FIREBRND,
+    AUDIO_SFX_BELL,
     AUDIO_SFX_COUNT,
 } AudioSfxId;
 
@@ -97,10 +98,13 @@ int audio_stop_music(void);
 
 void sfx_init_sotn_reverb(void);
 
-void sfx_menu_cursor(uint32_t bell_spu_addr);
+void sfx_menu_cursor(void);
 
-void sfx_menu_confirm(uint32_t bell_spu_addr);
+void sfx_menu_confirm(void);
 
-void sfx_menu_cancel(uint32_t bell_spu_addr);
+void sfx_menu_cancel(void);
 
-void sfx_pickup_item_start(uint32_t bell_spu_addr);
+void sfx_pickup_item_start(void);
+
+/* Actualiza el arpegio de recogida. Debe llamarse una vez por frame. */
+void sfx_pickup_item_update(void);

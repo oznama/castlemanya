@@ -74,6 +74,9 @@ extern uint8_t level_manager_progress_has(uint16_t progress_id);
 #define AUDIO_SFX_CHANNEL_OZIEL_ATTACK 18u
 #define AUDIO_SFX_CHANNEL_WING_FLY 19u
 #define AUDIO_SFX_CHANNEL_FIREBRND 20u
+#define AUDIO_SFX_CHANNEL_BELL 21u
+#define AUDIO_SFX_CHANNEL_BELL_2 22u
+#define AUDIO_SFX_CHANNEL_BELL_3 23u
 #define AUDIO_SFX_CHANNEL_MASK ((1u << AUDIO_SFX_CHANNEL_LASH) | \
                                 (1u << AUDIO_SFX_CHANNEL_LAND) | \
                                 (1u << AUDIO_SFX_CHANNEL_SCREAM) | \
@@ -94,7 +97,10 @@ extern uint8_t level_manager_progress_has(uint16_t progress_id);
                                 (1u << AUDIO_SFX_CHANNEL_IORI_DIE) | \
                                 (1u << AUDIO_SFX_CHANNEL_OZIEL_ATTACK) | \
                                 (1u << AUDIO_SFX_CHANNEL_WING_FLY) | \
-                                (1u << AUDIO_SFX_CHANNEL_FIREBRND))
+                                (1u << AUDIO_SFX_CHANNEL_FIREBRND) | \
+                                (1u << AUDIO_SFX_CHANNEL_BELL) | \
+                                (1u << AUDIO_SFX_CHANNEL_BELL_2) | \
+                                (1u << AUDIO_SFX_CHANNEL_BELL_3))
 
 /* Direccion de inicio en SPU RAM, despues del espacio reservado por el SDK. */
 #define AUDIO_SPU_START_ADDR 0x1010u
@@ -145,6 +151,7 @@ typedef struct
 } AudioSfxSlot;
 
 static uint8_t audio_spu_initialized;
+static uint8_t audio_reverb_initialized;
 static uint32_t audio_spu_next_addr = AUDIO_SPU_START_ADDR;
 
 /* Un slot por efecto; cada uno conserva su direccion SPU y tasa de muestreo. */
@@ -170,6 +177,7 @@ static AudioSfxSlot audio_sfx[AUDIO_SFX_COUNT] = {
     {"\\ASSETS\\SOUNDS\\SFX\\OZIK.VAG", AUDIO_SFX_CHANNEL_OZIEL_ATTACK, 4, 0, 0, 0},
     {"\\ASSETS\\SOUNDS\\SFX\\WNGFL.VAG", AUDIO_SFX_CHANNEL_WING_FLY, 4, 0, 0, 0},
     {"\\ASSETS\\SOUNDS\\SFX\\FRBRND.VAG", AUDIO_SFX_CHANNEL_FIREBRND, 5, 0, 0, 0},
+    {"\\ASSETS\\SOUNDS\\SFX\\BELL.VAG", AUDIO_SFX_CHANNEL_BELL, 0, 0, 0, 0},
 };
 
 /* Buffer estatico alineado a 64 bytes para la copia ADPCM del VAG (reutilizado
@@ -442,6 +450,12 @@ int audio_init(void)
         status = audio_load_sfx(&audio_sfx[i]);
         if (status != AUDIO_OK)
             return status;
+    }
+
+    if (!audio_reverb_initialized)
+    {
+        sfx_init_sotn_reverb();
+        audio_reverb_initialized = 1;
     }
 
     return AUDIO_OK;
@@ -769,7 +783,6 @@ static const uint16_t ITEM_ARPEGGIO[] = {
 };
 
 typedef struct {
-    uint32_t spu_addr;
     uint8_t  step;
     uint8_t  timer;
     uint8_t  active;
@@ -784,16 +797,28 @@ void sfx_init_sotn_reverb(void) {
     SPU_REVERB_VOL_L = 0x1FFF;
     SPU_REVERB_VOL_R = 0x1FFF;
 
-    /* Activar reverberación en las voces 0, 1, 2 y 3 (bits 0..3) */
+    /* Reverberación para las voces originales y las voces de BELL. */
     SPU_REVERB_ON1 = 0x000F;
-    SPU_REVERB_ON2 = 0x0000;
+    SPU_REVERB_ON2 = (1u << (AUDIO_SFX_CHANNEL_BELL - 16u)) |
+                     (1u << (AUDIO_SFX_CHANNEL_BELL_2 - 16u)) |
+                     (1u << (AUDIO_SFX_CHANNEL_BELL_3 - 16u));
 }
 
 /* Disparo rápido de una voz con control de tono y paneo */
-static void trigger_voice(uint8_t ch, uint32_t spu_addr, uint16_t pitch, int16_t vol_l, int16_t vol_r) {
+static void trigger_bell_voice(uint8_t ch, uint16_t pitch, int16_t vol_l, int16_t vol_r) {
+    const AudioSfxSlot *slot = &audio_sfx[AUDIO_SFX_BELL];
+    uint32_t spu_pitch;
+
+    if (!slot->loaded)
+        return;
+
+    spu_pitch = ((uint32_t)getSPUSampleRate(slot->sample_rate) * pitch) >> 12;
+    if (spu_pitch > 0x3FFF)
+        spu_pitch = 0x3FFF;
+
     SpuSetKey(0, 1u << ch);
-    SPU_CH_ADDR(ch)  = getSPUAddr(spu_addr);
-    SPU_CH_FREQ(ch)  = pitch;
+    SPU_CH_ADDR(ch)  = getSPUAddr(slot->spu_addr);
+    SPU_CH_FREQ(ch)  = (uint16_t)spu_pitch;
     SPU_CH_VOL_L(ch) = vol_l;
     SPU_CH_VOL_R(ch) = vol_r;
     /* Envolvente sin sustain infinito para que el sonido decaiga limpio */
@@ -802,24 +827,23 @@ static void trigger_voice(uint8_t ch, uint32_t spu_addr, uint16_t pitch, int16_t
     SpuSetKey(1, 1u << ch);
 }
 
-/* 2. Efectos de Menú e Interfaz (usa el canal 0) */
-void sfx_menu_cursor(uint32_t bell_spu_addr) {
-    trigger_voice(0, bell_spu_addr, PITCH_CURSOR, 0x2800, 0x2800);
+/* 2. Efectos de Menú e Interfaz */
+void sfx_menu_cursor(void) {
+    trigger_bell_voice(AUDIO_SFX_CHANNEL_BELL, PITCH_CURSOR, 0x2800, 0x2800);
 }
 
-void sfx_menu_confirm(uint32_t bell_spu_addr) {
+void sfx_menu_confirm(void) {
     /* Doble voz ligeramente desafinada (efecto flanging/chorus de SotN) */
-    trigger_voice(0, bell_spu_addr, PITCH_CONFIRM,        0x3000, 0x1800);
-    trigger_voice(1, bell_spu_addr, PITCH_CONFIRM + 0x18, 0x1800, 0x3000);
+    trigger_bell_voice(AUDIO_SFX_CHANNEL_BELL, PITCH_CONFIRM,        0x3000, 0x1800);
+    trigger_bell_voice(AUDIO_SFX_CHANNEL_BELL_2, PITCH_CONFIRM + 0x18, 0x1800, 0x3000);
 }
 
-void sfx_menu_cancel(uint32_t bell_spu_addr) {
-    trigger_voice(0, bell_spu_addr, PITCH_CANCEL, 0x2800, 0x2800);
+void sfx_menu_cancel(void) {
+    trigger_bell_voice(AUDIO_SFX_CHANNEL_BELL, PITCH_CANCEL, 0x2800, 0x2800);
 }
 
 /* 3. Iniciar sonido al recoger un ítem */
-void sfx_pickup_item_start(uint32_t bell_spu_addr) {
-    g_item_sfx.spu_addr = bell_spu_addr;
+void sfx_pickup_item_start(void) {
     g_item_sfx.step     = 0;
     g_item_sfx.timer    = 0;
     g_item_sfx.active   = 1;
@@ -831,8 +855,15 @@ void sfx_pickup_item_update(void) {
 
     if (g_item_sfx.timer == 0) {
         uint8_t step = g_item_sfx.step;
-        /* Usa canales distintos (0..3) para que las notas se superpongan con eco */
-        trigger_voice(step, g_item_sfx.spu_addr, ITEM_ARPEGGIO[step], 0x3400, 0x3400);
+        static const uint8_t ITEM_CHANNELS[] = {
+            AUDIO_SFX_CHANNEL_BELL,
+            AUDIO_SFX_CHANNEL_BELL_2,
+            AUDIO_SFX_CHANNEL_BELL_3,
+            AUDIO_SFX_CHANNEL_BELL
+        };
+
+        trigger_bell_voice(
+            ITEM_CHANNELS[step], ITEM_ARPEGGIO[step], 0x3400, 0x3400);
 
         g_item_sfx.step++;
         if (g_item_sfx.step >= 4) {
