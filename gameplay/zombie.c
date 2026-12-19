@@ -1,6 +1,6 @@
 #include "zombie.h"
+#include "enemy_spawn.h"
 #include <stdio.h>
-#include <stdlib.h>
 #include "../engine/cd_loader.h"
 #include "../graphics/graphic.h"
 #include "../graphics/animation.h"
@@ -43,14 +43,6 @@ static const struct {
 
 static CD_TEXTURE s_zombie_tim;
 static uint8_t s_zombie_tim_loaded = 0;
-
-/* Generador congruencial lineal determinista para PS1 */
-static uint32_t s_zombie_rand_seed = 12345;
-static uint16_t zombie_rand(void)
-{
-    s_zombie_rand_seed = s_zombie_rand_seed * 1103515245 + 12345;
-    return (uint16_t)((s_zombie_rand_seed >> 16) & 0x7FFF);
-}
 
 uint8_t zombie_init(void)
 {
@@ -142,24 +134,13 @@ static void zombie_try_spawn(Enemy *enemy, int32_t many_x, int32_t many_y, const
     if (!enemy || !level)
         return;
 
-    int32_t level_w = (int32_t)level->pixel_width;
     int32_t level_h = (int32_t)level->pixel_height;
 
-    /* Posición X candidata: delante o detrás de Many en un rango de 60 a 140 px */
-    int16_t offset_mag = 64 + (int16_t)(zombie_rand() % 80);
-    int32_t cand_x_1 = many_x + offset_mag;
-    int32_t cand_x_2 = many_x - offset_mag;
-
-    /* Alternar según random */
-    int32_t chosen_x = (zombie_rand() & 1) ? cand_x_1 : cand_x_2;
-
-    /* Validar dentro de los límites del nivel con margen */
-    if (chosen_x < 16)
-        chosen_x = (cand_x_1 > 16) ? cand_x_1 : 24;
-    else if (chosen_x > level_w - ZOMBIE_SPRITE_W - 16)
-        chosen_x = (cand_x_2 < level_w - ZOMBIE_SPRITE_W - 16)
-            ? cand_x_2
-            : level_w - ZOMBIE_SPRITE_W - 24;
+    int32_t chosen_x = enemy_spawn_choose_x_near_player(
+        many_x,
+        (int32_t)level->pixel_width,
+        ZOMBIE_SPRITE_W,
+        enemy->x);
 
     /* Calcular la dirección con la posición final */
     uint8_t spawn_direction = (many_x >= chosen_x) ? 1 : 0;

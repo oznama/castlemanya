@@ -25,18 +25,19 @@ Definida en `gameplay/enemy.h`. Campos principales:
 ### Tipos (`EnemyType`)
 
 `ENEMY_NONE`, `ENEMY_BAT`, `ENEMY_ZOMBIE`, `ENEMY_SKELETON`, `ENEMY_SKELETON_SOLDIER`,
-`ENEMY_FLYING_DEMON`, `ENEMY_IORI`, `ENEMY_OZIEL`.
+`ENEMY_FLYING_DEMON`, `ENEMY_IORI`, `ENEMY_OZIEL`, `ENEMY_MERMAN`,
+`ENEMY_AXE_LORD_BLUE`, `ENEMY_SOLDIER_LANCE`.
 
 Categorías y duración de muerte (`enemy.h`):
 
 | Categoría | Duración | Enemigos |
 |---|---:|---|
-| `ENEMY_CATEGORY_NORMAL` | 30 frames | Bat, Zombie, Skeleton, Skeleton Soldier, Oziel |
+| `ENEMY_CATEGORY_NORMAL` | 30 frames | Bat, Zombie, Skeleton, Skeleton Soldier, Oziel, Merman, Axe Lord Blue, Soldier Lance |
 | `ENEMY_CATEGORY_SUBENEMY` | 60 frames (constante `ENEMY_DEATH_DURATION_SUBENEMY = 60`) | Flying Demon |
 | `ENEMY_CATEGORY_BOSS` | 300 frames (constante `ENEMY_DEATH_DURATION_BOSS = 300`) | Iori |
 
 Los niveles de combate usados para escalar la experiencia son: Bat 1, Zombie 1,
-Skeleton 3, Skeleton Soldier 4, Flying Demon 8 e Iori 10. Una configuración de sala
+Skeleton 3, Skeleton Soldier 4, Merman 1, Axe Lord Blue 4, Soldier Lance 4, Flying Demon 8 e Iori 10. Una configuración de sala
 puede fijar `level` explícitamente; si no lo hace, `enemy_reset` usa el nivel base del tipo.
 
 > Nota: el plan de animación de muerte citaba 120/480 frames; en `enemy.h` las constantes
@@ -51,8 +52,8 @@ En `enemy.c`:
    un tipo inválido hace fallar la carga.
 3. Llama a los `*_init()` de cada tipo necesario (cargan su TIM una sola vez, con cache
    `*_loaded`):
-   - `bat_init`, `zombie_init`, `ground_enemy_init` (skeleton y skeleton soldier),
-     `flying_demon_init`, `iori_init`, `oziel_init`.
+   - `bat_init`, `zombie_init`, `merman_init`, `ground_enemy_init` (solo los tipos
+     terrestres que requiere la sala), `flying_demon_init`, `iori_init`, `oziel_init`.
 4. Devuelve 0 si todos cargaron.
 
 `gameplay_main` lo llama antes de `level_manager_load_room`.
@@ -94,15 +95,22 @@ En `enemy.c`:
 - **Zombie** (`zombie.c`): emerge de la tierra (invulnerable mientras emerge), camina a 1
   px/frame, daño por contacto solo cuando está `WALKING`; si choca contra pared o cae al
   vacío, se destruye y reaparece cerca de Many tras 75 frames.
-- **Ground enemies** (`ground_enemy.c`, Skeleton y Skeleton Soldier): configurados por una
+- **Merman** (`merman.c`): recorre un arco vertical entero de 160 px en 64 frames,
+  usando la parábola `4*h*t*(duración-t)/duración²`, y anima de forma continua sus 8
+  cuadros de 32×48. Al volver a Y inicial selecciona una nueva X cercana a Many mediante
+  `enemy_spawn_choose_x_near_player`; esa selección determinista se comparte con Zombie.
+- **Ground enemies** (`ground_enemy.c`, Skeleton, Skeleton Soldier, Axe Lord Blue y
+  Soldier Lance): configurados por una
   tabla `GroundEnemyConfig` (TIM, velocidades, rangos de visión/patrulla, HP, daño, exp,
-  frames de animación, arma). Caminan/patrullan, atacan en rango con arma acoplada
+  cuadros de animación, UV/tamaño individual por cuadro y arma). Caminan/patrullan, atacan en rango con arma acoplada
   (`WEAPON_TYPE_ATTACHED`) y el Skeleton además lanza hueso (`WEAPON_TYPE_PROJECTILE`).
   Estados: `WALKING`, `ATTACKING` y `RESTING`. Al terminar la animación de ataque pasa a
   `RESTING` con `attack_cooldown_timer = config->attack_cooldown` (45 frames Skeleton,
   36 Skeleton Soldier): se detiene, orienta hacia Many si está en rango vertical y espera a
   que el timer llegue a 0 antes de volver a caminar/atacar, aunque Many siga en su área de
-  ataque.
+  ataque. Axe Lord Blue usa los cuadros 0–3 para caminar y 4–7 para atacar; Soldier
+  Lance usa 0–1 para caminar y 2–3 para atacar. Sus armas están integradas en los
+  cuadros, por lo que su hitbox cubre únicamente la extensión frontal del sprite.
 - **Flying Demon** (`flying_demon.c`): subenemigo volador. Su ataque melee (`ATTACK_RECOVERY`
   alterna entre proyectil y embestida y descansa 180 frames entre ataques. La trayectoria de
   la embestida (`ATTACK_RECOVERY`) y el retorno (`RETURNING`) usa interpolación Q8 con easing

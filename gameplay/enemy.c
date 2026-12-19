@@ -2,6 +2,7 @@
 #include "enemy.h"
 #include "bat.h"
 #include "zombie.h"
+#include "merman.h"
 #include "ground_enemy.h"
 #include "flying_demon.h"
 #include "iori.h"
@@ -23,7 +24,7 @@ typedef struct
     void (*render)(Enemy *enemy, int32_t cam_x, int32_t cam_y);
 } EnemyDeathOps;
 
-static const EnemyDeathOps s_enemy_death_ops[ENEMY_OZIEL + 1] = {
+static const EnemyDeathOps s_enemy_death_ops[ENEMY_TYPE_COUNT] = {
     [ENEMY_BAT] = {
         .start = bat_start_death,
         .update = bat_update,
@@ -120,7 +121,8 @@ int enemy_system_init(uint8_t currentLevel, uint8_t currentRoom)
 
     uint8_t need_bat = 0;
     uint8_t need_zombie = 0;
-    uint8_t need_ground_enemy = 0;
+    uint8_t need_ground_enemy[ENEMY_TYPE_COUNT] = { 0 };
+    uint8_t need_merman = 0;
     uint8_t need_flying_demon = 0;
     uint8_t need_iori = 0;
     uint8_t need_oziel = 0;
@@ -139,7 +141,12 @@ int enemy_system_init(uint8_t currentLevel, uint8_t currentRoom)
             break;
         case ENEMY_SKELETON:
         case ENEMY_SKELETON_SOLDIER:
-            need_ground_enemy = 1;
+        case ENEMY_AXE_LORD_BLUE:
+        case ENEMY_SOLDIER_LANCE:
+            need_ground_enemy[room_data->enemies[i].type] = 1;
+            break;
+        case ENEMY_MERMAN:
+            need_merman = 1;
             break;
         case ENEMY_FLYING_DEMON:
             need_flying_demon = 1;
@@ -165,8 +172,16 @@ int enemy_system_init(uint8_t currentLevel, uint8_t currentRoom)
         all_loaded = 0;
     if (need_zombie && !zombie_init())
         all_loaded = 0;
-    if (need_ground_enemy && !ground_enemy_init())
+    if (need_merman && !merman_init())
         all_loaded = 0;
+    for (uint8_t type = 0; type < ENEMY_TYPE_COUNT; type++)
+    {
+        if (need_ground_enemy[type] &&
+            !ground_enemy_init((EnemyType)type))
+        {
+            all_loaded = 0;
+        }
+    }
     if (need_flying_demon && !flying_demon_init())
         all_loaded = 0;
     if (need_iori && !iori_init())
@@ -205,6 +220,9 @@ void enemy_init(Enemy *enemy, EnemyType type, int32_t x, int32_t y)
         break;
     case ENEMY_ZOMBIE:
         zombie_setup(enemy, x, y);
+        break;
+    case ENEMY_MERMAN:
+        merman_setup(enemy, x, y);
         break;
     case ENEMY_FLYING_DEMON:
         flying_demon_setup(enemy, x, y);
@@ -293,6 +311,9 @@ void enemy_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t level_w,
     case ENEMY_ZOMBIE:
         zombie_update(enemy, many_x, many_y, level_w, level_h);
         break;
+    case ENEMY_MERMAN:
+        merman_update(enemy, many_x, many_y, level_w, level_h);
+        break;
     case ENEMY_FLYING_DEMON:
         flying_demon_update(enemy, many_x, many_y, level_w, level_h);
         break;
@@ -342,6 +363,9 @@ void enemy_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
         break;
     case ENEMY_ZOMBIE:
         zombie_render(enemy, cam_x, cam_y);
+        break;
+    case ENEMY_MERMAN:
+        merman_render(enemy, cam_x, cam_y);
         break;
     case ENEMY_FLYING_DEMON:
         flying_demon_render(enemy, cam_x, cam_y);

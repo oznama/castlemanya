@@ -21,9 +21,11 @@ psn00bsdk_add_executable(
 	gameplay/many.c
 	gameplay/misc.c
 	gameplay/enemy.c
+	gameplay/enemy_spawn.c
 	gameplay/ground_enemy.c
 	gameplay/bat.c
 	gameplay/zombie.c
+	gameplay/merman.c
 	gameplay/flying_demon.c
 	gameplay/iori.c
 	gameplay/oziel.c
@@ -54,6 +56,7 @@ psn00bsdk_add_executable(
 	world/level08_data.c
 	world/level01.c
 	world/level02.c
+	world/level03.c
 	world/level07.c
 )
 
