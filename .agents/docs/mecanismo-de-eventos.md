@@ -184,15 +184,17 @@ Se registran en `event_system_init()` (llamada desde `gameplay_main()` al inicia
 | `EVENT_RULE_L1_OZIEL_DIALOG_01..05_READ` | 1002..1006 | ONCE, flag `OZIEL_DIALOG_0N_READ` | Hecho `CONVERSATION_ACK` L1 R3 `entity_id = N` (ID de diálogo 1..5) | (Sin acciones explícitas; el flag lo escribe la regla.) |
 | `EVENT_RULE_L1_REVEAL_IORI_HIDEOUT_KEY` | 1007 | ONCE, flag `IORI_HIDEOUT_KEY_REVEALED` | Hecho `CONVERSATION_ACK` L1 R3 `entity_id = 3` (diálogo 3 de Oziel) | Set flag; habilitar objeto `ENTITY_ID_L1_R3_IORI_HIDEOUT_KEY` (L1 R3). |
 | `EVENT_RULE_L2_UNLOCK_POTION` | 2001 | ONCE, flag `L2_R1_POTION_UNLOCKED` | `ALL_ENTITIES_DEFEATED` de 6 IDs `BAT_1..BAT_6` | Set flag; habilitar objeto `ENTITY_ID_L2_R1_POTION` (L2 R1). |
-| `EVENT_RULE_L2_IORI_ROOM_ENTER` | 2003 | REPEATABLE | `ROOM_ENTER` L2 R6 **y** flag `IORI_DEFEATED` = 0 | Cerrar abertura izquierda y derecha (índice 0) de L2 R6. |
-| `EVENT_RULE_L2_IORI_DEFEATED` | 2002 | ONCE, flag `IORI_DEFEATED` | Hecho `ENEMY_DEFEATED` L2 R6 `ENTITY_ID_L2_R6_IORI` | Abrir aberturas izquierda/derecha de L2 R6; ocultar `ENTITY_ID_L1_R3_OZIEL`. |
+| `EVENT_RULE_L2_IORI_ROOM_ENTER` | 2003 | REPEATABLE | `ROOM_ENTER` L2 R7 **y** flag `IORI_DEFEATED` = 0 | Cerrar abertura izquierda y derecha (índice 0) de L2 R7. |
+| `EVENT_RULE_L2_IORI_DEFEATED` | 2002 | ONCE, flag `IORI_DEFEATED` | Hecho `ENEMY_DEFEATED` L2 R7 `ENTITY_ID_L2_R6_IORI` | Abrir aberturas izquierda/derecha de L2 R7; ocultar `ENTITY_ID_L1_R3_OZIEL`; completar la regla de drops. |
+| `EVENT_RULE_L2_UNLOCK_DEMON_POTION` | 2004 | ONCE, flag `L2_R6_POTION_UNLOCKED` | Derrota del demonio volador en L2 R6 **y** `IORI_DEFEATED` = 0 | Habilitar la poción en L2 R6. |
+| `EVENT_RULE_L2_IORI_DEFEATED_OBJECTS` | 2005 | ONCE, flag `IORI_DEFEATED` | Derrota de Iori en L2 R7 | Habilitar el life up de L2 R7 y ocultar la poción de L2 R6. |
 
 Observaciones:
 
 - Las reglas de diálogos de Oziel no tienen acciones; su efecto visible es el flag
   `DIALOG_0N_READ` que consulta `npc_find_interactable` para elegir el siguiente diálogo.
 - La regla de entrada a la sala de Iori (`REPEATABLE`, flag de persistencia 0) se evalúa
-  en cada `ROOM_ENTER` de L2 R6: solo se dispara mientras Iori no esté derrotado.
+  en cada `ROOM_ENTER` de L2 R7: solo se dispara mientras Iori no esté derrotado.
 - Los IDs de entidad y regla son estables y únicos (codificados por nivel/sala, p. ej.
   `1031` = L1 R3 Oziel; `2011..2016` = murciélagos L2 R1).
 

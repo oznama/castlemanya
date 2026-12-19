@@ -208,6 +208,44 @@ static const GameEventRule s_default_rules[] = {
             }
         }
     },
+    /* Habilitar la pocion de la sala 6 al derrotar al demonio volante,
+     * solamente mientras Iori siga con vida. */
+    {
+        .id = EVENT_RULE_L2_UNLOCK_DEMON_POTION,
+        .execution_policy = EVENT_EXEC_ONCE,
+        .persistence_flag = LEVEL_PROGRESS_L2_R6_POTION_UNLOCKED,
+        .condition_count = 2,
+        .conditions = {
+            [0] = {
+                .type = EVENT_COND_FACT_OCCURRED,
+                .data.fact = {
+                    .fact_type = GAME_EVENT_FACT_ENEMY_DEFEATED,
+                    .level = 2,
+                    .room = 6,
+                    .entity_id = ENTITY_ID_L2_R6_FLYING_DEMON
+                }
+            },
+            [1] = {
+                .type = EVENT_COND_FLAG_ACTIVE,
+                .data.flag = {
+                    .flag_id = LEVEL_PROGRESS_IORI_DEFEATED,
+                    .expected_value = 0
+                }
+            }
+        },
+        .action_count = 1,
+        .actions = {
+            [0] = {
+                .type = EVENT_ACTION_ENABLE_OBJECT,
+                .data.object_state = {
+                    .level = 2,
+                    .room = 6,
+                    .object_id = ENTITY_ID_L2_R6_POTION,
+                    .active = 1
+                }
+            }
+        }
+    },
     /* Regla para que las puertas de la habitacion de Iori se cierren al entrar */
     {
         .id = EVENT_RULE_L2_IORI_ROOM_ENTER,
@@ -220,7 +258,7 @@ static const GameEventRule s_default_rules[] = {
                 .data.fact = {
                     .fact_type = GAME_EVENT_FACT_ROOM_ENTER,
                     .level = 2,
-                    .room = 6
+                    .room = 7
                 }
             },
             [1] = {
@@ -237,7 +275,7 @@ static const GameEventRule s_default_rules[] = {
                 .type = EVENT_ACTION_SET_OPENING_ACTIVE,
                 .data.opening_state = {
                     .level = 2,
-                    .room = 6,
+                    .room = 7,
                     .side = GAME_EVENT_OPENING_WALL_LEFT,
                     .opening_index = 0,
                     .active = 0
@@ -247,7 +285,7 @@ static const GameEventRule s_default_rules[] = {
                 .type = EVENT_ACTION_SET_OPENING_ACTIVE,
                 .data.opening_state = {
                     .level = 2,
-                    .room = 6,
+                    .room = 7,
                     .side = GAME_EVENT_OPENING_WALL_RIGHT,
                     .opening_index = 0,
                     .active = 0
@@ -267,18 +305,18 @@ static const GameEventRule s_default_rules[] = {
                 .data.fact = {
                     .fact_type = GAME_EVENT_FACT_ENEMY_DEFEATED,
                     .level = 2,
-                    .room = 6,
+                    .room = 7,
                     .entity_id = ENTITY_ID_L2_R6_IORI
                 }
             }
         },
-        .action_count = 3,
+        .action_count = 4,
         .actions = {
             [0] = {
                 .type = EVENT_ACTION_SET_OPENING_ACTIVE,
                 .data.opening_state = {
                     .level = 2,
-                    .room = 6,
+                    .room = 7,
                     .side = GAME_EVENT_OPENING_WALL_LEFT,
                     .opening_index = 0,
                     .active = 1
@@ -288,7 +326,7 @@ static const GameEventRule s_default_rules[] = {
                 .type = EVENT_ACTION_SET_OPENING_ACTIVE,
                 .data.opening_state = {
                     .level = 2,
-                    .room = 6,
+                    .room = 7,
                     .side = GAME_EVENT_OPENING_WALL_RIGHT,
                     .opening_index = 0,
                     .active = 1
@@ -301,6 +339,51 @@ static const GameEventRule s_default_rules[] = {
                     .room = 3,
                     .entity_id = ENTITY_ID_L1_R3_OZIEL,
                     .visible = 0
+                }
+            },
+            [3] = {
+                .type = EVENT_ACTION_COMPLETE_EVENT,
+                .data.chain_event = {
+                    .target_event_id = EVENT_RULE_L2_IORI_DEFEATED_OBJECTS
+                }
+            }
+        }
+    },
+    /* Aplicar los drops asociados al estado persistente de Iori. */
+    {
+        .id = EVENT_RULE_L2_IORI_DEFEATED_OBJECTS,
+        .execution_policy = EVENT_EXEC_ONCE,
+        .persistence_flag = LEVEL_PROGRESS_IORI_DEFEATED,
+        .condition_count = 1,
+        .conditions = {
+            [0] = {
+                .type = EVENT_COND_FACT_OCCURRED,
+                .data.fact = {
+                    .fact_type = GAME_EVENT_FACT_ENEMY_DEFEATED,
+                    .level = 2,
+                    .room = 7,
+                    .entity_id = ENTITY_ID_L2_R6_IORI
+                }
+            }
+        },
+        .action_count = 2,
+        .actions = {
+            [0] = {
+                .type = EVENT_ACTION_ENABLE_OBJECT,
+                .data.object_state = {
+                    .level = 2,
+                    .room = 7,
+                    .object_id = ENTITY_ID_L2_R7_LIFEUP,
+                    .active = 1
+                }
+            },
+            [1] = {
+                .type = EVENT_ACTION_ENABLE_OBJECT,
+                .data.object_state = {
+                    .level = 2,
+                    .room = 6,
+                    .object_id = ENTITY_ID_L2_R6_POTION,
+                    .active = 0
                 }
             }
         }

@@ -133,10 +133,19 @@ const LEVEL_WORLD level02_data = {
             },
             [5] = {
                 .width_tiles = 24, .height_tiles = 45, .level_orientation = LEVEL_VERTICAL,
+                .miscObjects = {
+                    [5] = {
+                        .id = ENTITY_ID_L2_R6_POTION,
+                        .type = MISC_POTION,
+                        .active = 0,
+                        .value = 50,
+                        .progress_id = LEVEL_PROGRESS_L2_R6_POTION_COLLECTED
+                    }
+                },
                 .enemies = {
                     [0] = { .type = ENEMY_SKELETON_SOLDIER, .active = 1, .x = 310, .y = 160 },
                     [1] = { .type = ENEMY_SKELETON_SOLDIER, .active = 1, .x = 310, .y = 320 },
-                    [2] = { .type = ENEMY_FLYING_DEMON, .active = 1, .x = 60, .y = 520 }
+                    [2] = { .id = ENTITY_ID_L2_R6_FLYING_DEMON, .type = ENEMY_FLYING_DEMON, .active = 1, .x = 60, .y = 520 }
                 },
                 .skip_border = {
                     .wall_right_openings = {
@@ -151,6 +160,14 @@ const LEVEL_WORLD level02_data = {
             },
             [6] = {
                 .width_tiles = 30, .height_tiles = 15, .level_orientation = LEVEL_HORIZONTAL,
+                .miscObjects = {
+                    [6] = {
+                        .id = ENTITY_ID_L2_R7_LIFEUP,
+                        .type = MISC_LIFEUP,
+                        .active = 0,
+                        .progress_id = LEVEL_PROGRESS_L2_R7_LIFEUP_COLLECTED
+                    }
+                },
                 .enemies = {
                     [0] = {
                         .id = ENTITY_ID_L2_R6_IORI,

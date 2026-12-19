@@ -315,7 +315,7 @@ void test_event_rules_and_validation(void)
     event_system_init();
 
     /* 1. Verificar registro y contenido de las reglas por defecto */
-    assert(event_system_get_rule_count() == 8);
+    assert(event_system_get_rule_count() == 12);
 
     const GameEventRule *r_oziel = event_system_get_rule(EVENT_RULE_L1_SHOW_OZIEL);
     assert(r_oziel != NULL);
@@ -347,6 +347,24 @@ void test_event_rules_and_validation(void)
     assert(r_potion->actions[1].type == EVENT_ACTION_ENABLE_OBJECT);
     assert(r_potion->actions[1].data.object_state.object_id == ENTITY_ID_L2_R1_POTION);
     assert(r_potion->actions[1].data.object_state.active == 1);
+
+    const GameEventRule *r_demon_potion = event_system_get_rule(EVENT_RULE_L2_UNLOCK_DEMON_POTION);
+    assert(r_demon_potion != NULL);
+    assert(r_demon_potion->condition_count == 2);
+    assert(r_demon_potion->conditions[0].data.fact.fact_type == GAME_EVENT_FACT_ENEMY_DEFEATED);
+    assert(r_demon_potion->conditions[0].data.fact.level == 2);
+    assert(r_demon_potion->conditions[0].data.fact.room == 6);
+    assert(r_demon_potion->conditions[0].data.fact.entity_id == ENTITY_ID_L2_R6_FLYING_DEMON);
+    assert(r_demon_potion->conditions[1].data.flag.flag_id == LEVEL_PROGRESS_IORI_DEFEATED);
+    assert(r_demon_potion->conditions[1].data.flag.expected_value == 0);
+
+    const GameEventRule *r_iori = event_system_get_rule(EVENT_RULE_L2_IORI_DEFEATED);
+    assert(r_iori != NULL);
+    assert(r_iori->conditions[0].data.fact.level == 2);
+    assert(r_iori->conditions[0].data.fact.room == 7);
+    assert(r_iori->conditions[0].data.fact.entity_id == ENTITY_ID_L2_R6_IORI);
+    assert(r_iori->actions[3].type == EVENT_ACTION_COMPLETE_EVENT);
+    assert(r_iori->actions[3].data.chain_event.target_event_id == EVENT_RULE_L2_IORI_DEFEATED_OBJECTS);
 
     /* 2. Probar constructores auxiliares de condiciones */
     GameEventCondition c_fact = game_event_cond_fact(GAME_EVENT_FACT_ROOM_ENTER, 1, 2, 0);
@@ -659,6 +677,54 @@ void test_step3_potion_bats_defeat_and_room_transitions(void)
     assert(event_system_is_rule_completed(EVENT_RULE_L2_UNLOCK_POTION) == 1);
 
     printf("test_step3_potion_bats_defeat_and_room_transitions: PASS\n");
+}
+
+void test_level2_drops_gate_on_iori_state(void)
+{
+    event_system_init();
+    s_action_call_count = 0;
+    event_system_set_action_handler(test_action_handler);
+
+    GameEventFact enter_room_6 = game_event_fact_room_enter(2, 6);
+    event_system_emit(&enter_room_6);
+
+    GameEventFact demon_defeated = game_event_fact_enemy_defeated(
+        2, 6, ENTITY_ID_L2_R6_FLYING_DEMON, 5);
+    event_system_emit(&demon_defeated);
+
+    assert(event_system_is_rule_completed(EVENT_RULE_L2_UNLOCK_DEMON_POTION) == 1);
+    assert(s_action_call_count == 1);
+    assert(s_executed_actions[0].type == EVENT_ACTION_ENABLE_OBJECT);
+    assert(s_executed_actions[0].data.object_state.object_id == ENTITY_ID_L2_R6_POTION);
+    assert(s_executed_actions[0].data.object_state.active == 1);
+
+    GameEventFact enter_room_7 = game_event_fact_room_enter(2, 7);
+    event_system_emit(&enter_room_7);
+    s_action_call_count = 0;
+
+    GameEventFact iori_defeated = game_event_fact_enemy_defeated(
+        2, 7, ENTITY_ID_L2_R6_IORI, 6);
+    event_system_emit(&iori_defeated);
+
+    assert(event_system_is_rule_completed(EVENT_RULE_L2_IORI_DEFEATED) == 1);
+    assert(event_system_is_rule_completed(EVENT_RULE_L2_IORI_DEFEATED_OBJECTS) == 1);
+
+    assert(s_executed_actions[3].type == EVENT_ACTION_ENABLE_OBJECT);
+    assert(s_executed_actions[3].data.object_state.object_id == ENTITY_ID_L2_R7_LIFEUP);
+    assert(s_executed_actions[3].data.object_state.active == 1);
+    assert(s_executed_actions[4].type == EVENT_ACTION_ENABLE_OBJECT);
+    assert(s_executed_actions[4].data.object_state.object_id == ENTITY_ID_L2_R6_POTION);
+    assert(s_executed_actions[4].data.object_state.active == 0);
+
+    event_system_init();
+    s_action_call_count = 0;
+    event_system_set_action_handler(test_action_handler);
+
+    event_system_emit(&iori_defeated);
+    event_system_emit(&demon_defeated);
+    assert(event_system_is_rule_completed(EVENT_RULE_L2_UNLOCK_DEMON_POTION) == 0);
+
+    printf("test_level2_drops_gate_on_iori_state: PASS\n");
 }
 
 void test_step3_persistent_counters_versioned(void)
@@ -1019,6 +1085,7 @@ int main(void)
     test_step3_oziel_rule_lifecycle();
     test_oziel_conversation_acknowledgment_rules();
     test_step3_potion_bats_defeat_and_room_transitions();
+    test_level2_drops_gate_on_iori_state();
     test_step3_persistent_counters_versioned();
     test_step3_chained_rules();
     test_step4_room_action_application();

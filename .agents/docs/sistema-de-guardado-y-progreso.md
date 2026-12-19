@@ -50,8 +50,11 @@ Bit: `flags[id >> 3]` bit `id & 7`.
 | 15 | `LEVEL_PROGRESS_IORI_HIDEOUT_KEY_REVEALED` | Llave revelada tras el diálogo 3 de Oziel. |
 | 16 | `LEVEL_PROGRESS_L2_R6_LEFT_OPENING_STATE` | Estado de abertura izquierda L2 R6. |
 | 17 | `LEVEL_PROGRESS_L2_R6_RIGHT_OPENING_STATE` | Estado de abertura derecha L2 R6. |
+| 18 | `LEVEL_PROGRESS_L2_R6_POTION_UNLOCKED` | Poción de L2 R6 revelada. |
+| 19 | `LEVEL_PROGRESS_L2_R6_POTION_COLLECTED` | Poción de L2 R6 recogida. |
+| 20 | `LEVEL_PROGRESS_L2_R7_LIFEUP_COLLECTED` | Life up de L2 R7 recogido. |
 
-Los IDs 18..4095 están libres para futuros elementos.
+Los IDs 21..4095 están libres para futuros elementos.
 
 ## 2. Dueño y API: `level_manager`
 

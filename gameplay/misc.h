@@ -25,6 +25,7 @@ typedef struct
     int32_t velocity_y;
     uint8_t initial_state_saved;
     uint8_t falling;
+    uint8_t spawn_pending;
     uint8_t initial_r;
     uint8_t initial_g;
     uint8_t initial_b;

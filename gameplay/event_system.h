@@ -42,8 +42,11 @@ typedef enum
     ENTITY_ID_L2_R1_BAT_5 = 2015,
     ENTITY_ID_L2_R1_BAT_6 = 2016,
     ENTITY_ID_L2_R1_POTION = 2017,
+    ENTITY_ID_L2_R6_FLYING_DEMON = 2052,
+    ENTITY_ID_L2_R6_POTION = 2055,
     ENTITY_ID_L2_R6_IORI = 2061,
     ENTITY_ID_L2_R7_VAMPIRE_KILLER = 2062,
+    ENTITY_ID_L2_R7_LIFEUP = 2076,
 } GameEntityId;
 
 /* Identificadores estables de reglas de evento */
@@ -60,6 +63,8 @@ typedef enum
     EVENT_RULE_L2_UNLOCK_POTION = 2001,
     EVENT_RULE_L2_IORI_DEFEATED = 2002,
     EVENT_RULE_L2_IORI_ROOM_ENTER = 2003,
+    EVENT_RULE_L2_UNLOCK_DEMON_POTION = 2004,
+    EVENT_RULE_L2_IORI_DEFEATED_OBJECTS = 2005,
 } GameEventRuleId;
 
 /* Estructura acotada que transporta la identidad y origen de cada hecho */

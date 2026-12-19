@@ -16,8 +16,8 @@
 #define RELIC_AURA_SIZE 16
 #define RELIC_AURA_V 176
 #define MISC_SPRITES 4
-#define MISC_CASH_GRAVITY 1
-#define MISC_CASH_MAX_FALL_SPEED 4
+#define MISC_GRAVITY 1
+#define MISC_MAX_FALL_SPEED 4
 #define HIT_EFFECT_MAX 24
 #define HIT_EFFECT_FRAME_COUNT 3
 #define HIT_EFFECT_FRAME_SPEED 4
@@ -347,7 +347,7 @@ int16_t misc_render_in_camera(MiscObject *miscObject, int32_t cam_x, int32_t cam
 
 void misc_update(MiscObject *miscObject, const DynamicLevel *level)
 {
-    if (miscObject->type != MISC_CASH || !miscObject->falling)
+    if (!miscObject->falling)
         return;
 
     int32_t x = miscObject->x;
@@ -355,8 +355,8 @@ void misc_update(MiscObject *miscObject, const DynamicLevel *level)
     int32_t velocity_x = 0;
     bool grounded = false;
 
-    if (miscObject->velocity_y < MISC_CASH_MAX_FALL_SPEED)
-        miscObject->velocity_y += MISC_CASH_GRAVITY;
+    if (miscObject->velocity_y < MISC_MAX_FALL_SPEED)
+        miscObject->velocity_y += MISC_GRAVITY;
 
     level_resolve_entity_collision(
         level, &x, &y, &velocity_x, &miscObject->velocity_y,

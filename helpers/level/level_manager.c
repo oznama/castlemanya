@@ -1004,6 +1004,13 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
         if (!misc->active)
             continue;
 
+        if (misc->spawn_pending)
+        {
+            misc->x = (int32_t)many_ptr->x + (MANY_COLLISION_WIDTH / 2) - 8;
+            misc->y = (int32_t)(many_ptr->y >> 8) - 16;
+            misc->spawn_pending = 0;
+        }
+
         /* Si es reliquia (< MISC_CANDLE) */
         if (misc->type < MISC_CANDLE)
         {
@@ -1343,6 +1350,18 @@ void level_manager_apply_object_state(uint8_t level, uint8_t room, uint16_t obje
                     misc->active = 0;
                     return;
                 }
+                if (active && !misc->active)
+                {
+                    misc->velocity_y = 0;
+                    misc->falling = 1;
+                    misc->spawn_pending = 1;
+                }
+                else if (!active)
+                {
+                    misc->velocity_y = 0;
+                    misc->falling = 0;
+                    misc->spawn_pending = 0;
+                }
                 misc->active = active;
                 break;
             }
@@ -1504,6 +1523,7 @@ int level_manager_load_room(uint8_t currentLevel, uint8_t currentRoom)
             misc->active = base_active;
             misc->velocity_y = 0;
             misc->falling = 0;
+            misc->spawn_pending = 0;
             misc->current_frame = 0;
             misc->offset_y = 0;
             misc->horizontal_direction = 0;
@@ -1516,6 +1536,7 @@ int level_manager_load_room(uint8_t currentLevel, uint8_t currentRoom)
         if (misc->type >= MISC_CANDLE)
         {
             misc->active = base_active;
+            misc->spawn_pending = 0;
             if (misc->type == MISC_CASH)
             {
                 misc->type = MISC_CANDLE;
