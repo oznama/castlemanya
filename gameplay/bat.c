@@ -50,6 +50,7 @@ void bat_setup(Enemy *enemy, int32_t x, int32_t y)
     enemy->max_hp = 1;
     enemy->damage = 1;
     enemy->exp = 10;
+    enemy->level = 1;
     enemy->invulnerable_timer = 0;
     enemy->category = ENEMY_CATEGORY_NORMAL;
     enemy->is_dying = 0;

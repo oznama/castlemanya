@@ -201,6 +201,7 @@ void iori_setup(Enemy *enemy, int32_t x, int32_t y)
     enemy->max_hp = IORI_MAX_HP;
     enemy->damage = IORI_DAMAGE_PUNCH;
     enemy->exp = IORI_EXP;
+    enemy->level = 10;
     enemy->invulnerable_timer = 0;
     enemy->hit_this_attack = 0;
     enemy->respawn_timer = 0;

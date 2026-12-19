@@ -1249,7 +1249,7 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
 
                 if (killed)
                 {
-                    many_add_exp(many_ptr, enemy->exp);
+                    many_add_exp(many_ptr, enemy->exp, enemy->level);
                     GameEventFact fact = game_event_fact_enemy_defeated(
                         s_current_room_level, s_current_room_index,
                         enemy->id, (uint8_t)enemy->type);

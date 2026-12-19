@@ -38,6 +38,7 @@ typedef struct
     uint8_t attack_first_frame;
     uint8_t attack_frame_count;
     uint8_t attack_hit_frame;
+    uint8_t level;
     uint8_t weapon_u;
     uint8_t weapon_v;
     uint8_t weapon_w;
@@ -63,6 +64,7 @@ static const GroundEnemyConfig s_ground_enemy_configs[] = {
         .attack_first_frame = 3,
         .attack_frame_count = 3,
         .attack_hit_frame = 5,
+        .level = 3,
         .weapon_u = 192,
         .weapon_v = 0,
         .weapon_w = 16,
@@ -86,6 +88,7 @@ static const GroundEnemyConfig s_ground_enemy_configs[] = {
         .attack_first_frame = 3,
         .attack_frame_count = 3,
         .attack_hit_frame = 5,
+        .level = 4,
         .weapon_u = 192,
         .weapon_v = 0,
         .weapon_w = GROUND_ENEMY_WEAPON_W,
@@ -224,6 +227,7 @@ void ground_enemy_setup(Enemy *enemy, EnemyType type, int32_t x, int32_t y)
     enemy->max_hp = config->hp;
     enemy->damage = config->damage;
     enemy->exp = config->exp;
+    enemy->level = config->level;
     enemy->invulnerable_timer = 0;
     enemy->attack_cooldown_timer = 0;
     enemy->respawn_timer = 0;

@@ -23,6 +23,7 @@ void pause_menu_display(MANY_OBJECT *many_ptr)
     char str_hp[24];
     char str_mp[24];
     char str_str[24];
+    char str_def[24];
     char str_exp[24];
     char str_next[24];
     char str_gold[24];
@@ -44,6 +45,7 @@ void pause_menu_display(MANY_OBJECT *many_ptr)
     {
         sprintf(str_str, "STR   %d", many_ptr->att);
     }
+    sprintf(str_def, "DEF   %d", many_ptr->def);
 
     sprintf(str_exp, "EXP   %d", many_ptr->exp);
     sprintf(str_next, "NEXT  %d", next_exp_val);
@@ -83,6 +85,7 @@ void pause_menu_display(MANY_OBJECT *many_ptr)
         render_text(164, coord_y, 0, str_hp);
         if (many_ptr->max_mp) render_text(164, coord_y+=18, 0, str_mp);
         render_text(164, coord_y+=18, 0, str_str);
+        render_text(164, coord_y+=18, 0, str_def);
         // render_text(164, 106, 0, str_str);
 
         /* Separador visual entre stats de combate y progresión/economía */

@@ -80,6 +80,7 @@ void many_render_face(int32_t x, int32_t y)
 #define MANY_INITIAL_MAX_MP 0
 #define MANY_INITIAL_LEVEL 1
 #define MANY_INITIAL_ATT 1
+#define MANY_INITIAL_DEF 1
 #define MANY_INITIAL_X 10
 #define MANY_INITIAL_Y (SCREEN_YRES - MANY_SIZE - FLOOR_LIMIT)
 
@@ -249,6 +250,7 @@ void many_reset_new_game(void)
     many.mp = many.max_mp;
     many.level = MANY_INITIAL_LEVEL;
     many.att = MANY_INITIAL_ATT;
+    many.def = MANY_INITIAL_DEF;
     many.money = 0;
     many.exp = 0;
     memset(&many.reliq, 0, sizeof(many.reliq));
@@ -1049,9 +1051,12 @@ void many_take_damage(MANY_OBJECT *many_ptr, uint16_t damage, int32_t source_x)
     if (!many_ptr || many_ptr->hp == 0 || invulnerable_timer > 0 || many_ptr->current_state == MANY_STATE_HURT)
         return;
 
+    uint16_t defense = (many_ptr->def > 0) ? (uint16_t)many_ptr->def : 0;
+    uint16_t actual_damage = (damage > defense) ? damage - defense : 1;
+
     audio_play_sfx(AUDIO_SFX_PUNCH, SPEED_1X);
-    if (many_ptr->hp > damage)
-        many_ptr->hp -= damage;
+    if (many_ptr->hp > actual_damage)
+        many_ptr->hp -= actual_damage;
     else {
         int32_t knock_dir = ((int32_t)many_ptr->x >= source_x) ? 1 : -1;
         many_ptr->direction = (knock_dir > 0) ? 0 : 1; /* Mira hacia la fuente */
@@ -1085,8 +1090,7 @@ void many_take_damage(MANY_OBJECT *many_ptr, uint16_t damage, int32_t source_x)
 }
 
 int get_next_exp(uint8_t next_level) {
-    uint8_t sqrd_level = next_level*next_level;
-    return 25 * sqrd_level + 25 * next_level - 50;
+    return 25 * (int)next_level * (int)next_level + 25 * (int)next_level - 50;
 }
 
 int get_hp_update(int level) {
@@ -1101,18 +1105,63 @@ int get_hp_update(int level) {
     return (int)(hp_result + 0.5);
 }
 
-void many_add_exp(MANY_OBJECT *many_ptr, uint16_t enemy_exp)
+static uint32_t many_get_scaled_exp(uint16_t base_exp, uint8_t player_level, uint8_t enemy_level)
 {
-    if ((many_ptr->level + 1) >= 100)
+    if (base_exp == 0)
+        return 0;
+
+    uint32_t scaled_exp = base_exp;
+
+    if (enemy_level > player_level)
+    {
+        uint8_t difference = enemy_level - player_level;
+        uint32_t numerator = 1;
+        uint32_t denominator = 1;
+
+        if (difference > 5)
+            difference = 5;
+
+        for (uint8_t i = 0; i < difference; i++)
+        {
+            numerator *= 5;
+            denominator *= 4;
+        }
+
+        scaled_exp = (scaled_exp * numerator) / denominator;
+    }
+    else if (enemy_level < player_level)
+    {
+        uint8_t difference = player_level - enemy_level;
+
+        uint32_t multiplier = 1U << 16;
+
+        for (uint8_t i = 0; i < difference && multiplier > 0; i++)
+        {
+            multiplier = (multiplier * 66) / 100;
+        }
+
+        scaled_exp = (scaled_exp * multiplier) >> 16;
+        if (scaled_exp < 1)
+            scaled_exp = 1;
+    }
+
+    return scaled_exp ? scaled_exp : 1;
+}
+
+void many_add_exp(MANY_OBJECT *many_ptr, uint16_t enemy_exp, uint8_t enemy_level)
+{
+    if (!many_ptr || many_ptr->level >= 99)
         return;
 
-    many_ptr->exp += enemy_exp;
+    many_ptr->exp += (int)many_get_scaled_exp(enemy_exp, many_ptr->level, enemy_level);
 
-    uint8_t next_level = many_ptr->level + 1;
-    int exp_next_level = get_next_exp(next_level);
-    if ( many_ptr->exp >= exp_next_level) {
+    while (many_ptr->level < 99 &&
+           many_ptr->exp >= get_next_exp((uint8_t)(many_ptr->level + 1)))
+    {
+        uint8_t next_level = many_ptr->level + 1;
         many_ptr->level++;
         many_ptr->att++;
+        many_ptr->def++;
 
         int diff = get_hp_update(next_level) - many_ptr->max_hp;
         many_ptr->max_hp+=diff;

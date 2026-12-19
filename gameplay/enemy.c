@@ -226,7 +226,10 @@ void enemy_reset(Enemy *enemy)
     if (!enemy || enemy->type == ENEMY_NONE)
         return;
 
+    uint8_t configured_level = enemy->level;
     enemy_init(enemy, enemy->type, enemy->initial_x, enemy->initial_y);
+    if (configured_level > 0)
+        enemy->level = configured_level;
 }
 
 void enemy_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t level_w, int32_t level_h)

@@ -78,6 +78,7 @@ typedef struct
     // Atributos de combate y RPG
     int16_t hp;                 // Puntos de vida actuales
     int16_t max_hp;             // Vida máxima
+    uint8_t level;              // Nivel usado para escalar la experiencia otorgada
     uint16_t damage;            // Daño infligido al jugador Many
     uint16_t exp;               // Experiencia otorgada al ser derrotado
     uint8_t invulnerable_timer; // Temporizador de invulnerabilidad / parpadeo de daño

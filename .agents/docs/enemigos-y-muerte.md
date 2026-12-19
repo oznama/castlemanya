@@ -14,7 +14,7 @@ Definida en `gameplay/enemy.h`. Campos principales:
   `conversation_start_state`, `conversation_end_state`, `conversation_repeatable`.
 - **Posición/física**: `x`, `y`, `initial_x`, `initial_y`, `target_x`, `target_y`,
   `return_y`, `velocity_x`, `velocity_y`, `direction`.
-- **Combate**: `hp`, `max_hp`, `damage`, `exp`, `invulnerable_timer`,
+- **Combate**: `hp`, `max_hp`, `level`, `damage`, `exp`, `invulnerable_timer`,
   `hit_this_attack`, `respawn_timer`, `attack_cooldown_timer`.
 - **Hitbox/animación**: `col_w`, `col_h`, `anim` (`SPRITE_OBJECT`), `weapon_offset`.
 - **Muerte**: `category` (`NORMAL`, `SUBENEMY`, `BOSS`), `is_dying`, `death_timer`,
@@ -34,6 +34,10 @@ Categorías y duración de muerte (`enemy.h`):
 | `ENEMY_CATEGORY_NORMAL` | 30 frames | Bat, Zombie, Skeleton, Skeleton Soldier, Oziel |
 | `ENEMY_CATEGORY_SUBENEMY` | 60 frames (constante `ENEMY_DEATH_DURATION_SUBENEMY = 60`) | Flying Demon |
 | `ENEMY_CATEGORY_BOSS` | 300 frames (constante `ENEMY_DEATH_DURATION_BOSS = 300`) | Iori |
+
+Los niveles de combate usados para escalar la experiencia son: Bat 1, Zombie 1,
+Skeleton 3, Skeleton Soldier 4, Flying Demon 8 e Iori 10. Una configuración de sala
+puede fijar `level` explícitamente; si no lo hace, `enemy_reset` usa el nivel base del tipo.
 
 > Nota: el plan de animación de muerte citaba 120/480 frames; en `enemy.h` las constantes
 > actuales son 60/300 y las configuraciones de cada tipo fijan la duración.
@@ -146,7 +150,7 @@ Para cada enemigo:
   - efecto visual de impacto en el centro de la intersección
   - si devuelve `killed`:
     - SFX `AUDIO_SFX_BURN`
-    - `many_add_exp(enemy->exp)`
+    - `many_add_exp(enemy->exp, enemy->level)`
     - emite `GAME_EVENT_FACT_ENEMY_DEFEATED(level, room, enemy->id, enemy->type)`
     - si `progress_id != 0`, activa el flag de progreso
 
