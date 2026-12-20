@@ -274,15 +274,22 @@ void enemy_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t level_w,
         if (enemy->death_timer >= enemy->death_duration)
         {
             enemy->is_dying = 0;
-            enemy->active = 0;
-            if (enemy->type == ENEMY_ZOMBIE)
+            if (enemy->type == ENEMY_MERMAN)
             {
-                enemy->state = ZOMBIE_STATE_RESPAWN_WAIT;
-                enemy->respawn_timer = 75;
+                merman_begin_respawn(enemy);
             }
-            else if (enemy->progress_id != 0)
+            else
             {
-                enemy->type = ENEMY_NONE;
+                enemy->active = 0;
+                if (enemy->type == ENEMY_ZOMBIE)
+                {
+                    enemy->state = ZOMBIE_STATE_RESPAWN_WAIT;
+                    enemy->respawn_timer = 75;
+                }
+                else if (enemy->progress_id != 0)
+                {
+                    enemy->type = ENEMY_NONE;
+                }
             }
         }
         return;
@@ -390,6 +397,8 @@ uint8_t enemy_take_damage(Enemy *enemy, uint16_t damage)
     {
     case ENEMY_ZOMBIE:
         return zombie_take_damage(enemy, damage);
+    case ENEMY_MERMAN:
+        return merman_take_damage(enemy, damage);
     case ENEMY_IORI:
         return iori_take_damage(enemy, damage);
     case ENEMY_OZIEL:

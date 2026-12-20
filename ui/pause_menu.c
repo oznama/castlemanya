@@ -39,7 +39,7 @@ void pause_menu_display(MANY_OBJECT *many_ptr)
 
     if (many_ptr->reliq.has_vampire_killer)
     {
-        sprintf(str_str, "STR   %d +10", many_ptr->att);
+        sprintf(str_str, "STR   %d +5", many_ptr->att);
     }
     else
     {

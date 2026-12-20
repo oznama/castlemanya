@@ -6,6 +6,7 @@
 #include "../../engine/audio.h"
 #include "../../gameplay/many.h"
 #include "../../gameplay/zombie.h"
+#include "../../gameplay/merman.h"
 #include "../../gameplay/ground_enemy.h"
 #include "../../gameplay/iori.h"
 #include "../../gameplay/oziel.h"
@@ -1282,13 +1283,16 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
         {
             uint8_t can_damage =
                 enemy->invulnerable_timer == 0 &&
-                (enemy->type != ENEMY_ZOMBIE || enemy->state == ZOMBIE_STATE_WALKING);
+                (enemy->type != ENEMY_ZOMBIE ||
+                 enemy->state == ZOMBIE_STATE_WALKING) &&
+                (enemy->type != ENEMY_MERMAN ||
+                 merman_is_contact_active(enemy));
 
             if (can_damage)
             {
                 enemy->hit_this_attack = 1;
 
-                uint8_t killed = enemy_take_damage(enemy, many_ptr->att + (many_ptr->reliq.has_vampire_killer ? 10 : 0));
+                uint8_t killed = enemy_take_damage(enemy, many_ptr->att + (many_ptr->reliq.has_vampire_killer ? 5 : 0));
 
                 if (enemy->type == ENEMY_OZIEL)
                     many_set_controls_locked(1);
@@ -1305,7 +1309,8 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
                         enemy->id, (uint8_t)enemy->type);
                     event_system_emit(&fact);
 
-                    if (enemy->progress_id != LEVEL_PROGRESS_ID_NONE)
+                    if (enemy->progress_id != LEVEL_PROGRESS_ID_NONE &&
+                        enemy->type != ENEMY_MERMAN)
                     {
                         level_manager_progress_set(enemy->progress_id);
                     }
@@ -1322,6 +1327,11 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
         else if (ground_enemy_supports_type(enemy->type))
         {
             deals_contact_damage = 1;
+        }
+        else if (enemy->type == ENEMY_MERMAN)
+        {
+            deals_contact_damage =
+                merman_is_contact_active(enemy);
         }
         else
         {

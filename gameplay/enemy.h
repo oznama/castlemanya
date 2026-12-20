@@ -89,6 +89,7 @@ typedef struct
     uint8_t hit_this_attack; /* Ya recibió daño durante este ataque */
     uint16_t respawn_timer;     // Temporizador de reaparición dinámico (ej. Zombie SotN)
     uint8_t attack_cooldown_timer; // Cooldown/descanso tras atacar (Skeleton) o carga (Flying Demon)
+    uint8_t combat_state;       // Subestado interno de combate específico del enemigo
 
     // Hitbox y animación
     int16_t col_w;      // Ancho de la caja de colisión

@@ -76,15 +76,20 @@ En `enemy.c`:
    - Si el tipo tiene `EnemyDeathOps` con `update` (Bat e Iori), lo llama; si no, genera
      flamas de muerte deterministas (`enemy_update_death_flames`, cada 3 frames, dentro del
      hitbox).
-   - Al llegar a `death_duration`: `is_dying = 0`, `active = 0`.
+   - Al llegar a `death_duration`: `is_dying = 0`.
      - Zombie → `state = ZOMBIE_STATE_RESPAWN_WAIT`, `respawn_timer = 75` (reaparece).
-     - Otros con `progress_id != 0` → `type = ENEMY_NONE` (eliminado del todo).
+     - Merman → conserva `active = 1`, entra en `MERMAN_STATE_RESPAWN_WAIT` y
+       usa un retraso aleatorio de 120–300 frames (2–5 segundos a 60 FPS).
+     - Otros → `active = 0`; con `progress_id != 0` además `type = ENEMY_NONE`
+       (eliminado del todo).
    - Retorna (no ataca ni recibe daño).
 2. Si `!active` y no es zombie: no hace nada.
 3. Decrementa `invulnerable_timer`.
 4. Despacha por tipo:
-   - `ground_enemy_supports_type` (Skeleton/Skeleton Soldier) → `ground_enemy_update`.
-   - Bat → `bat_update`; Zombie → `zombie_update`; Flying Demon → `flying_demon_update`;
+   - `ground_enemy_supports_type` (Skeleton, Skeleton Soldier, Axe Lord Blue y Soldier Lance)
+     → `ground_enemy_update`.
+   - Bat → `bat_update`; Zombie → `zombie_update`; Merman → `merman_update`;
+     Flying Demon → `flying_demon_update`;
      Iori → `iori_update`; Oziel → `oziel_update`.
 
 ### Tipos de comportamiento (resumen)
@@ -97,20 +102,30 @@ En `enemy.c`:
   vacío, se destruye y reaparece cerca de Many tras 75 frames.
 - **Merman** (`merman.c`): recorre un arco vertical entero de 160 px en 64 frames,
   usando la parábola `4*h*t*(duración-t)/duración²`, y anima de forma continua sus 8
-  cuadros de 32×48. Al volver a Y inicial selecciona una nueva X cercana a Many mediante
-  `enemy_spawn_choose_x_near_player`; esa selección determinista se comparte con Zombie.
+  cuadros de 32×48. Al descender usa la colisión normal del nivel y aterriza sobre el
+  primer suelo válido. En reposo desacelera la animación de 6 a 46 frames por cuadro
+  hasta detenerse. Inmediatamente después aplica un parpadeo con intensidad decreciente
+  durante 2 segundos hasta quedar completamente oculto, sin atravesar el suelo. Después
+  espera un tiempo aleatorio de 2–5 segundos, vuelve a su Y inicial y selecciona otra X
+  dentro de la cámara visible. Al morir tampoco se desactiva: reproduce la muerte durante
+  30 frames y usa el mismo retraso aleatorio, sin registrar progreso permanente.
 - **Ground enemies** (`ground_enemy.c`, Skeleton, Skeleton Soldier, Axe Lord Blue y
   Soldier Lance): configurados por una
   tabla `GroundEnemyConfig` (TIM, velocidades, rangos de visión/patrulla, HP, daño, exp,
   cuadros de animación, UV/tamaño individual por cuadro y arma). Caminan/patrullan, atacan en rango con arma acoplada
   (`WEAPON_TYPE_ATTACHED`) y el Skeleton además lanza hueso (`WEAPON_TYPE_PROJECTILE`).
-  Estados: `WALKING`, `ATTACKING` y `RESTING`. Al terminar la animación de ataque pasa a
-  `RESTING` con `attack_cooldown_timer = config->attack_cooldown` (45 frames Skeleton,
+  Estados: `WALKING` y `ATTACKING`. Al terminar la animación de ataque permanece en
+  `WALKING` con `attack_cooldown_timer = config->attack_cooldown` (45 frames Skeleton,
   36 Skeleton Soldier): se detiene, orienta hacia Many si está en rango vertical y espera a
   que el timer llegue a 0 antes de volver a caminar/atacar, aunque Many siga en su área de
   ataque. Axe Lord Blue usa los cuadros 0–3 para caminar y 4–7 para atacar; Soldier
   Lance usa 0–1 para caminar y 2–3 para atacar. Sus armas están integradas en los
   cuadros, por lo que su hitbox cubre únicamente la extensión frontal del sprite.
+  Al entrar en combate se usa un subestado configurable de posicionamiento, pausa y
+  golpe. Skeleton controla la distancia media para disparar sin exponerse al cuerpo a
+  cuerpo; Soldier Lance y Axe Lord Blue controlan una distancia corta y, tras una breve
+  pausa, avanzan con una embestida durante el ataque. El control de distancia prueba el
+  soporte bajo el siguiente paso para no abandonar voluntariamente la plataforma.
 - **Flying Demon** (`flying_demon.c`): subenemigo volador. Su ataque melee (`ATTACK_RECOVERY`
   alterna entre proyectil y embestida y descansa 180 frames entre ataques. La trayectoria de
   la embestida (`ATTACK_RECOVERY`) y el retorno (`RETURNING`) usa interpolación Q8 con easing

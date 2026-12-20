@@ -36,10 +36,13 @@ void level_03_builder(uint8_t currentRoom, DynamicLevel *level, const LevelTheme
             level_add_stairway(level, theme, level->width / 2, level->height - 11, 3, 1, 3, 3, 0, 0, STAIRWAY_RIGHT);
             level_add_stairway(level, theme, level->width / 2, level->height - 11, 3, 1, 3, 10, 0, 0, STAIRWAY_LEFT);
 
-            level_add_platform(level, 5, level->height - 8, 6, theme->pltfrml_tile, theme->pltfrmf_tile, theme->pltfrmr_tile, 1);
+            level_add_platform(level, 5, level->height - 8, 5, theme->pltfrml_tile, theme->pltfrmf_tile, theme->pltfrmr_tile, 1);
             
-            level_add_wall(level, 2, level->height - 4, 41, 5, theme->filled_tile, 1, theme->hillf_tile, 1, theme->hillb_tile);
-            
+            level_add_wall(level, 2, level->height - 4, 8, 4, theme->filled_tile, 1, theme->hillf_tile, 1, theme->hillb_tile);
+            level_add_wall(level, 13, level->height - 4, 10, 4, theme->filled_tile, 1, theme->hillf_tile, 1, theme->hillb_tile);
+            level_add_wall(level, 26, level->height - 4, 7, 4, theme->filled_tile, 1, theme->hillf_tile, 1, theme->hillb_tile);
+            level_add_wall(level, 36, level->height - 4, 8, 4, theme->filled_tile, 1, theme->hillf_tile, 1, theme->hillb_tile);
+            level_add_wall(level, 2, level->height - 1, level->width - 2, 1, theme->filled_tile, 1, theme->hillf_tile, 1, theme->hillb_tile);            
             break;
         case LEVEL_03_ROOMS:
             break;

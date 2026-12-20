@@ -48,8 +48,11 @@ const LEVEL_WORLD level03_data = {
 				.enemies = {
 					[0] = {.type = ENEMY_SOLDIER_LANCE, .active = 1, .x = 350, .y = 96},
 					[1] = {.type = ENEMY_SOLDIER_LANCE, .active = 1, .x = 350, .y = 288},
-                    [2] = {.type = ENEMY_MERMAN, .active = 1, .x = 250, .y = 832},
-                    [3] = {.type = ENEMY_MERMAN, .active = 1, .x = 500, .y = 832},
+                    [2] = {.type = ENEMY_MERMAN, .active = 1, .x = 100, .y = 832},
+                    [3] = {.type = ENEMY_MERMAN, .active = 1, .x = 200, .y = 832},
+					[4] = {.type = ENEMY_MERMAN, .active = 1, .x = 300, .y = 832},
+					[5] = {.type = ENEMY_MERMAN, .active = 1, .x = 400, .y = 832},
+					[6] = {.type = ENEMY_MERMAN, .active = 1, .x = 500, .y = 832},
                 },
 			},
 			[2] = {

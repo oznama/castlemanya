@@ -14,6 +14,13 @@ typedef enum
     GROUND_ENEMY_STATE_ATTACKING,
 } GroundEnemyState;
 
+typedef enum
+{
+    GROUND_ENEMY_COMBAT_POSITIONING = 0,
+    GROUND_ENEMY_COMBAT_WINDUP,
+    GROUND_ENEMY_COMBAT_STRIKE
+} GroundEnemyCombatState;
+
 uint8_t ground_enemy_init(EnemyType type);
 uint8_t ground_enemy_supports_type(EnemyType type);
 void ground_enemy_setup(Enemy *enemy, EnemyType type, int32_t x, int32_t y);

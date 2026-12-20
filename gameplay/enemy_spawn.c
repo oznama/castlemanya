@@ -69,3 +69,36 @@ int32_t enemy_spawn_choose_x_near_player(
 
     return chosen_x;
 }
+
+int32_t enemy_spawn_choose_x_in_view(
+    int32_t camera_x,
+    int32_t viewport_w,
+    int32_t level_w,
+    int32_t sprite_w,
+    int32_t previous_x)
+{
+    int32_t min_x = camera_x;
+    int32_t max_x = camera_x + viewport_w - sprite_w;
+
+    if (min_x < 0)
+        min_x = 0;
+    if (max_x > level_w - sprite_w)
+        max_x = level_w - sprite_w;
+    if (max_x < min_x)
+        max_x = min_x;
+
+    int32_t span = max_x - min_x + 1;
+    int32_t chosen_x = min_x;
+
+    if (span > 0)
+        chosen_x += (int32_t)(enemy_spawn_random() % (uint16_t)span);
+
+    if (chosen_x == previous_x && max_x > min_x)
+    {
+        chosen_x += sprite_w;
+        if (chosen_x > max_x)
+            chosen_x = min_x;
+    }
+
+    return chosen_x;
+}

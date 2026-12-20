@@ -12,6 +12,8 @@
 #define GROUND_ENEMY_MAX_FALL_SPEED 6
 #define GROUND_ENEMY_MAX_TARGET_HEIGHT 64
 #define GROUND_ENEMY_VERTICAL_ALIGNMENT_TOLERANCE 16
+#define GROUND_ENEMY_POSITION_STEP_FRAMES 8
+#define GROUND_ENEMY_POSITION_PAUSE_FRAMES 4
 
 // Proyectiles
 #define GROUND_ENEMY_PROJECTILE_GRAVITY (1 << 7) /* 0.5 px/frame^2 */
@@ -34,6 +36,11 @@ typedef struct
     EnemyWeaponType weapon_type;
     uint8_t body_w;
     uint8_t body_h;
+    uint8_t distance_control;
+    uint8_t preferred_min_distance;
+    uint8_t preferred_max_distance;
+    uint8_t attack_windup_frames;
+    uint8_t melee_lunge_speed;
     int16_t walk_speed;
     uint16_t vision_range;
     uint16_t patrol_range;
@@ -91,10 +98,14 @@ static const GroundEnemyConfig s_ground_enemy_configs[] = {
         .weapon_type = WEAPON_TYPE_PROJECTILE,
         .body_w = 32,
         .body_h = 64,
+        .distance_control = 1,
+        .preferred_min_distance = 56,
+        .preferred_max_distance = 88,
+        .attack_windup_frames = 10,
         .walk_speed = 1,
-        .vision_range = 100,
+        .vision_range = 128,
         .patrol_range = 64,
-        .hp = 11,
+        .hp = 4,
         .damage = 2,
         .exp = 10,
         .walk_anim_speed = 16,
@@ -119,10 +130,13 @@ static const GroundEnemyConfig s_ground_enemy_configs[] = {
         .weapon_type = WEAPON_TYPE_ATTACHED,
         .body_w = 32,
         .body_h = 64,
+        .distance_control = 0,
+        .attack_windup_frames = 8,
+        .melee_lunge_speed = 2,
         .walk_speed = 1,
-        .vision_range = 32,
+        .vision_range = 128,
         .patrol_range = 64,
-        .hp = 12,
+        .hp = 4,
         .damage = 4,
         .exp = 15,
         .walk_anim_speed = 18,
@@ -147,10 +161,15 @@ static const GroundEnemyConfig s_ground_enemy_configs[] = {
         .weapon_type = WEAPON_TYPE_ATTACHED,
         .body_w = 32,
         .body_h = 48,
+        .distance_control = 1,
+        .preferred_min_distance = 24,
+        .preferred_max_distance = 40,
+        .attack_windup_frames = 10,
+        .melee_lunge_speed = 3,
         .walk_speed = 1,
-        .vision_range = 32,
+        .vision_range = 192,
         .patrol_range = 64,
-        .hp = 12,
+        .hp = 10,
         .damage = 4,
         .exp = 15,
         .walk_anim_speed = 18,
@@ -171,10 +190,15 @@ static const GroundEnemyConfig s_ground_enemy_configs[] = {
         .weapon_type = WEAPON_TYPE_ATTACHED,
         .body_w = 64,
         .body_h = 48,
+        .distance_control = 1,
+        .preferred_min_distance = 40,
+        .preferred_max_distance = 64,
+        .attack_windup_frames = 12,
+        .melee_lunge_speed = 3,
         .walk_speed = 1,
-        .vision_range = 40,
+        .vision_range = 192,
         .patrol_range = 64,
-        .hp = 12,
+        .hp = 10,
         .damage = 4,
         .exp = 15,
         .walk_anim_speed = 20,
@@ -238,11 +262,189 @@ static void ground_enemy_animate_attack(Enemy *enemy, const GroundEnemyConfig *c
     if (enemy->anim.current_frame >= config->attack_first_frame + config->attack_frame_count)
     {
         enemy->state = GROUND_ENEMY_STATE_WALKING;
+        enemy->combat_state = GROUND_ENEMY_COMBAT_POSITIONING;
         enemy->attack_cooldown_timer = config->attack_cooldown;
         enemy->anim.current_frame = 0;
         enemy->anim.anim_timer = 0;
+        enemy->attack_timer = 0;
         enemy->weapon_fired = 0;
     }
+}
+
+static void ground_enemy_begin_attack(
+    Enemy *enemy,
+    const GroundEnemyConfig *config,
+    int32_t dx)
+{
+    enemy->state = GROUND_ENEMY_STATE_ATTACKING;
+    enemy->direction = dx >= 0 ? 1 : 0;
+    enemy->velocity_x = 0;
+    enemy->attack_timer = 0;
+    enemy->anim.anim_timer = 0;
+
+    if (config->distance_control)
+    {
+        enemy->combat_state = GROUND_ENEMY_COMBAT_POSITIONING;
+        enemy->anim.current_frame = 0;
+        enemy->anim.anim_speed = config->walk_anim_speed;
+    }
+    else if (config->weapon_type == WEAPON_TYPE_ATTACHED &&
+             config->melee_lunge_speed > 0)
+    {
+        enemy->combat_state = GROUND_ENEMY_COMBAT_WINDUP;
+        enemy->anim.current_frame = 0;
+        enemy->anim.anim_speed = config->walk_anim_speed;
+    }
+    else
+    {
+        enemy->combat_state = GROUND_ENEMY_COMBAT_STRIKE;
+        enemy->anim.current_frame = config->attack_first_frame;
+        enemy->anim.anim_speed = config->attack_anim_speed;
+    }
+}
+
+static uint8_t ground_enemy_can_step(
+    const Enemy *enemy,
+    const DynamicLevel *level,
+    int32_t step,
+    uint8_t body_w,
+    uint8_t body_h)
+{
+    if (!level)
+        return 1;
+
+    int32_t x = enemy->x;
+    int32_t y = enemy->y;
+    int32_t vx = step;
+    int32_t vy = 1;
+    bool grounded = false;
+
+    level_resolve_entity_collision(
+        level,
+        &x,
+        &y,
+        &vx,
+        &vy,
+        body_w,
+        body_h,
+        -1,
+        &grounded);
+
+    return grounded && vx != 0;
+}
+
+static void ground_enemy_update_attack(
+    Enemy *enemy,
+    const GroundEnemyConfig *config,
+    int32_t dx,
+    const DynamicLevel *level)
+{
+    int32_t distance = ground_enemy_abs(dx);
+
+    if (enemy->combat_state == GROUND_ENEMY_COMBAT_STRIKE)
+    {
+        enemy->combat_state = GROUND_ENEMY_COMBAT_STRIKE;
+
+        if (config->weapon_type == WEAPON_TYPE_PROJECTILE ||
+            enemy->attack_timer >= GROUND_ENEMY_POSITION_STEP_FRAMES)
+        {
+            enemy->velocity_x = 0;
+        }
+        else
+        {
+            int32_t lunge_speed = enemy->direction
+                ? config->melee_lunge_speed
+                : -config->melee_lunge_speed;
+
+            if (ground_enemy_can_step(
+                    enemy,
+                    level,
+                    lunge_speed,
+                    config->body_w,
+                    config->body_h))
+            {
+                enemy->velocity_x = (int16_t)lunge_speed;
+            }
+            else
+            {
+                enemy->velocity_x = 0;
+            }
+        }
+
+        enemy->attack_timer++;
+        ground_enemy_animate_attack(enemy, config);
+        return;
+    }
+
+    enemy->direction = dx >= 0 ? 1 : 0;
+    if (enemy->combat_state == GROUND_ENEMY_COMBAT_WINDUP)
+    {
+        enemy->velocity_x = 0;
+        enemy->attack_timer++;
+
+        if (enemy->attack_timer >= config->attack_windup_frames)
+        {
+            enemy->combat_state = GROUND_ENEMY_COMBAT_STRIKE;
+            enemy->attack_timer = 0;
+            enemy->anim.current_frame =
+                config->attack_first_frame;
+            enemy->anim.anim_timer = 0;
+            enemy->anim.anim_speed =
+                config->attack_anim_speed;
+        }
+        return;
+    }
+
+    int8_t position_direction = 0;
+    if (distance < config->preferred_min_distance)
+        position_direction = enemy->direction ? -1 : 1;
+    else if (distance > config->preferred_max_distance)
+        position_direction = enemy->direction ? 1 : -1;
+
+    if (position_direction == 0)
+    {
+        enemy->combat_state = GROUND_ENEMY_COMBAT_WINDUP;
+        enemy->velocity_x = 0;
+        enemy->attack_timer = 0;
+        enemy->anim.anim_timer = 0;
+        enemy->anim.current_frame = 0;
+        return;
+    }
+
+    uint16_t step_cycle =
+        GROUND_ENEMY_POSITION_STEP_FRAMES +
+        GROUND_ENEMY_POSITION_PAUSE_FRAMES;
+
+    if ((enemy->attack_timer % step_cycle) <
+        GROUND_ENEMY_POSITION_STEP_FRAMES)
+    {
+        int32_t step =
+            position_direction * config->walk_speed;
+
+        if (ground_enemy_can_step(
+                enemy,
+                level,
+                step,
+                config->body_w,
+                config->body_h))
+        {
+            enemy->velocity_x = (int16_t)step;
+            ground_enemy_animate_walk(enemy, config);
+        }
+        else
+        {
+            enemy->combat_state =
+                GROUND_ENEMY_COMBAT_WINDUP;
+            enemy->velocity_x = 0;
+            enemy->attack_timer = 0;
+        }
+    }
+    else
+    {
+        enemy->velocity_x = 0;
+    }
+
+    enemy->attack_timer++;
 }
 
 uint8_t ground_enemy_init(EnemyType type)
@@ -308,6 +510,8 @@ void ground_enemy_setup(Enemy *enemy, EnemyType type, int32_t x, int32_t y)
     enemy->level = config->level;
     enemy->invulnerable_timer = 0;
     enemy->attack_cooldown_timer = 0;
+    enemy->combat_state = GROUND_ENEMY_COMBAT_POSITIONING;
+    enemy->attack_timer = 0;
     enemy->respawn_timer = 0;
     enemy->hit_this_attack = 0;
     enemy->category = ENEMY_CATEGORY_NORMAL;
@@ -365,17 +569,15 @@ void ground_enemy_update(Enemy *enemy, int32_t many_x, int32_t many_y)
 
     if (enemy->state == GROUND_ENEMY_STATE_ATTACKING)
     {
-        enemy->velocity_x = 0;
-        ground_enemy_animate_attack(enemy, config);
+        ground_enemy_update_attack(
+            enemy,
+            config,
+            dx,
+            level);
     }
     else if (many_in_sight && enemy->attack_cooldown_timer == 0)
     {
-        enemy->state = GROUND_ENEMY_STATE_ATTACKING;
-        enemy->direction = dx >= 0 ? 1 : 0;
-        enemy->velocity_x = 0;
-        enemy->anim.current_frame = config->attack_first_frame;
-        enemy->anim.anim_timer = 0;
-        enemy->anim.anim_speed = config->attack_anim_speed;
+        ground_enemy_begin_attack(enemy, config, dx);
     }
     else
     {
