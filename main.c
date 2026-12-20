@@ -22,8 +22,8 @@
 static void continue_progress(uint8_t *currentLevel, uint8_t *currentRoom)
 {
 	MANY_OBJECT *many_ptr = many_get_instance();
-	*currentLevel = 2;
-    *currentRoom = 8;
+	*currentLevel = 3;
+    *currentRoom = 2;
 	many_reset_spawn();
 	many_ptr->hp = many_ptr->max_hp;
 	many_ptr->mp = many_ptr->max_mp;
@@ -44,7 +44,7 @@ static void reset_progress(uint8_t *currentLevel, uint8_t *currentRoom)
 int main()
 {
 	/* Mostrar el logotipo de la compania solo al iniciar el juego. */
-	splash_screen_display();
+	// splash_screen_display();
 
 	int dummy;
 	// Usa la dirección de memoria en el stack como semilla

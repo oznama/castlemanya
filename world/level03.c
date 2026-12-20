@@ -13,39 +13,35 @@ void level_03_builder(uint8_t currentRoom, DynamicLevel *level, const LevelTheme
     //     }
     // }
 
-    if (currentRoom == 1)
+    switch (currentRoom)
     {
+        case 1: 
+            break;
+        case 2: // 45 x 60
 
-    }
-    else if (currentRoom == 2)
-    {
-        // int first = level->height - 3;
-        // int aux[first];
-        // for (int i = 0; i<first; i++){
-        //     aux[i] = 3 + i;
-        // }
-        // for (int i = first - 1; i>0; i-=5) {
-        //     if ( i % 2 == 0) {
-        //         level_add_stairway(level, theme, 0, aux[i], 5, 1, 3, 4, 1, 1, STAIRWAY_LEFT);
-        //     } else {
-        //         level_add_stairway(level, theme, level->width - 2, aux[i], 5, 1, 3, 4, 1, 1, STAIRWAY_RIGHT); 
-        //     }
-        // }
-        uint16_t h = level->height - 2;
-        uint16_t s = 6;
-        level_add_stairway(level, theme, level->width - 2, h, 3, 1, s, 5, 0, 0, STAIRWAY_RIGHT);
-        h = h - s - 3;
-        s = 3;
-        level_add_stairway(level, theme, 2, h, 9, 1, s, 5, 1, 1, STAIRWAY_LEFT);
-        h = h - s - 3;
-        level_add_stairway(level, theme, level->width - 2, h, 8, 1, s, 5, 1, 1, STAIRWAY_RIGHT);
-        h = h - s - 3;
-        level_add_stairway(level, theme, 2, h, 9, 1, s, 5, 1, 1, STAIRWAY_LEFT);
-        h = h - s - 3;
-        level_add_stairway(level, theme, level->width - 2, h, 8, 1, s, 5, 1, 1, STAIRWAY_RIGHT);
+            level_add_wall(level, 10, level->height - 46, level->width - 12, 4, theme->filled_tile, 1, theme->hillf_tile, 1, theme->hillb_tile);
 
-    }
-    else if (currentRoom == LEVEL_03_ROOMS)
-    {
+            level_add_platform(level, 2, level->height - 46, 5, theme->pltfrml_tile, theme->pltfrmf_tile, theme->pltfrmr_tile, 1);
+            level_add_platform(level, 2, level->height - 42, 3, theme->pltfrml_tile, theme->pltfrmf_tile, theme->pltfrmr_tile, 1);
+            level_add_platform(level, 2, level->height - 38, 3, theme->pltfrml_tile, theme->pltfrmf_tile, theme->pltfrmr_tile, 1);
+
+            level_add_wall(level, 2, level->height - 34, level->width - 12, 5, theme->filled_tile, 1, theme->hillf_tile, 1, theme->hillb_tile);
+
+            level_add_platform(level, level->width - 8, level->height - 30, 6, theme->pltfrml_tile, theme->pltfrmf_tile, theme->pltfrmr_tile, 1);
+            level_add_platform(level, level->width - 5, level->height - 27, 3, theme->pltfrml_tile, theme->pltfrmf_tile, theme->pltfrmr_tile, 1);
+
+            level_add_stairway(level, theme, 2, level->height - 16, 3, 1, 3, 3, 0, 0, STAIRWAY_LEFT);
+            level_add_stairway(level, theme, level->width - 2, level->height - 19, 3, 1, 3, 6, 0, 0, STAIRWAY_RIGHT);
+
+            level_add_stairway(level, theme, level->width / 2, level->height - 11, 3, 1, 3, 3, 0, 0, STAIRWAY_RIGHT);
+            level_add_stairway(level, theme, level->width / 2, level->height - 11, 3, 1, 3, 10, 0, 0, STAIRWAY_LEFT);
+
+            level_add_platform(level, 5, level->height - 8, 6, theme->pltfrml_tile, theme->pltfrmf_tile, theme->pltfrmr_tile, 1);
+            
+            level_add_wall(level, 2, level->height - 4, 41, 5, theme->filled_tile, 1, theme->hillf_tile, 1, theme->hillb_tile);
+            
+            break;
+        case LEVEL_03_ROOMS:
+            break;
     }
 }

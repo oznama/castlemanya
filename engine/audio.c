@@ -202,19 +202,21 @@ static uint8_t audio_xa_vblank_registered;
  *   canal 2 -> pista 3: nivel 1 (104 s), loop desde el segundo 43
  *   canal 3 -> pista 4: nivel 2 (166 s), loop desde el inicio
  *   canal 4 -> pista 5: nivel 2, sala 6 (122 s), loop desde el segundo 26
+ *   canal 5 -> pista 6: nivel 3 (105 s), loop desde el segundo 22
  * Loop ms = 0xFFFFFFFF indica una pista que no se repite: al agotarse se
  * detiene la reproduccion en lugar de reiniciarse. */
-#define AUDIO_XA_DURATION_COUNT 5
+#define AUDIO_XA_DURATION_COUNT 6
 #define AUDIO_XA_NO_LOOP 0xffffffffu
 #define AUDIO_XA_STRIDE 8
 static const uint32_t audio_xa_duration_ms[AUDIO_XA_DURATION_COUNT] =
-    { 46000u, 9000u, 104000u, 166000u, 122000u };
+    { 46000u, 9000u, 104000u, 166000u, 122000u, 105000u };
 static const uint32_t audio_xa_loop_ms[AUDIO_XA_DURATION_COUNT] =
     { AUDIO_XA_MENU_LOOP_SECOND * 1000u,
       AUDIO_XA_NO_LOOP,
       AUDIO_XA_LEVEL1_LOOP_SECOND * 1000u,
       AUDIO_XA_LEVEL2_LOOP_SECOND * 1000u,
-      AUDIO_XA_LEVEL2_ROOM6_LOOP_SECOND * 1000u };
+      AUDIO_XA_LEVEL2_ROOM6_LOOP_SECOND * 1000u,
+      AUDIO_XA_LEVEL3_LOOP_SECOND * 1000u };
 
 static void audio_xa_vblank(void)
 {
@@ -557,6 +559,8 @@ static uint8_t audio_channel_for_room(uint8_t level, uint8_t room)
         if (room == 7 && audio_iori_not_defeated())
             return AUDIO_XA_LEVEL2_ROOM7_CHANNEL;
         return AUDIO_XA_LEVEL2_CHANNEL;
+    case 3:
+        return AUDIO_XA_LEVEL3_CHANNEL;
     default:
         return 0xff;
     }

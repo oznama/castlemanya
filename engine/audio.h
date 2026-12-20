@@ -48,12 +48,14 @@ typedef enum
 #define AUDIO_XA_LEVEL1_CHANNEL 2
 #define AUDIO_XA_LEVEL2_CHANNEL 3
 #define AUDIO_XA_LEVEL2_ROOM7_CHANNEL 4
+#define AUDIO_XA_LEVEL3_CHANNEL 5
 
 /* Segundo opcional desde el que se reinicia cada loop; 0 = desde el inicio. */
 #define AUDIO_XA_MENU_LOOP_SECOND 0
 #define AUDIO_XA_LEVEL1_LOOP_SECOND 43
 #define AUDIO_XA_LEVEL2_LOOP_SECOND 0
 #define AUDIO_XA_LEVEL2_ROOM6_LOOP_SECOND 26
+#define AUDIO_XA_LEVEL3_LOOP_SECOND 22
 
 /* Multiplicadores en punto fijo (donde 256 equivale a 1.0x) */
 // #define SPEED_0_25X  64   /* 256 * 0.25 */

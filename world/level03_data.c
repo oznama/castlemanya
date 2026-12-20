@@ -26,23 +26,31 @@ const LEVEL_WORLD level03_data = {
                 },
 				.skip_border = {
 					.wall_right_openings = {
-						{ .start = 7, .size = 5, .active = 1 }
+						{ .start = 7, .size = 5, .active = 1, .target_room = 2, .target_x = 20, .target_y = 512 }
 					},
 					.wall_right_openings_count = 1
 				}
 			},
 			[1] = {
-				.width_tiles = 30, .height_tiles = 40, .level_orientation = LEVEL_HORIZONTAL,
+				.width_tiles = 45, .height_tiles = 55, .level_orientation = LEVEL_HORIZONTAL,
 				.skip_border = {
+					.skip_floor = 1,
 					.wall_left_openings = {
-						{ .start = 32, .size = 5, .active = 1 }
+						{ .start = 30, .size = 5, .active = 1 }
 					},
 					.wall_left_openings_count = 1,
 					.wall_right_openings = {
-						{ .start = 1, .size = 5, .active = 1 },
+						{ .start = 4, .size = 5, .active = 1 },
+						{ .start = 46, .size = 5, .active = 1 },
 					},
-					.wall_right_openings_count = 1
-				}
+					.wall_right_openings_count = 2
+				},
+				.enemies = {
+					[0] = {.type = ENEMY_SOLDIER_LANCE, .active = 1, .x = 350, .y = 96},
+					[1] = {.type = ENEMY_SOLDIER_LANCE, .active = 1, .x = 350, .y = 288},
+                    [2] = {.type = ENEMY_MERMAN, .active = 1, .x = 250, .y = 832},
+                    [3] = {.type = ENEMY_MERMAN, .active = 1, .x = 500, .y = 832},
+                },
 			},
 			[2] = {
 				.width_tiles = 40, .height_tiles = 15, .level_orientation = LEVEL_HORIZONTAL,

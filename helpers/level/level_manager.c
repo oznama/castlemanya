@@ -16,6 +16,7 @@
 
 #include "../../world/level01.h"
 #include "../../world/level02.h"
+#include "../../world/level03.h"
 #include "../../world/level07.h"
 #include "../../gameplay/event_system.h"
 
@@ -905,6 +906,9 @@ void level_draw(uint8_t currentLevel, uint8_t currentRoom, DynamicLevel *level, 
         break;
 	case 2:
 		level_02_builder(currentRoom, level, theme);
+		break;
+    case 3:
+		level_03_builder(currentRoom, level, theme);
 		break;
     case 7:
         level_07_builder(currentRoom, level, theme);

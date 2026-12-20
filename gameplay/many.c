@@ -73,7 +73,7 @@ void many_render_face(int32_t x, int32_t y)
 #define WHIP_SPRITE_U 192
 #define WHIP_BASE_SPRITE_V 144
 #define WHIP_VAMPIRE_KILLER_SPRITE_V 160
-#define WHIP_SPRITE_HEIGHT 5
+#define WHIP_SPRITE_HEIGHT 6
 #define WHIP_HIT_EFFECT_U 192
 #define WHIP_HIT_EFFECT_V 176
 #define WHIP_HIT_EFFECT_SIZE 16
@@ -142,6 +142,9 @@ MANY_OBJECT many = {
         [MANY_STATE_HIGHJUMP] = {.w = 32, .h = 64, .u = 32, .v = 128, .current_frame = 0, .total_frames = 1, .anim_timer = 0, .anim_speed = 1, .anim_dir = 1},
         [MANY_STATE_DIED] = {.w = 64, .h = 64, .u = 0, .v = 0, .current_frame = 0, .total_frames = 10, .anim_timer = 0, .anim_speed = 8, .anim_dir = 1}
     },
+    .reliq = {
+        .has_high_jump = 1
+    }
 };
 
 void many_change_state(ManyState new_state);
@@ -221,7 +224,7 @@ static uint8_t many_whip_active_rect(
     int8_t vk = many.reliq.has_vampire_killer;
     int32_t origin_x = base_x + MANY_COLLISION_WIDTH + facing * 8;
     int32_t segment_x = facing > 0 ? origin_x + 16 : origin_x - (vk ? 94 : 78);
-    int32_t segment_w = vk ? 64 : 48;
+    int32_t segment_w = vk ? 65 : 49;
     int32_t segment_y = many.current_state == MANY_STATE_ATTACK ? base_y + 7 : base_y + 19;
 
     if (out_facing) *out_facing = facing;
