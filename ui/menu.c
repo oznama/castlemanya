@@ -40,7 +40,11 @@ GameState menu_display()
     CD_TEXTURE image_texture;
     cd_load_image("\\ASSETS\\IMG\\MAINMENU.TIM", &image_texture);
     CD_TEXTURE image_right_texture = image_texture;
-    image_right_texture.image_x += 256;
+    if (cd_texture_advance_x(&image_right_texture, 256) != 0)
+    {
+        printf("Error: formato no compatible en MAINMENU.TIM\n");
+        return GAME_STATE_MENU;
+    }
 
     CD_TEXTURE logo_texture;
     cd_load_image("\\ASSETS\\IMG\\LOGO.TIM", &logo_texture);

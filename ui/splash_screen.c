@@ -22,15 +22,13 @@ void splash_screen_display(void)
 		return;
 	}
 
-	if ((logo_texture.mode & 3) != 2)
-	{
-		printf("Error: Osos-dormidos-logo.tim debe usar color de 16 bits\n");
-		return;
-	}
-
 	/* La imagen de 320 px cruza el limite de 256 px de una pagina de textura. */
 	CD_TEXTURE logo_right_texture = logo_texture;
-	logo_right_texture.image_x += 256;
+	if (cd_texture_advance_x(&logo_right_texture, 256) != 0)
+	{
+		printf("Error: formato no compatible en Osos-dormidos-logo.tim\n");
+		return;
+	}
 
 	for (uint16_t frame = 0; frame < SPLASH_SCREEN_DURATION_FRAMES; frame++)
 	{

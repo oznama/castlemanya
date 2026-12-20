@@ -25,6 +25,9 @@ void loader_show(void)
     loader_texture.mode = tim.mode;
     loader_texture.image_x = tim.prect->x;
     loader_texture.image_y = tim.prect->y;
+    loader_texture.image_width =
+        (uint16_t)(tim.prect->w * cd_texture_pixels_per_vram_word(&loader_texture));
+    loader_texture.image_height = tim.prect->h;
     loader_texture.clut_x = (tim.mode & 0x8) ? tim.crect->x : 0;
     loader_texture.clut_y = (tim.mode & 0x8) ? tim.crect->y : 0;
 

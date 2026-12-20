@@ -38,6 +38,10 @@ uint8_t many_load_face(void)
     s_many_face_texture.mode = tim.mode;
     s_many_face_texture.image_x = tim.prect->x;
     s_many_face_texture.image_y = tim.prect->y;
+    s_many_face_texture.image_width =
+        (uint16_t)(tim.prect->w *
+                   cd_texture_pixels_per_vram_word(&s_many_face_texture));
+    s_many_face_texture.image_height = tim.prect->h;
     s_many_face_texture.clut_x = (tim.mode & 0x8) ? tim.crect->x : 0;
     s_many_face_texture.clut_y = (tim.mode & 0x8) ? tim.crect->y : 0;
     s_many_face_loaded = 1;

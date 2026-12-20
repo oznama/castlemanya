@@ -1,7 +1,7 @@
 #include "level_config.h"
 
 const LEVEL_WORLD level03_data = {
-        .tilename = "TLSTENT", .bgname = {"BGENT1", "BGENT2", "BGENT3", "BGENT4"},
+        .tilename = "TLSTENT", .bgname = {"BGENT"},
         .enter_door = {
 			.x = 28, .y = 111, .rotateu = 0, .open = 0, .active = 1,
 			.target_level = 1, .target_room = 4, .target_x = 566, .target_y = 144

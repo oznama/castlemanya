@@ -57,18 +57,13 @@ Estado actual de salas por nivel (`.rooms`):
 
 | Nivel | Tileset | Fondos | Rooms | Builder procedural |
 |---|---|---|---|---|
-| 1 | TLSTEXT | BGEXT, BGCVRNG | 4 | `level_01_builder` |
-| 2 | TLSTEXT | BGCVRNG | 7 | `level_02_builder` |
-| 3 | TLSTENT | BGENT1..4 | 3 | — |
-| 4 | TLSTCSHW | BGCSTHW1..4 | 1 | — |
-| 5 | TLSTCAS | BGCASTLE | 1 | — |
-| 6 | TLSTCLD | BGCOLD | 1 | — |
-| 7 | TLSTGRN | BGGROUND | 2 | `level_07_builder` |
-| 8 | TLSTCAS | BGCASTLE | 1 | — |
+| 1 | TLSTEXT | BGEXT | 4 | `level_01_builder` |
+| 2 | TLSTEXT | BGEXT | 8 | `level_02_builder` |
+| 3 | TLSTENT | BGENT | 3 | `level_03_builder` |
+| 4–8 | — | — | 0 | — |
 
-`level_draw()` (en `level_manager.c`) hace el despacho por nivel: llama a
-`level_01_builder`, `level_02_builder` o `level_07_builder` según `currentLevel`; los
-demás niveles solo tienen la base generada por el perímetro.
+`level_draw()` (en `level_manager.c`) hace el despacho por nivel. Los niveles
+4–8 están deshabilitados hasta que se incorporen sus assets y configuración.
 
 ## 3. De configuración a mundo: `level_manager_load_room()`
 

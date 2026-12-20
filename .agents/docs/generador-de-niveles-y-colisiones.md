@@ -151,14 +151,23 @@ está en `MANY_STATE_DIED`, en cuyo caso no se mueve la cámara) antes de render
 1. **Relleno de fondo con tile** (si `use_bg_tile`): cuando no hay fondos o hay 1–2, dibuja
    el tile de fondo (`bg_tile`) en la zona inferior de la pantalla (`render_background_tile_fill`).
 2. **Imágenes de fondo** (`render_background_row`) con parallax horizontal:
-   - Imagen de 128×128 px repetida a lo ancho.
+   - Cada imagen se repite a lo ancho usando sus dimensiones reales (`image_width`,
+     `image_height`). Las dimensiones se conservan al cargar el TIM y se convierten
+     de words de VRAM a píxeles según el modo de color.
+   - Los assets de nivel usan TIM de 4bpp. El desplazamiento U dentro de su
+     TPage se deriva de `image_x` y del modo TIM; no debe asumirse que un word
+     de VRAM equivale siempre a un píxel.
+   - Las CLUT embebidas de los tilesets/fondos pueden compartir coordenadas.
+     `level_manager` las carga en slots separados de 16 words desde
+     `(0, 480)` para que una carga no sobrescriba la paleta anterior.
    - `scroll_x = camera.x * parallax_q8 >> 8`; `parallax_q8` es 64 (1/4 de velocidad) o
      128 (1/2).
    - Según `background_count`:
      - 1: una fila en `y=0`, parallax 64.
-     - 2: fila 0 (bg 0, parallax 64) y fila 128 (bg 1, parallax 64).
-     - 3: fila 0 alternando bg 0/1 (parallax 64) y fila 128 con bg 2 (parallax 128).
-     - 4: fila 0 alternando bg 0/2 y fila 128 alternando bg 1/3, parallax 128.
+     - 2: bg 0 en `y=0` y bg 1 inmediatamente debajo según el alto real de bg 0.
+     - 3: fila superior alternando bg 0/1 (parallax 64) y bg 2 debajo del mayor
+       alto de la fila superior (parallax 128).
+     - Se ignoran configuraciones con 4 fondos o más.
    - El origen UV se calcula con `background_uv_origin` a partir de `CD_TEXTURE` (`image_x`,
      `image_y`, modo).
 3. **Tiles visibles** (frustum culling): calcula `start_col..end_col` y `start_row..end_row`

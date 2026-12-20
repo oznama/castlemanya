@@ -660,22 +660,10 @@ static int background_uv_origin(
     uint8_t *u,
     uint8_t *v)
 {
-    uint32_t pixels_per_word;
+    uint8_t pixels_per_word = cd_texture_pixels_per_vram_word(texture);
 
-    switch (texture->mode & 3)
-    {
-    case 0:
-        pixels_per_word = 4;
-        break;
-    case 1:
-        pixels_per_word = 2;
-        break;
-    case 2:
-        pixels_per_word = 1;
-        break;
-    default:
+    if (pixels_per_word == 0)
         return 0;
-    }
 
     *u = (uint8_t)((texture->image_x & 63u) * pixels_per_word);
     *v = (uint8_t)(texture->image_y & 255u);
@@ -689,38 +677,49 @@ static void render_background_row(
     int32_t y,
     uint16_t parallax_x_q8)
 {
-    const int32_t image_width = 128;
-    const int32_t image_height = 128;
-
     int32_t scroll_x =
         (int32_t)(((int64_t)level->camera.x * parallax_x_q8) >> 8);
-    int32_t first_tile = scroll_x / image_width;
-    int32_t offset_x = scroll_x % image_width;
+    uint32_t first_width = level->background[first_index].image_width;
+    uint32_t alternate_width = alternate_index >= 0
+        ? level->background[(uint8_t)alternate_index].image_width
+        : 0;
 
-    for (int32_t x = -offset_x, tile = 0;
-         x < level->camera.viewport_w;
-         x += image_width, tile++)
+    if (first_width == 0 || (alternate_index >= 0 && alternate_width == 0))
+        return;
+
+    uint32_t cycle_width = first_width + alternate_width;
+    int32_t cycle_offset = (int32_t)(scroll_x % cycle_width);
+    uint8_t sequence_index = alternate_index >= 0 &&
+        cycle_offset >= (int32_t)first_width;
+    int32_t x = sequence_index == 0
+        ? -cycle_offset
+        : -((int32_t)(cycle_offset - first_width));
+
+    while (x < level->camera.viewport_w)
     {
-        uint8_t texture_index = first_index;
-
-        if (alternate_index >= 0 && ((first_tile + tile) & 1))
-            texture_index = (uint8_t)alternate_index;
-
+        uint8_t texture_index = sequence_index == 0
+            ? first_index
+            : (uint8_t)alternate_index;
+        CD_TEXTURE texture = level->background[texture_index];
+        int32_t image_width = texture.image_width;
         int32_t draw_width = image_width;
+        uint8_t u, v;
+
         if (x + draw_width > level->camera.viewport_w)
             draw_width = level->camera.viewport_w - x;
-
-        CD_TEXTURE texture = level->background[texture_index];
-        uint8_t u, v;
 
         if (!background_uv_origin(&texture, &u, &v))
             return;
 
         render_poly_ft4_z(
             texture,
-            x, y, (uint32_t)draw_width, (uint32_t)image_height,
+            x, y, (uint32_t)draw_width, texture.image_height,
             u, v, 128, 128, 128,
             0, 0, Z_BG_IMG);
+
+        x += image_width;
+        if (alternate_index >= 0)
+            sequence_index ^= 1u;
     }
 }
 
@@ -757,6 +756,17 @@ void level_render(const DynamicLevel *level)
 
     if (level->use_bg_tile)
     {
+        uint32_t background_height = 0;
+
+        if (level->background_count > 0)
+        {
+            for (uint8_t i = 0; i < level->background_count; i++)
+            {
+                if (level->background[i].image_height > background_height)
+                    background_height = level->background[i].image_height;
+            }
+        }
+
         if (level->background_count == 0)
         {
             render_background_tile_fill(level, 0);
@@ -764,7 +774,14 @@ void level_render(const DynamicLevel *level)
         else if (level->background_count == 1 ||
                 level->background_count == 2)
         {
-            render_background_tile_fill(level, 128);
+            if (level->background_count == 2)
+            {
+                background_height =
+                    (uint32_t)level->background[0].image_height +
+                    level->background[1].image_height;
+            }
+
+            render_background_tile_fill(level, (int32_t)background_height);
         }
     }
 
@@ -779,18 +796,25 @@ void level_render(const DynamicLevel *level)
 
         case 2:
             render_background_row(level, 0, -1, 0, 64);
-            render_background_row(level, 1, -1, 128, 64);
+            render_background_row(
+                level,
+                1,
+                -1,
+                level->background[0].image_height,
+                64);
             break;
 
         case 3:
-            render_background_row(level, 0, 1, 0, 64);
-            render_background_row(level, 2, -1, 128, 128);
-            break;
+        {
+            int32_t lower_y = level->background[0].image_height;
 
-        case 4:
-            render_background_row(level, 0, 2, 0, 128);
-            render_background_row(level, 1, 3, 128, 128);
+            if (level->background[1].image_height > lower_y)
+                lower_y = level->background[1].image_height;
+
+            render_background_row(level, 0, 1, 0, 64);
+            render_background_row(level, 2, -1, lower_y, 128);
             break;
+        }
 
         default:
             break;

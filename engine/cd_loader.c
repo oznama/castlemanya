@@ -57,10 +57,19 @@ static int cd_read_file_to_buffer(const char *path, int *out_file_size)
 	return 0;
 }
 
-int cd_load_image(const char *path, CD_TEXTURE *texture)
+static int cd_load_image_internal(
+	const char *path,
+	CD_TEXTURE *texture,
+	int override_clut,
+	uint16_t clut_x,
+	uint16_t clut_y)
 {
 	TIM_IMAGE tim;
+	RECT clut_rect;
 	int read_status;
+
+	if (!texture)
+		return -1;
 
 	read_status = cd_read_file_to_buffer(path, 0);
 	if (read_status != 0)
@@ -75,16 +84,77 @@ int cd_load_image(const char *path, CD_TEXTURE *texture)
 
 	if (tim.mode & 0x8)
 	{
-		LoadImage(tim.crect, tim.caddr);
+		clut_rect = *tim.crect;
+		if (override_clut)
+		{
+			clut_rect.x = clut_x;
+			clut_rect.y = clut_y;
+		}
+
+		LoadImage(&clut_rect, tim.caddr);
 		DrawSync(0);
 	}
 
 	texture->mode = tim.mode;
 	texture->image_x = tim.prect->x;
 	texture->image_y = tim.prect->y;
+	texture->image_width =
+		(uint16_t)(tim.prect->w * cd_texture_pixels_per_vram_word(texture));
+	texture->image_height = tim.prect->h;
 	texture->clut_x = (tim.mode & 0x8) ? tim.crect->x : 0;
 	texture->clut_y = (tim.mode & 0x8) ? tim.crect->y : 0;
 
+	return 0;
+}
+
+int cd_load_image(const char *path, CD_TEXTURE *texture)
+{
+	return cd_load_image_internal(path, texture, 0, 0, 0);
+}
+
+int cd_load_image_with_clut(
+	const char *path,
+	CD_TEXTURE *texture,
+	uint16_t clut_x,
+	uint16_t clut_y)
+{
+	int result = cd_load_image_internal(path, texture, 1, clut_x, clut_y);
+
+	if (result == 0 && (texture->mode & 0x8))
+	{
+		texture->clut_x = clut_x;
+		texture->clut_y = clut_y;
+	}
+
+	return result;
+}
+
+uint8_t cd_texture_pixels_per_vram_word(const CD_TEXTURE *texture)
+{
+	if (!texture)
+		return 0;
+
+	switch (texture->mode & 3)
+	{
+	case 0:
+		return 4;
+	case 1:
+		return 2;
+	case 2:
+		return 1;
+	default:
+		return 0;
+	}
+}
+
+int cd_texture_advance_x(CD_TEXTURE *texture, uint32_t pixels)
+{
+	uint8_t pixels_per_word = cd_texture_pixels_per_vram_word(texture);
+
+	if (!pixels_per_word || pixels % pixels_per_word != 0)
+		return -1;
+
+	texture->image_x = (uint16_t)(texture->image_x + pixels / pixels_per_word);
 	return 0;
 }
 

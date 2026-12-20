@@ -157,11 +157,11 @@ void oziel_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
             if (frame >= enemy->anim.total_frames)
                 frame = enemy->anim.total_frames - 1;
 
-            /* 4bpp: 64 VRAM words per 256-pixel TPage, two 128px frames each. */
             uint32_t frame_x = frame * w;
+            uint32_t page_x = (frame_x / 256u) * 256u;
 
-            attack_tim.image_x =
-                (uint16_t)(s_tim_oziel_attack.image_x + (frame_x / 256u) * 64u);
+            if (cd_texture_advance_x(&attack_tim, page_x) != 0)
+                return;
             u = (uint8_t)(frame_x % 256u);
         }
         {

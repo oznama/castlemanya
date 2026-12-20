@@ -38,6 +38,9 @@ static uint8_t s_cached_level = 0;
 #define OPENING_ANIMATION_STEPS 12
 #define OPENING_ANIMATION_TICK_FRAMES 3
 #define OPENING_REQUESTS_MAX ((LEVEL_BORDER_SIDE_WALL_RIGHT + 1) * LEVEL_MAX_OPENINGS)
+#define LEVEL_TEXTURE_CLUT_X 0
+#define LEVEL_TEXTURE_CLUT_Y 480
+#define LEVEL_TEXTURE_CLUT_SLOT_WIDTH 16
 
 typedef struct
 {
@@ -1670,7 +1673,11 @@ int level_manager_load_room(uint8_t currentLevel, uint8_t currentRoom)
         if (strcmp(s_cached_tilename, level_info->tilename) != 0)
         {
             sprintf(buffer, "\\ASSETS\\IMG\\TEXTURES\\TILESETS\\%s.TIM", level_info->tilename);
-            int res = cd_load_image(buffer, &s_tileset_tim);
+            int res = cd_load_image_with_clut(
+                buffer,
+                &s_tileset_tim,
+                LEVEL_TEXTURE_CLUT_X,
+                LEVEL_TEXTURE_CLUT_Y);
             if (res != 0)
             {
                 printf("Error al cargar tileset %s (codigo %d)\n", buffer, res);
@@ -1688,7 +1695,12 @@ int level_manager_load_room(uint8_t currentLevel, uint8_t currentRoom)
                 continue;
 
             sprintf(buffer, "\\ASSETS\\IMG\\TEXTURES\\BCKG\\%s.TIM", level_info->bgname[i]);
-            int result = cd_load_image(buffer, &s_background_tim[s_background_count]);
+            int result = cd_load_image_with_clut(
+                buffer,
+                &s_background_tim[s_background_count],
+                LEVEL_TEXTURE_CLUT_X +
+                    (s_background_count + 1) * LEVEL_TEXTURE_CLUT_SLOT_WIDTH,
+                LEVEL_TEXTURE_CLUT_Y);
             if (result != 0)
             {
                 printf("Error al cargar fondo %s (codigo %d)\n", buffer, result);

@@ -108,9 +108,8 @@ El XML lo procesa `mkpsxiso` vía `psn00bsdk_add_cd_image` en `CMakeLists.txt`. 
       IORI\  IORIBASE.TIM, IORIRUN.TIM, IORIATK.TIM, IORIP1.TIM, IORIP2.TIM,
              IORISFX.TIM, IORIDEF.TIM, IORIFACE.TIM
     TEXTURES\ DOOR.TIM
-      TILESETS\ TLSTENT.TIM, TLSTCSHW.TIM, TLSTCAS.TIM, TLSTCLD.TIM, TLSTEXT.TIM, TLSTGRN.TIM
-      BCKG\   BGENT1..4.TIM, BGCSTHW1..4.TIM, BGCASTLE.TIM, BGCOLD.TIM, BGEXT.TIM,
-              BGGROUND.TIM, BGCVRNG.TIM
+      TILESETS\ TLSTENT.TIM, TLSTEXT.TIM
+      BCKG\   BGENT.TIM, BGEXT.TIM
   SOUNDS\
     MUSIC.XA            (type="xa")
     SFX\ LASH.VAG, LAND.VAG, SCREAM.VAG, LVLP.VAG, MNYPK.VAG, BGDRP.VAG, BURN.VAG, STBPSH.VAG
@@ -130,6 +129,9 @@ El XML lo procesa `mkpsxiso` vía `psn00bsdk_add_cd_image` en `CMakeLists.txt`. 
   (`s_background_tim`, `s_background_count`, `s_cached_level`), y solo lee del CD al cambiar
   de nivel. `level_manager_invalidate_texture_cache()` se llama al inicio de
   `gameplay_main()` para forzar recarga.
+- Los tilesets y fondos actuales son TIM de 4bpp. `level_manager` reubica sus
+  CLUT en slots exclusivos a partir de `(0, 480)`, porque las coordenadas CLUT
+  embebidas en esos archivos coinciden.
 - `door_init()` carga `DOOR.TIM` una vez al inicio de `gameplay_main`.
 - `misc_init()` carga `MANYMISC.TIM` una vez.
 - Cada módulo de enemigo carga su TIM una sola vez con su bandera `*_loaded` (`enemy_system_init`

@@ -29,12 +29,6 @@ void game_over_display(void)
 		return;
 	}
 
-	if ((game_over_texture.mode & 3) != 2)
-	{
-		printf("Error: Game-over.tim debe usar color de 16 bits\n");
-		return;
-	}
-
 	/* Pista 2 de MUSIC.XA: suena una vez y se detiene sola al terminar (sin loop). */
 	audio_stop_music();
 	if (audio_play_game_over_music() != AUDIO_OK)
@@ -44,7 +38,11 @@ void game_over_display(void)
 
 	/* La imagen de 320 px cruza el limite de 256 px de una pagina de textura. */
 	CD_TEXTURE game_over_right_texture = game_over_texture;
-	game_over_right_texture.image_x += 256;
+	if (cd_texture_advance_x(&game_over_right_texture, 256) != 0)
+	{
+		printf("Error: formato no compatible en Game-over.tim\n");
+		return;
+	}
 
 	for (uint16_t frame = 0; frame < GAME_OVER_DURATION_FRAMES; frame++)
 	{
