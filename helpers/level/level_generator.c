@@ -87,6 +87,8 @@ void level_clear(DynamicLevel *level)
     if (!level)
         return;
     memset(level->tiles, 0, sizeof(level->tiles));
+    memset(level->elements, 0, sizeof(level->elements));
+    level->element_count = 0;
 }
 
 void level_set_tile(DynamicLevel *level, uint16_t tx, uint16_t ty, TileTextureDef tile_def)
@@ -430,6 +432,39 @@ void level_add_wall(DynamicLevel *level, uint16_t tx, uint16_t ty, uint16_t widt
             else level_set_tile(level, x, y, hill_tile);
         }
     }
+}
+
+void level_add_element(DynamicLevel *level,
+                       uint16_t tx, uint16_t ty,
+                       uint16_t width_tiles, uint16_t height_tiles,
+                       uint8_t r, uint8_t g, uint8_t b,
+                       uint16_t damage)
+{
+    if (!level || tx >= level->width || ty >= level->height)
+        return;
+    if (width_tiles == 0 || height_tiles == 0)
+        return;
+    if (level->element_count >= LEVEL_MAX_ELEMENTS)
+        return;
+
+    uint16_t max_width = level->width - tx;
+    uint16_t max_height = level->height - ty;
+    if (width_tiles > max_width)
+        width_tiles = max_width;
+    if (height_tiles > max_height)
+        height_tiles = max_height;
+
+    LevelElement *element = &level->elements[level->element_count];
+    element->tx = tx;
+    element->ty = ty;
+    element->width_tiles = width_tiles;
+    element->height_tiles = height_tiles;
+    element->r = r;
+    element->g = g;
+    element->b = b;
+    element->damage = damage;
+    element->active = 1;
+    level->element_count++;
 }
 
 void level_add_stairway(DynamicLevel *level, const LevelThemeTextures *theme,
@@ -803,7 +838,44 @@ void level_render(const DynamicLevel *level)
         }
     }
 
-    /* 3. Renderizar puertas configuradas en el nivel */
+    /* 3. Elementos transparentes sin colision */
+    for (uint8_t i = 0; i < level->element_count; i++)
+    {
+        const LevelElement *element = &level->elements[i];
+        if (!element->active)
+            continue;
+
+        int32_t element_start_col = element->tx;
+        int32_t element_end_col = (int32_t)element->tx + element->width_tiles - 1;
+        int32_t element_start_row = element->ty;
+        int32_t element_end_row = (int32_t)element->ty + element->height_tiles - 1;
+
+        int32_t draw_start_col = start_col > element_start_col ? start_col : element_start_col;
+        int32_t draw_end_col = end_col < element_end_col ? end_col : element_end_col;
+        int32_t draw_start_row = start_row > element_start_row ? start_row : element_start_row;
+        int32_t draw_end_row = end_row < element_end_row ? end_row : element_end_row;
+
+        if (draw_start_col > draw_end_col || draw_start_row > draw_end_row)
+            continue;
+
+        for (int32_t ty = draw_start_row; ty <= draw_end_row; ty++)
+        {
+            for (int32_t tx = draw_start_col; tx <= draw_end_col; tx++)
+            {
+                render_rect_additive_z(
+                    (tx << 4) - cam_x,
+                    (ty << 4) - cam_y,
+                    TILE_SIZE,
+                    TILE_SIZE,
+                    element->r,
+                    element->g,
+                    element->b,
+                    Z_TL_DECOR);
+            }
+        }
+    }
+
+    /* 4. Renderizar puertas configuradas en el nivel */
     for (uint8_t i = 0; i < level->door_count; i++)
     {
         if (level->doors[i].active)
@@ -815,6 +887,43 @@ void level_render(const DynamicLevel *level)
                                  (uint8_t *)&level->doors[i].timer);
         }
     }
+}
+
+uint16_t level_get_element_damage(const DynamicLevel *level,
+                                  int32_t x, int32_t y,
+                                  int32_t w, int32_t h,
+                                  int32_t *out_source_x)
+{
+    if (!level || w <= 0 || h <= 0)
+        return 0;
+
+    uint16_t damage = 0;
+    int32_t source_x = 0;
+
+    for (uint8_t i = 0; i < level->element_count; i++)
+    {
+        const LevelElement *element = &level->elements[i];
+        if (!element->active || element->damage == 0 ||
+            element->damage <= damage)
+            continue;
+
+        int32_t element_x = element->tx << 4;
+        int32_t element_y = element->ty << 4;
+        int32_t element_w = element->width_tiles << 4;
+        int32_t element_h = element->height_tiles << 4;
+
+        if (x < element_x + element_w && x + w > element_x &&
+            y < element_y + element_h && y + h > element_y)
+        {
+            damage = element->damage;
+            source_x = element_x + (element_w >> 1);
+        }
+    }
+
+    if (out_source_x && damage != 0)
+        *out_source_x = source_x;
+
+    return damage;
 }
 
 /* ========================================================================= */

@@ -16,6 +16,7 @@
 #define BACKGROUND_MAX 4
 #define LEVEL_MAX_DOORS 8
 #define LEVEL_MAX_OPENINGS 4
+#define LEVEL_MAX_ELEMENTS 16
 
 typedef enum
 {
@@ -160,6 +161,20 @@ typedef struct
     int16_t target_y;      /* Posicion Y destino (-1 = automatica) */
 } LevelDoor;
 
+/* Region decorativa transparente sin colision que puede danar a Many. */
+typedef struct
+{
+    uint16_t tx;
+    uint16_t ty;
+    uint16_t width_tiles;
+    uint16_t height_tiles;
+    uint8_t r;
+    uint8_t g;
+    uint8_t b;
+    uint16_t damage;
+    uint8_t active;
+} LevelElement;
+
 /* Estructura principal del nivel dinamico */
 typedef struct
 {
@@ -179,6 +194,10 @@ typedef struct
     /* Coleccion de puertas del nivel dinamico */
     LevelDoor doors[LEVEL_MAX_DOORS];
     uint8_t door_count;
+
+    /* Regiones transparentes decorativas o peligrosas */
+    LevelElement elements[LEVEL_MAX_ELEMENTS];
+    uint8_t element_count;
 } DynamicLevel;
 
 /* ========================================================================= */
@@ -288,6 +307,25 @@ void level_add_wall(DynamicLevel *level, uint16_t tx, uint16_t ty, uint16_t widt
                     TileTextureDef hill_tile,
                     uint8_t use_top_tile, TileTextureDef hill_top_tile,
                     uint8_t use_down_tile, TileTextureDef hill_down_tile);
+
+/**
+ * Agrega una region rectangular transparente sin colision, renderizada en Z_TL_DECOR.
+ * damage se aplica a Many mientras su caja de colision se superpone con la region.
+ */
+void level_add_element(DynamicLevel *level,
+                       uint16_t tx, uint16_t ty,
+                       uint16_t width_tiles, uint16_t height_tiles,
+                       uint8_t r, uint8_t g, uint8_t b,
+                       uint16_t damage);
+
+/**
+ * Obtiene el mayor dano de los elementos que se superponen al AABB indicado.
+ * out_source_x recibe el centro del elemento danino y puede ser NULL.
+ */
+uint16_t level_get_element_damage(const DynamicLevel *level,
+                                  int32_t x, int32_t y,
+                                  int32_t w, int32_t h,
+                                  int32_t *out_source_x);
 
 /**
  * Agrega una escalera con plataforma baja, escalones y plataforma alta.

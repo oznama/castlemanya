@@ -929,6 +929,18 @@ GameState many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, 
         lash_sfx_played = 1;
     }
 
+    int32_t element_source_x = (int32_t)many.x + (MANY_COLLISION_WIDTH >> 1);
+    uint16_t element_damage = level_get_element_damage(
+        level,
+        (int32_t)many.x,
+        (int32_t)(many.y >> FIXED_SHIFT),
+        MANY_COLLISION_WIDTH,
+        MANY_COLLISION_HEIGHT,
+        &element_source_x);
+
+    if (element_damage != 0)
+        many_take_damage(&many, element_damage, element_source_x);
+
     if (invulnerable_timer > 0)
     {
         invulnerable_timer--;

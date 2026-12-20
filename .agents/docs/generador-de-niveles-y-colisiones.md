@@ -22,6 +22,8 @@ typedef struct {
     LevelTile tiles[LEVEL_MAX_HEIGHT][LEVEL_MAX_WIDTH]; // 64 x 128
     LevelDoor doors[LEVEL_MAX_DOORS];
     uint8_t door_count;
+    LevelElement elements[LEVEL_MAX_ELEMENTS];
+    uint8_t element_count;
 } DynamicLevel;
 ```
 
@@ -177,3 +179,15 @@ Todo lo anterior (colisiones, cámara, render, conteo de tiles) usa `level_tile_
 `level_get_tile_collision`, por lo que funciona igual en salas horizontales y verticales.
 En vertical, las coordenadas `tx`/`ty` del builder siguen siendo "columnas y filas
 lógicas" del mapa; cambia solo cómo se almacenan en `tiles[][]`.
+
+## 8. Elementos decorativos transparentes con daño
+
+`level_add_element()` registra hasta `LEVEL_MAX_ELEMENTS` regiones rectangulares de
+color sin añadir colisión al tilemap. Cada región se expresa en tiles y almacena RGB y
+un valor de daño. Se dibuja tile a tile con transparencia aditiva y profundidad
+`Z_TL_DECOR`, después de los tiles sólidos y antes de las puertas.
+
+`level_get_element_damage()` comprueba el AABB indicado contra todas las regiones y
+devuelve el mayor daño superpuesto junto con el centro horizontal de la región. Many
+lo consulta al final de su actualización y pasa ese valor a `many_take_damage()`, por lo
+que se reutilizan defensa, knockback, animación de dolor e invulnerabilidad.

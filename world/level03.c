@@ -39,9 +39,14 @@ void level_03_builder(uint8_t currentRoom, DynamicLevel *level, const LevelTheme
             level_add_platform(level, 5, level->height - 8, 5, theme->pltfrml_tile, theme->pltfrmf_tile, theme->pltfrmr_tile, 1);
             
             level_add_wall(level, 2, level->height - 4, 8, 4, theme->filled_tile, 1, theme->hillf_tile, 1, theme->hillb_tile);
-            level_add_wall(level, 13, level->height - 4, 10, 4, theme->filled_tile, 1, theme->hillf_tile, 1, theme->hillb_tile);
-            level_add_wall(level, 26, level->height - 4, 7, 4, theme->filled_tile, 1, theme->hillf_tile, 1, theme->hillb_tile);
-            level_add_wall(level, 36, level->height - 4, 8, 4, theme->filled_tile, 1, theme->hillf_tile, 1, theme->hillb_tile);
+
+            level_add_wall(level, 13, level->height - 4, 10, 3, theme->filled_tile, 1, theme->hillf_tile, 1, theme->hillb_tile);
+            level_add_wall(level, 26, level->height - 4, 7, 3, theme->filled_tile, 1, theme->hillf_tile, 1, theme->hillb_tile);
+            level_add_wall(level, 36, level->height - 4, 8, 3, theme->filled_tile, 1, theme->hillf_tile, 1, theme->hillb_tile);
+
+            // 224, 64, 16  Color magma and damage
+            // 160, 128, 32 Color acido
+            level_add_element(level, 0, level->height - 3, level->width, 2, 32, 96, 192, 1);
             level_add_wall(level, 2, level->height - 1, level->width - 2, 1, theme->filled_tile, 1, theme->hillf_tile, 1, theme->hillb_tile);            
             break;
         case LEVEL_03_ROOMS:
