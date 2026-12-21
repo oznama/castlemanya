@@ -68,6 +68,8 @@ void level_init(DynamicLevel *level, uint16_t width_tiles, uint16_t height_tiles
     level->tileset = tileset_tim;
     level->use_bg_tile = 0;
     memset(&level->bg_tile, 0, sizeof(level->bg_tile));
+    level->use_background_color = 0;
+    memset(&level->background_color, 0, sizeof(level->background_color));
     memset(level->background, 0, sizeof(level->background));
     level->background_count = 0;
     level->background_layout =
@@ -121,6 +123,15 @@ void level_set_background(DynamicLevel *level,
     memcpy(level->background, background_tim, sizeof(level->background));
     level->background_count = count;
     level->background_layout = layout;
+}
+
+void level_set_background_color(DynamicLevel *level, RGBColor color)
+{
+    if (!level)
+        return;
+
+    level->background_color = color;
+    level->use_background_color = 1;
 }
 
 void level_clear_doors(DynamicLevel *level)
@@ -753,6 +764,32 @@ static void render_background_tile_fill(const DynamicLevel *level, int32_t start
     }
 }
 
+static void render_background_fill(const DynamicLevel *level, int32_t start_y)
+{
+    if (start_y >= level->camera.viewport_h)
+        return;
+
+    if (level->use_background_color)
+    {
+        if (start_y < 0)
+            start_y = 0;
+
+        render_rect_z(
+            0,
+            start_y,
+            level->camera.viewport_w,
+            level->camera.viewport_h - start_y,
+            level->background_color.r,
+            level->background_color.g,
+            level->background_color.b,
+            Z_BG_COL);
+        return;
+    }
+
+    if (level->use_bg_tile)
+        render_background_tile_fill(level, start_y);
+}
+
 static void render_background_vertical_alternate(const DynamicLevel *level)
 {
     int32_t y = 0;
@@ -776,7 +813,7 @@ void level_render(const DynamicLevel *level)
     if (!level || !level->tileset)
         return;
 
-    if (level->use_bg_tile)
+    if (level->use_background_color || level->use_bg_tile)
     {
         uint32_t background_height = 0;
 
@@ -791,7 +828,7 @@ void level_render(const DynamicLevel *level)
 
         if (level->background_count == 0)
         {
-            render_background_tile_fill(level, 0);
+            render_background_fill(level, 0);
         }
         else if (level->background_count == 1 ||
                 level->background_count == 2)
@@ -814,7 +851,7 @@ void level_render(const DynamicLevel *level)
             if (level->background_count != 2 ||
                 level->background_layout != BACKGROUND_LAYOUT_VERTICAL_ALTERNATE)
             {
-                render_background_tile_fill(level, (int32_t)background_height);
+                render_background_fill(level, (int32_t)background_height);
             }
         }
     }

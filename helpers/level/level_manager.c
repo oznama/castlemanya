@@ -226,6 +226,8 @@ static void level_manager_rebuild_current_room_geometry(void)
         &s_tileset_tim,
         &s_default_theme,
         s_current_room_data.skip_border);
+    if (s_current_room_data.use_background_color)
+        level_set_background_color(&s_current_level, s_current_room_data.background_color);
     level_draw(s_current_room_level, s_current_room_index, &s_current_level, &s_default_theme);
 
     memcpy(s_current_level.background, backgrounds, sizeof(backgrounds));
@@ -1713,6 +1715,8 @@ int level_manager_load_room(uint8_t currentLevel, uint8_t currentRoom)
         &s_tileset_tim,
         &s_default_theme,
         room_data->skip_border);
+    if (room_data->use_background_color)
+        level_set_background_color(&s_current_level, room_data->background_color);
 
     /* 3. Dibujar la geometría y plataformas específicas del nivel */
     level_draw(currentLevel, currentRoom, &s_current_level, &s_default_theme);

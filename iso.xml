@@ -119,8 +119,9 @@
 						<dir name="BCKG" source="${PROJECT_SOURCE_DIR}/assets/images/textures">
 							<file name="BGEXT.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/bg-exteriors.tim" />
 							<file name="BGCVRNG.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/bg-caverns-green.tim" />
-							<file name="BGENT01.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/bg-entrance-01.tim" />
-							<file name="BGENT02.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/bg-entrance-02.tim" />
+							<file name="BGENTGRD.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/bg-entrance-garden.tim" />
+							<file name="BGENT.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/bg-entrance.tim" />
+							<file name="BGCSTWLL.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/bg-castle-wall.tim" />
 						</dir>
 					</dir>
 				</dir>

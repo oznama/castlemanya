@@ -18,6 +18,8 @@ typedef struct {
     uint8_t background_count;
     TileTextureDef bg_tile;
     uint8_t use_bg_tile;
+    RGBColor background_color;
+    uint8_t use_background_color;
     LevelCamera camera;
     LevelTile tiles[LEVEL_MAX_HEIGHT][LEVEL_MAX_WIDTH]; // 64 x 128
     LevelDoor doors[LEVEL_MAX_DOORS];
@@ -34,6 +36,10 @@ typedef struct {
   tiles sin cambiar la colisión (ver [aberturas-y-transiciones.md](aberturas-y-transiciones.md)).
 - La instancia estática única vive en `level_manager.c` (`static DynamicLevel s_current_level`)
   para no poner ~8,5 KB en el stack.
+- Cada habitación puede sustituir el relleno de `bg_tile` por un color sólido con
+  `.background_color = {.r = ..., .g = ..., .b = ...}` y
+  `.use_background_color = 1` en su `LEVEL_DATA`. Si no se habilita, se conserva el
+  comportamiento existente basado en `bg_tile`.
 - El acceso a tiles pasa por `level_tile_at()` / `level_tile_at_const()`, que **transponen**
   el índice según la orientación:
   - `LEVEL_HORIZONTAL`: `tiles[ty][tx]`
@@ -148,8 +154,10 @@ está en `MANY_STATE_DIED`, en cuyo caso no se mueve la cámara) antes de render
 
 ## 6. Render del nivel (`level_render`)
 
-1. **Relleno de fondo con tile** (si `use_bg_tile`): cuando no hay fondos o hay 1–2, dibuja
-   el tile de fondo (`bg_tile`) en la zona inferior de la pantalla (`render_background_tile_fill`).
+1. **Relleno de fondo**: cuando no hay fondos o hay 1–2, dibuja un color sólido si
+   `use_background_color` está activo; ese color tiene prioridad sobre `bg_tile`. Si no hay
+   color configurado y `use_bg_tile` está activo, dibuja el tile de fondo (`bg_tile`) en la
+   zona inferior de la pantalla.
 2. **Imágenes de fondo** (`render_background_row`) con parallax horizontal:
    - Cada imagen se repite a lo ancho usando sus dimensiones reales (`image_width`,
      `image_height`). Las dimensiones se conservan al cargar el TIM y se convierten

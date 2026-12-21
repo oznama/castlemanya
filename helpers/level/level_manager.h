@@ -8,6 +8,7 @@
 #include "../../gameplay/misc.h"
 #include "../../gameplay/enemy.h"
 #include "../../graphics/door.h"
+#include "../utils.h"
 
 #define ARRAY_TWENTY 20
 #define MAX_ROOM_ENEMIES 12
@@ -30,6 +31,8 @@ typedef struct
     BackgroundLayout background_layout;
     MiscObject miscObjects[ARRAY_TWENTY];
     Enemy enemies[MAX_ROOM_ENEMIES];
+    RGBColor background_color;
+    uint8_t use_background_color; /* 1 para usar color en lugar de bg_tile */
 } LEVEL_DATA;
 
 typedef struct

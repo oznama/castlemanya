@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include "../../engine/cd_loader.h"
+#include "../utils.h"
 
 #define TILE_SIZE 16
 
@@ -196,6 +197,8 @@ typedef struct
     BackgroundLayout background_layout;
     TileTextureDef bg_tile;
     uint8_t use_bg_tile;
+    RGBColor background_color;
+    uint8_t use_background_color;
     LevelCamera camera;                                 /* Camara asociada al nivel */
     LevelTile tiles[LEVEL_MAX_HEIGHT][LEVEL_MAX_WIDTH]; /* Celdas del nivel */
 
@@ -232,6 +235,9 @@ void level_set_background(DynamicLevel *level,
                           CD_TEXTURE background_tim[BACKGROUND_MAX],
                           uint8_t count,
                           BackgroundLayout layout);
+
+/* Prioriza un color solido sobre el tile de fondo del tema. */
+void level_set_background_color(DynamicLevel *level, RGBColor color);
 
 /**
  * Limpia todas las puertas registradas en el nivel.
