@@ -182,7 +182,7 @@ Rellena un rectángulo de tiles con una definición de textura/colisión.
   y luego caen al suelo conservando su efecto; reproducen efectos sonoros de aparición y recogida. Los builders de
   eventos usan `id` para referirse a objetos.
 - **`Enemy`** (`gameplay/enemy.h`): `type` (`ENEMY_BAT`, `ENEMY_ZOMBIE`,
-  `ENEMY_SKELETON`, `ENEMY_SKELETON_SOLDIER`, `ENEMY_FLYING_DEMON`, `ENEMY_IORI`,
+  `ENEMY_SKELETON`, `ENEMY_BLOODY_ZOMBIE`, `ENEMY_FLYING_DEMON`, `ENEMY_IORI`,
   `ENEMY_OZIEL`), `id` estable, `progress_id`, campos de conversación
   (`conversation_id`, `conversation_trigger`, `conversation_range_x`, etc.), posición y
   `active`. En el archivo de datos solo se indican los campos que interesan; el resto los

@@ -33,4 +33,4 @@ Reproducir una animación al derrotar enemigos: sus sprites propios cuando esté
 
 ## Decisión resuelta
 
-Se asignó `ENEMY_FLYING_DEMON` como subenemigo (`ENEMY_CATEGORY_SUBENEMY`, duración 120 frames), mientras que `ENEMY_BAT`, `ENEMY_ZOMBIE`, `ENEMY_SKELETON`, `ENEMY_SKELETON_SOLDIER` y `ENEMY_OZIEL` son normales (`ENEMY_CATEGORY_NORMAL`, duración 30 frames), y `ENEMY_IORI` es jefe (`ENEMY_CATEGORY_BOSS`, duración 480 frames).
+Se asignó `ENEMY_FLYING_DEMON` como subenemigo (`ENEMY_CATEGORY_SUBENEMY`, duración 120 frames), mientras que `ENEMY_BAT`, `ENEMY_ZOMBIE`, `ENEMY_SKELETON`, `ENEMY_BLOODY_ZOMBIE` y `ENEMY_OZIEL` son normales (`ENEMY_CATEGORY_NORMAL`, duración 30 frames), y `ENEMY_IORI` es jefe (`ENEMY_CATEGORY_BOSS`, duración 480 frames).

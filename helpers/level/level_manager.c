@@ -944,6 +944,8 @@ static void spawn_whip_hit_effect(
 static void level_manager_reset_projectile(Enemy *enemy)
 {
     enemy->projectile_active = 0;
+    enemy->projectile_u = 0;
+    enemy->projectile_v = 0;
     enemy->projectile_x_fp = 0;
     enemy->projectile_y_fp = 0;
     enemy->projectile_vx_fp = 0;

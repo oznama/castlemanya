@@ -140,7 +140,7 @@ int enemy_system_init(uint8_t currentLevel, uint8_t currentRoom)
             need_zombie = 1;
             break;
         case ENEMY_SKELETON:
-        case ENEMY_SKELETON_SOLDIER:
+        case ENEMY_BLOODY_ZOMBIE:
         case ENEMY_AXE_LORD_BLUE:
         case ENEMY_SOLDIER_LANCE:
             need_ground_enemy[room_data->enemies[i].type] = 1;

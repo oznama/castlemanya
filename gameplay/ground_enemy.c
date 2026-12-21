@@ -19,6 +19,7 @@
 #define GROUND_ENEMY_PROJECTILE_GRAVITY (1 << 7) /* 0.5 px/frame^2 */
 #define GROUND_ENEMY_PROJECTILE_SPEED_X (3 << GROUND_ENEMY_FP_SHIFT)
 #define GROUND_ENEMY_PROJECTILE_SPEED_Y (4 << GROUND_ENEMY_FP_SHIFT)
+#define GROUND_ENEMY_PROJECTILE_ANIM_SPEED 6
 
 typedef struct
 {
@@ -33,6 +34,7 @@ typedef struct
     EnemyType type;
     const char *tim_path;
     const GroundEnemyFrame *frames;
+    const GroundEnemyFrame *projectile_frames;
     EnemyWeaponType weapon_type;
     uint8_t body_w;
     uint8_t body_h;
@@ -59,17 +61,39 @@ typedef struct
     uint8_t weapon_v;
     uint8_t weapon_w;
     uint8_t weapon_h;
+    uint8_t projectile_frame_count;
+    uint8_t projectile_anim_speed;
     uint8_t weapon_embedded;
     uint8_t sheet_faces_right;
 } GroundEnemyConfig;
 
 static const GroundEnemyFrame s_skeleton_frames[] = {
+    { 0, 0, 32, 48 },
+    { 32, 0, 32, 48 },
+    { 64, 0, 32, 48 },
+    { 96, 0, 32, 48 },
+    { 128, 0, 32, 48 },
+    { 160, 0, 32, 48 },
+    { 192, 0, 32, 48 },
+    { 224, 0, 32, 48 }
+};
+
+static const GroundEnemyFrame s_skeleton_projectile_frames[] = {
+    { 0, 48, 16, 16 },
+    { 16, 48, 16, 16 },
+    { 32, 48, 16, 16 },
+    { 48, 48, 16, 16 }
+};
+
+static const GroundEnemyFrame s_bloody_zombie_frames[] = {
     { 0, 0, 32, 64 },
     { 32, 0, 32, 64 },
     { 64, 0, 32, 64 },
     { 96, 0, 32, 64 },
     { 128, 0, 32, 64 },
-    { 160, 0, 32, 64 }
+    { 0, 64, 48, 64 },
+    { 48, 64, 48, 64 },
+    { 96, 64, 48, 64 }
 };
 
 static const GroundEnemyFrame s_axe_lord_frames[] = {
@@ -95,9 +119,10 @@ static const GroundEnemyConfig s_ground_enemy_configs[] = {
         .type = ENEMY_SKELETON,
         .tim_path = "\\ASSETS\\IMG\\ENEMIES\\SKELETON.TIM",
         .frames = s_skeleton_frames,
+        .projectile_frames = s_skeleton_projectile_frames,
         .weapon_type = WEAPON_TYPE_PROJECTILE,
         .body_w = 32,
-        .body_h = 64,
+        .body_h = 48,
         .distance_control = 1,
         .preferred_min_distance = 56,
         .preferred_max_distance = 88,
@@ -111,22 +136,24 @@ static const GroundEnemyConfig s_ground_enemy_configs[] = {
         .walk_anim_speed = 16,
         .attack_anim_speed = 12,
         .attack_cooldown = 45, /* ~0.75 s de descanso tras cada ataque */
-        .walk_frame_count = 3,
-        .attack_first_frame = 3,
-        .attack_frame_count = 3,
-        .attack_hit_frame = 5,
+        .walk_frame_count = 4,
+        .attack_first_frame = 4,
+        .attack_frame_count = 4,
+        .attack_hit_frame = 7,
         .level = 3,
-        .weapon_u = 192,
+        .weapon_u = 48,
         .weapon_v = 0,
         .weapon_w = 16,
-        .weapon_h = 8,
+        .weapon_h = 16,
+        .projectile_frame_count = 4,
+        .projectile_anim_speed = GROUND_ENEMY_PROJECTILE_ANIM_SPEED,
         .weapon_embedded = 0,
         .sheet_faces_right = 1
     },
     {
-        .type = ENEMY_SKELETON_SOLDIER,
-        .tim_path = "\\ASSETS\\IMG\\ENEMIES\\SKTSLD.TIM",
-        .frames = s_skeleton_frames,
+        .type = ENEMY_BLOODY_ZOMBIE,
+        .tim_path = "\\ASSETS\\IMG\\ENEMIES\\BLDZMB.TIM",
+        .frames = s_bloody_zombie_frames,
         .weapon_type = WEAPON_TYPE_ATTACHED,
         .body_w = 32,
         .body_h = 64,
@@ -142,16 +169,12 @@ static const GroundEnemyConfig s_ground_enemy_configs[] = {
         .walk_anim_speed = 18,
         .attack_anim_speed = 16,
         .attack_cooldown = 36, /* ~0.6 s de descanso tras cada ataque */
-        .walk_frame_count = 3,
-        .attack_first_frame = 3,
-        .attack_frame_count = 3,
-        .attack_hit_frame = 5,
+        .walk_frame_count = 4,
+        .attack_first_frame = 4,
+        .attack_frame_count = 4,
+        .attack_hit_frame = 7,
         .level = 4,
-        .weapon_u = 192,
-        .weapon_v = 0,
-        .weapon_w = GROUND_ENEMY_WEAPON_W,
-        .weapon_h = GROUND_ENEMY_WEAPON_H,
-        .weapon_embedded = 0,
+        .weapon_embedded = 1,
         .sheet_faces_right = 1
     },
     {
@@ -535,6 +558,8 @@ void ground_enemy_setup(Enemy *enemy, EnemyType type, int32_t x, int32_t y)
 
     enemy->weapon_fired = 0;
     enemy->projectile_active = 0;
+    enemy->projectile_u = 0;
+    enemy->projectile_v = 0;
     enemy->projectile_x_fp = 0;
     enemy->projectile_y_fp = 0;
     enemy->projectile_vx_fp = 0;
@@ -557,6 +582,17 @@ void ground_enemy_update(Enemy *enemy, int32_t many_x, int32_t many_y)
         enemy->projectile_x_fp += enemy->projectile_vx_fp;
         enemy->projectile_y_fp += enemy->projectile_vy_fp;
         enemy->projectile_vy_fp += GROUND_ENEMY_PROJECTILE_GRAVITY;
+
+        if (config->projectile_frames &&
+            enemy->projectile_u + 1 < config->projectile_frame_count)
+        {
+            enemy->projectile_v++;
+            if (enemy->projectile_v >= config->projectile_anim_speed)
+            {
+                enemy->projectile_v = 0;
+                enemy->projectile_u++;
+            }
+        }
     }
 
     int32_t dx =
@@ -728,13 +764,15 @@ void ground_enemy_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
         } else if (enemy->weaponType == WEAPON_TYPE_PROJECTILE && !enemy->weapon_fired)
         {
             enemy->weapon_fired = 1;
-            enemy->projectile_u = config->weapon_u;
-            enemy->projectile_v = config->weapon_v;
+            enemy->projectile_u = 0;
+            enemy->projectile_v = 0;
 
             if (!enemy->projectile_active)
             {
                 enemy->projectile_active = 1;
-                enemy->projectile_x_fp = enemy->x << GROUND_ENEMY_FP_SHIFT;
+                enemy->projectile_x_fp =
+                    (enemy->x + (enemy->direction ? config->body_w / 2 : 0))
+                    << GROUND_ENEMY_FP_SHIFT;
                 enemy->projectile_y_fp = enemy->y << GROUND_ENEMY_FP_SHIFT;
                 enemy->projectile_vx_fp = enemy->direction
                     ? GROUND_ENEMY_PROJECTILE_SPEED_X
@@ -749,18 +787,37 @@ void ground_enemy_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
     {
         int32_t projectile_x =
             (enemy->projectile_x_fp >> GROUND_ENEMY_FP_SHIFT) -
-            cam_x +
-            (enemy->direction ? config->body_w / 2 : 0);
+            cam_x;
         int32_t projectile_y =
             (enemy->projectile_y_fp >> GROUND_ENEMY_FP_SHIFT) - cam_y;
+        uint8_t projectile_u = config->weapon_u;
+        uint8_t projectile_v = config->weapon_v;
+        uint8_t projectile_w = config->weapon_w;
+        uint8_t projectile_h = config->weapon_h;
+
+        if (config->projectile_frames)
+        {
+            uint8_t frame_index = (uint8_t)enemy->projectile_u;
+            if (frame_index >= config->projectile_frame_count)
+                frame_index = config->projectile_frame_count - 1;
+
+            const GroundEnemyFrame *projectile_frame =
+                &config->projectile_frames[frame_index];
+
+            projectile_u = projectile_frame->u;
+            projectile_v = projectile_frame->v;
+            projectile_w = projectile_frame->w;
+            projectile_h = projectile_frame->h;
+        }
 
         render_poly_ft4_z(
             s_ground_enemy_tims[index],
             projectile_x, projectile_y,
-            config->weapon_w, config->weapon_h,
-            (uint8_t)enemy->projectile_u,
-            (uint8_t)enemy->projectile_v,
-            r, g, b, flip_u, 0, Z_ENEMY);
+            projectile_w, projectile_h,
+            projectile_u, projectile_v,
+            r, g, b,
+            enemy->projectile_vx_fp < 0 ? 1 : 0,
+            0, Z_ENEMY);
     }
 
     render_poly_ft4_z(

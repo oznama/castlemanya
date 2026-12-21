@@ -53,8 +53,8 @@ const LEVEL_WORLD level02_data = {
                     [3] = {.type = ENEMY_BAT, .active = 1, .x = 300, .y = 448},
                     [4] = {.type = ENEMY_BAT, .active = 1, .x = 120, .y = 608},
                     [5] = {.type = ENEMY_BAT, .active = 1, .x = 300, .y = 768},
-                    [6] = {.type = ENEMY_ZOMBIE, .active = 1, .x = 140, .y = 528},
-                    [8] = {.type = ENEMY_ZOMBIE, .active = 1, .x = 140, .y = 848}
+                    [6] = {.type = ENEMY_ZOMBIE, .active = 1, .x = 140, .y = 512},
+                    [8] = {.type = ENEMY_ZOMBIE, .active = 1, .x = 140, .y = 832}
                 },
                 .skip_border = {
                     .wall_right_openings = {
@@ -67,11 +67,11 @@ const LEVEL_WORLD level02_data = {
             [2] = {
                 .width_tiles = 70, .height_tiles = 30, .level_orientation = LEVEL_HORIZONTAL,
                 .enemies = {
-                    [0] = { .type = ENEMY_SKELETON_SOLDIER, .active = 1, .x = 280, .y = 112 },
-                    [1] = { .type = ENEMY_SKELETON_SOLDIER, .active = 1, .x = 790, .y = 192 },
-                    [2] = { .type = ENEMY_SKELETON_SOLDIER, .active = 1, .x = 658, .y = 368 },
+                    [0] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 280, .y = 96 },
+                    [1] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 790, .y = 176 },
+                    [2] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 658, .y = 352 },
                     [3] = { .type = ENEMY_SKELETON, .active = 1, .x = 510, .y = 336 },
-                    [4] = { .type = ENEMY_SKELETON_SOLDIER, .active = 1, .x = 244, .y = 352 },
+                    [4] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 244, .y = 336 },
                     [5] = { .type = ENEMY_BAT, .active = 1, .x = 300, .y = 250 },
                     [6] = { .type = ENEMY_BAT, .active = 1, .x = 176, .y = 250 },
                     [7] = { .type = ENEMY_SKELETON, .active = 1, .x = 578, .y = 96 },
@@ -110,10 +110,10 @@ const LEVEL_WORLD level02_data = {
                     [0] = {.type = MISC_LIFEUP, .x = 1270, .y = 128, .vertical_direction = 1, .active = 1, .progress_id = LEVEL_PROGRESS_IORI_HIDEOUT_LIFEUP_01}
                 },
                 .enemies = {
-                    [0] = { .type = ENEMY_SKELETON_SOLDIER, .active = 1, .x = 400, .y = 64 },
-                    [1] = { .type = ENEMY_SKELETON_SOLDIER, .active = 1, .x = 1500, .y = 224 },
-                    [2] = { .type = ENEMY_SKELETON_SOLDIER, .active = 1, .x = 1300, .y = 384 },
-                    [3] = { .type = ENEMY_SKELETON_SOLDIER, .active = 1, .x = 500, .y = 416 },
+                    [0] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 400, .y = 48 },
+                    [1] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 1500, .y = 208 },
+                    [2] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 1300, .y = 368 },
+                    [3] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 500, .y = 400 },
                     [4] = { .type = ENEMY_SKELETON, .active = 1, .x = 600, .y = 656 },
                     [5] = { .type = ENEMY_SKELETON, .active = 1, .x = 1500, .y = 736 },
                     [6] = { .type = ENEMY_SKELETON, .active = 1, .x = 400, .y = 912 },
@@ -143,8 +143,8 @@ const LEVEL_WORLD level02_data = {
                     }
                 },
                 .enemies = {
-                    [0] = { .type = ENEMY_SKELETON_SOLDIER, .active = 1, .x = 310, .y = 160 },
-                    [1] = { .type = ENEMY_SKELETON_SOLDIER, .active = 1, .x = 310, .y = 320 },
+                    [0] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 310, .y = 144 },
+                    [1] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 310, .y = 304 },
                     [2] = { .id = ENTITY_ID_L2_R6_FLYING_DEMON, .type = ENEMY_FLYING_DEMON, .active = 1, .x = 60, .y = 520 }
                 },
                 .skip_border = {

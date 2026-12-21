@@ -92,7 +92,7 @@
 						<file name="BAT.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Bat-sprite.tim" />
 						<file name="ZOMBIE.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Zombie-sprite.tim" />
 						<file name="SKELETON.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Skeleton-sprite.tim" />
-						<file name="SKTSLD.TIM" 	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Skeleton-soldier.tim" />
+						<file name="BLDZMB.TIM" 	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Bloody-zombie.tim" />
 						<file name="MERMAN.TIM" 	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Merman.tim" />
 						<file name="AXELORD.TIM" 	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Axe-lord-blue.tim" />
 						<file name="SLDLANCE.TIM" 	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Soldier-lance.tim" />

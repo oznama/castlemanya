@@ -24,7 +24,7 @@ Definida en `gameplay/enemy.h`. Campos principales:
 
 ### Tipos (`EnemyType`)
 
-`ENEMY_NONE`, `ENEMY_BAT`, `ENEMY_ZOMBIE`, `ENEMY_SKELETON`, `ENEMY_SKELETON_SOLDIER`,
+`ENEMY_NONE`, `ENEMY_BAT`, `ENEMY_ZOMBIE`, `ENEMY_SKELETON`, `ENEMY_BLOODY_ZOMBIE`,
 `ENEMY_FLYING_DEMON`, `ENEMY_IORI`, `ENEMY_OZIEL`, `ENEMY_MERMAN`,
 `ENEMY_AXE_LORD_BLUE`, `ENEMY_SOLDIER_LANCE`.
 
@@ -32,12 +32,12 @@ Categorías y duración de muerte (`enemy.h`):
 
 | Categoría | Duración | Enemigos |
 |---|---:|---|
-| `ENEMY_CATEGORY_NORMAL` | 30 frames | Bat, Zombie, Skeleton, Skeleton Soldier, Oziel, Merman, Axe Lord Blue, Soldier Lance |
+| `ENEMY_CATEGORY_NORMAL` | 30 frames | Bat, Zombie, Skeleton, Bloody Zombie, Oziel, Merman, Axe Lord Blue, Soldier Lance |
 | `ENEMY_CATEGORY_SUBENEMY` | 60 frames (constante `ENEMY_DEATH_DURATION_SUBENEMY = 60`) | Flying Demon |
 | `ENEMY_CATEGORY_BOSS` | 300 frames (constante `ENEMY_DEATH_DURATION_BOSS = 300`) | Iori |
 
 Los niveles de combate usados para escalar la experiencia son: Bat 1, Zombie 1,
-Skeleton 3, Skeleton Soldier 4, Merman 1, Axe Lord Blue 4, Soldier Lance 4, Flying Demon 8 e Iori 10. Una configuración de sala
+Skeleton 3, Bloody Zombie 4, Merman 1, Axe Lord Blue 4, Soldier Lance 4, Flying Demon 8 e Iori 10. Una configuración de sala
 puede fijar `level` explícitamente; si no lo hace, `enemy_reset` usa el nivel base del tipo.
 
 > Nota: el plan de animación de muerte citaba 120/480 frames; en `enemy.h` las constantes
@@ -86,7 +86,7 @@ En `enemy.c`:
 2. Si `!active` y no es zombie: no hace nada.
 3. Decrementa `invulnerable_timer`.
 4. Despacha por tipo:
-   - `ground_enemy_supports_type` (Skeleton, Skeleton Soldier, Axe Lord Blue y Soldier Lance)
+   - `ground_enemy_supports_type` (Skeleton, Bloody Zombie, Axe Lord Blue y Soldier Lance)
      → `ground_enemy_update`.
    - Bat → `bat_update`; Zombie → `zombie_update`; Merman → `merman_update`;
      Flying Demon → `flying_demon_update`;
@@ -109,14 +109,14 @@ En `enemy.c`:
   espera un tiempo aleatorio de 2–5 segundos, vuelve a su Y inicial y selecciona otra X
   dentro de la cámara visible. Al morir tampoco se desactiva: reproduce la muerte durante
   30 frames y usa el mismo retraso aleatorio, sin registrar progreso permanente.
-- **Ground enemies** (`ground_enemy.c`, Skeleton, Skeleton Soldier, Axe Lord Blue y
+- **Ground enemies** (`ground_enemy.c`, Skeleton, Bloody Zombie, Axe Lord Blue y
   Soldier Lance): configurados por una
   tabla `GroundEnemyConfig` (TIM, velocidades, rangos de visión/patrulla, HP, daño, exp,
   cuadros de animación, UV/tamaño individual por cuadro y arma). Caminan/patrullan, atacan en rango con arma acoplada
   (`WEAPON_TYPE_ATTACHED`) y el Skeleton además lanza hueso (`WEAPON_TYPE_PROJECTILE`).
   Estados: `WALKING` y `ATTACKING`. Al terminar la animación de ataque permanece en
   `WALKING` con `attack_cooldown_timer = config->attack_cooldown` (45 frames Skeleton,
-  36 Skeleton Soldier): se detiene, orienta hacia Many si está en rango vertical y espera a
+  36 Bloody Zombie): se detiene, orienta hacia Many si está en rango vertical y espera a
   que el timer llegue a 0 antes de volver a caminar/atacar, aunque Many siga en su área de
   ataque. Axe Lord Blue usa los cuadros 0–3 para caminar y 4–7 para atacar; Soldier
   Lance usa 0–1 para caminar y 2–3 para atacar. Sus armas están integradas en los

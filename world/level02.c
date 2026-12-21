@@ -42,12 +42,12 @@ void level_02_builder(uint8_t currentRoom, DynamicLevel *level, const LevelTheme
                     break;
 
                 const uint16_t x = (row % 2 == 0) ? right_x : margin_x;
-                const uint16_t px = (row % 2 == 0) ? 2 : level->width - 4;
+                const uint16_t px = (row % 2 == 0) ? 2 : level->width - 5;
 
                 level_add_wall(level, x, (uint16_t)y, wall_width, wall_height,
                             theme->filled_tile, 1, theme->hillf_tile,
                             1, theme->hillb_tile);
-                level_add_platform(level, px, (uint16_t)y + 5, 2, theme->pltfrml_tile, theme->pltfrmf_tile, theme->pltfrmr_tile, 1);
+                level_add_platform(level, px, (uint16_t)y + 5, 3, theme->pltfrml_tile, theme->pltfrmf_tile, theme->pltfrmr_tile, 1);
             }
         }
         break;
