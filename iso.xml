@@ -81,6 +81,7 @@
 						<file name="MANYACT.TIM" 	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/many/Many-action.tim" />
 						<file name="MANYATK.TIM" 	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/many/Many-attack.tim" />
 						<file name="MANYDIE.TIM" 	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/many/Many-died.tim" />
+						<file name="MANYWEAP.TIM" 	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/many/Many-weapons.tim" />
 						<file name="MANYMISC.TIM" 	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/many/Many-misc.tim" />
 					</dir>
 					<dir name="OZ" source="${PROJECT_SOURCE_DIR}/assets/images/npc">

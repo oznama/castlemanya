@@ -39,10 +39,10 @@ static uint8_t s_iori_tims_loaded = 0;
 
 /* Constantes de simulación y combate */
 #define IORI_MAX_HP 60 //120
-#define IORI_DAMAGE_KICK 4 //12
-#define IORI_DAMAGE_PUNCH 4 // 10
-#define IORI_DAMAGE_PROJECTILE 2 // 14
-#define IORI_DAMAGE_GUOF 8 // 64
+#define IORI_DAMAGE_KICK 12
+#define IORI_DAMAGE_PUNCH 10
+#define IORI_DAMAGE_PROJECTILE 14
+#define IORI_DAMAGE_GUOF 14
 #define IORI_EXP 500
 
 #define IORI_ACTIVATION_RANGE 180

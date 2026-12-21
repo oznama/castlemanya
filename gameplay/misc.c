@@ -14,8 +14,6 @@
 #define RELICS_SPRITES 7
 #define RELIC_AURA_FRAME_COUNT 4
 #define RELIC_AURA_FRAME_SPEED 8
-#define RELIC_AURA_SIZE 16
-#define RELIC_AURA_V 176
 #define MISC_SPRITES 4
 #define MISC_GRAVITY 1
 #define MISC_MAX_FALL_SPEED 4
@@ -307,72 +305,48 @@ void misc_death_flames_render_in_camera(int32_t cam_x, int32_t cam_y)
     }
 }
 
-static void misc_boss_reward_render_effect(
-    const MiscObject *miscObject,
+static void misc_render_aura_effect(
     int32_t screen_x,
-    int32_t screen_y)
+    int32_t screen_y,
+    uint16_t timer,
+    uint8_t render_ring)
 {
     int32_t center_x = screen_x + 8;
     int32_t center_y = screen_y + 8;
-    int8_t pulse = s_boss_reward_wave[miscObject->boss_reward_timer & 31];
-    uint8_t descending =
-        miscObject->boss_reward_state == MISC_BOSS_REWARD_DESCENDING;
-    int32_t beam_half_width = 14 + (pulse >= 0 ? pulse : -pulse);
-    int32_t beam_bottom = center_y;
-    int32_t intensity = descending ? 80 : 36 + (pulse >= 0 ? pulse * 3 : 0);
 
-    if (beam_bottom > 0)
-    {
-        render_rect_additive_z(
-            center_x - beam_half_width, 0,
-            beam_half_width * 2, beam_bottom,
-            8, 24, 40, Z_MISC + 1);
-        render_rect_additive_z(
-            center_x - 6, 0,
-            12, beam_bottom,
-            20, intensity, intensity,
-            Z_MISC + 1);
-        render_rect_additive_z(
-            center_x - 2, 0,
-            4, beam_bottom,
-            intensity / 2, intensity, intensity,
-            Z_MISC + 1);
-    }
+    // TODO Retomar este efecto para el high jump de many
+    // int8_t pulse = s_boss_reward_wave[miscObject->boss_reward_timer & 31];
+    // uint8_t descending = miscObject->boss_reward_state == MISC_BOSS_REWARD_DESCENDING;
+    // int32_t beam_half_width = 14 + (pulse >= 0 ? pulse : -pulse);
+    // int32_t beam_bottom = center_y;
+    // int32_t intensity = descending ? 80 : 36 + (pulse >= 0 ? pulse * 3 : 0);
+    // if (beam_bottom > 0)
+    // {
+    //     render_rect_additive_z(center_x - beam_half_width, 0, beam_half_width * 2, beam_bottom, 8, 24, 40, Z_MISC + 1);
+    //     render_rect_additive_z(center_x - 6, 0,12, beam_bottom, 20, intensity, intensity,Z_MISC + 1);
+    //     render_rect_additive_z(center_x - 2, 0, 4, beam_bottom, intensity / 2, intensity, intensity, Z_MISC + 1);
+    // }
 
-    render_rect_additive_z(
-        center_x - 12, center_y - 2,
-        24, 4, 20, 64, 96, Z_MISC + 1);
-    render_rect_additive_z(
-        center_x - 2, center_y - 12,
-        4, 24, 20, 64, 96, Z_MISC + 1);
+    // Esto dibuja una cruz en el centro del efecto
+    // render_rect_additive_z(center_x - 12, center_y - 2, 24, 4, 20, 64, 96, Z_MISC + 1);
+    // render_rect_additive_z(center_x - 2, center_y - 12, 4, 24, 20, 64, 96, Z_MISC + 1);
 
     for (uint8_t i = 0; i < 4; i++)
     {
-        uint16_t phase = (uint16_t)(miscObject->boss_reward_timer + i * 8);
+        uint16_t phase = (uint16_t)(timer + i * 8);
         int32_t sparkle_x = center_x + s_boss_reward_wave[(phase + i * 5) & 31] * 3;
         int32_t sparkle_y = screen_y + 14 - (int32_t)((phase & 31) / 2);
-        render_rect_additive_z(
-            sparkle_x, sparkle_y, 2, 2,
-            80, 110, 128, Z_MISC + 1);
+        render_rect_additive_z(sparkle_x, sparkle_y, 2, 2, 80, 110, 128, Z_MISC + 1);
     }
 
-    if (miscObject->boss_reward_state == MISC_BOSS_REWARD_FLOATING &&
-        (miscObject->boss_reward_timer & 31) < 10)
-    {
-        int32_t radius = 8 + (miscObject->boss_reward_timer & 7);
-        render_rect_additive_z(
-            center_x - radius, center_y - radius,
-            radius * 2, 1, 16, 48, 72, Z_MISC + 1);
-        render_rect_additive_z(
-            center_x - radius, center_y + radius,
-            radius * 2, 1, 16, 48, 72, Z_MISC + 1);
-        render_rect_additive_z(
-            center_x - radius, center_y - radius,
-            1, radius * 2, 16, 48, 72, Z_MISC + 1);
-        render_rect_additive_z(
-            center_x + radius, center_y - radius,
-            1, radius * 2, 16, 48, 72, Z_MISC + 1);
-    }
+    // if (render_ring && (timer & 31) < 10)
+    // {
+    //     int32_t radius = 8 + (timer & 7);
+    //     render_rect_additive_z(center_x - radius, center_y - radius, radius * 2, 1, 16, 48, 72, Z_MISC + 1);
+    //     render_rect_additive_z(center_x - radius, center_y + radius, radius * 2, 1, 16, 48, 72, Z_MISC + 1);
+    //     render_rect_additive_z(center_x - radius, center_y - radius, 1, radius * 2, 16, 48, 72, Z_MISC + 1);
+    //     render_rect_additive_z(center_x + radius, center_y - radius, 1, radius * 2, 16, 48, 72, Z_MISC + 1);
+    // }
 }
 
 uint8_t relic_render_in_camera(MiscObject *relicObject, int32_t cam_x, int32_t cam_y, int32_t x, int32_t y, int32_t width, int32_t height)
@@ -392,31 +366,39 @@ uint8_t relic_render_in_camera(MiscObject *relicObject, int32_t cam_x, int32_t c
         return 0;
     }
 
-    if (!relicObject->boss_reward && ++relicObject->current_frame >= 6)
+    int32_t screen_x = (int32_t)relicObject->x - cam_x;
+    int32_t screen_y = relicObject->y - cam_y;
+
+    if (relicObject->boss_reward)
     {
-        relicObject->current_frame = 0;
-        if (relicObject->vertical_direction > 0)
+        screen_y -= relicObject->offset_y;
+    }
+    else
+    {
+        relicObject->aura_timer++;
+        if (relicObject->aura_timer >= RELIC_AURA_FRAME_SPEED)
         {
-            relicObject->offset_y++;
-            if (relicObject->offset_y >= 10)
-                relicObject->vertical_direction = -1;
-        }
-        else
-        {
-            relicObject->offset_y--;
-            if (relicObject->offset_y == 0)
-                relicObject->vertical_direction = 1;
+            relicObject->aura_timer = 0;
+            relicObject->aura_frame++;
+
+            if (relicObject->aura_frame >= RELIC_AURA_FRAME_COUNT)
+                relicObject->aura_frame = 0;
         }
     }
 
-    int32_t screen_x = (int32_t)relicObject->x - cam_x;
-    int32_t screen_y = relicObject->y - relicObject->offset_y - cam_y;
+    uint16_t aura_timer = relicObject->boss_reward
+        ? relicObject->boss_reward_timer
+        : (uint16_t)(relicObject->aura_frame * RELIC_AURA_FRAME_SPEED +
+                     relicObject->aura_timer);
+    uint8_t render_ring = !relicObject->boss_reward ||
+        relicObject->boss_reward_state == MISC_BOSS_REWARD_FLOATING;
 
-    if (relicObject->boss_reward)
-        misc_boss_reward_render_effect(relicObject, screen_x, screen_y);
+    misc_render_aura_effect(screen_x, screen_y, aura_timer, render_ring);
 
     /* Detección de colisión usando aritmética entera pura en coordenadas de mundo */
-    int32_t relic_world_y = relicObject->y - relicObject->offset_y;
+    int32_t relic_world_y = relicObject->boss_reward
+        ? relicObject->y - relicObject->offset_y
+        : relicObject->y;
     if ((!relicObject->boss_reward ||
          relicObject->boss_reward_state == MISC_BOSS_REWARD_FLOATING) &&
         check_collision_box_int(x, y, width, height,
@@ -426,26 +408,8 @@ uint8_t relic_render_in_camera(MiscObject *relicObject, int32_t cam_x, int32_t c
         return 1;
     }
 
-    relicObject->aura_timer++;
-    if (relicObject->aura_timer >= RELIC_AURA_FRAME_SPEED)
-    {
-        relicObject->aura_timer = 0;
-        relicObject->aura_frame++;
-
-        if (relicObject->aura_frame >= RELIC_AURA_FRAME_COUNT)
-            relicObject->aura_frame = 0;
-    }
-
     if (screen_x < SCREEN_XRES && screen_x + 16 > 0 && screen_y < SCREEN_YRES && screen_y + 16 > 0)
     {
-        render_sprt(
-            relics_tim,
-            screen_x, screen_y-3,
-            RELIC_AURA_SIZE, RELIC_AURA_SIZE,
-            (uint8_t)(relicObject->aura_frame * RELIC_AURA_SIZE),
-            RELIC_AURA_V,
-            128, 128, 128);
-
         render_sprt(
             relics_tim,
             screen_x,
@@ -486,7 +450,13 @@ int16_t misc_render_in_camera(MiscObject *miscObject, int32_t cam_x, int32_t cam
     int32_t screen_y = miscObject->y - miscObject->offset_y - cam_y;
 
     if (miscObject->boss_reward)
-        misc_boss_reward_render_effect(miscObject, screen_x, screen_y);
+    {
+        misc_render_aura_effect(
+            screen_x,
+            screen_y,
+            miscObject->boss_reward_timer,
+            miscObject->boss_reward_state == MISC_BOSS_REWARD_FLOATING);
+    }
 
     /* Si se pasan dimensiones válidas, comprobar colisión con coordenadas de mundo */
     if (width > 0 && height > 0 &&

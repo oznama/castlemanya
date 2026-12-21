@@ -74,12 +74,12 @@ void many_render_face(int32_t x, int32_t y)
 #define HIGHJUMP_SPEED ((196 * FIXED_ONE) / 10)
 #define HIGHJUMP_INPUT_WINDOW 20
 #define HURT_KNOCKBACK_FRAMES 16
-#define WHIP_SPRITE_U 192
-#define WHIP_BASE_SPRITE_V 144
-#define WHIP_VAMPIRE_KILLER_SPRITE_V 160
+#define WHIP_SPRITE_U 0
+#define WHIP_BASE_SPRITE_V 192
+#define WHIP_VAMPIRE_KILLER_SPRITE_V 208
 #define WHIP_SPRITE_HEIGHT 6
-#define WHIP_HIT_EFFECT_U 192
-#define WHIP_HIT_EFFECT_V 176
+#define WHIP_HIT_EFFECT_U 0
+#define WHIP_HIT_EFFECT_V 224
 #define WHIP_HIT_EFFECT_SIZE 16
 /* Ventana de buffer de entrada para el ataque: si se pulsa atacar durante una
  * recuperación corta (aterrizaje, fin de ataque, etc.) el ataque se ejecuta al
@@ -160,6 +160,7 @@ CD_TEXTURE many_base_tim;
 CD_TEXTURE many_action_tim;
 CD_TEXTURE many_attack_tim;
 CD_TEXTURE many_die_tim;
+CD_TEXTURE many_weapons_tim;
 
 static CD_TEXTURE *many_texture_for_state(ManyState state)
 {
@@ -227,9 +228,9 @@ static uint8_t many_whip_active_rect(
     int8_t facing = many.direction ? 1 : -1;
     int8_t vk = many.reliq.has_vampire_killer;
     int32_t origin_x = base_x + MANY_COLLISION_WIDTH + facing * 8;
-    int32_t segment_x = facing > 0 ? origin_x + 16 : origin_x - (vk ? 94 : 78);
+    int32_t segment_x = facing > 0 ? origin_x + 16 : origin_x - (vk ? 93 : 78);
     int32_t segment_w = vk ? 65 : 49;
-    int32_t segment_y = many.current_state == MANY_STATE_ATTACK ? base_y + 7 : base_y + 19;
+    int32_t segment_y = many.current_state == MANY_STATE_ATTACK ? base_y + 6 : base_y + 19;
 
     if (out_facing) *out_facing = facing;
     if (out_x) *out_x = segment_x;
@@ -254,7 +255,7 @@ static void many_draw_whip(int32_t x, int32_t y)
     uint8_t v = vk ? WHIP_VAMPIRE_KILLER_SPRITE_V : WHIP_BASE_SPRITE_V;
 
     render_poly_ft4_z(
-        many_die_tim,
+        many_weapons_tim,
         segment_x, segment_y,
         segment_w, segment_h,
         WHIP_SPRITE_U, v,
@@ -265,7 +266,7 @@ static void many_draw_whip(int32_t x, int32_t y)
 void many_render_whip_hit_effect(int32_t x, int32_t y, uint8_t frame)
 {
     render_poly_ft4_z(
-        many_die_tim,
+        many_weapons_tim,
         x, y,
         WHIP_HIT_EFFECT_SIZE, WHIP_HIT_EFFECT_SIZE,
         (uint8_t)(WHIP_HIT_EFFECT_U + frame * WHIP_HIT_EFFECT_SIZE),
@@ -297,6 +298,7 @@ void many_load_assets(void)
     cd_load_image("\\ASSETS\\IMG\\MANY\\MANYACT.TIM", &many_action_tim);
     cd_load_image("\\ASSETS\\IMG\\MANY\\MANYATK.TIM", &many_attack_tim);
     cd_load_image("\\ASSETS\\IMG\\MANY\\MANYDIE.TIM", &many_die_tim);
+    cd_load_image("\\ASSETS\\IMG\\MANY\\MANYWEAP.TIM", &many_weapons_tim);
 }
 
 void many_change_state(ManyState new_state)
