@@ -27,6 +27,7 @@ typedef struct
     LEVEL_ORIENTATION level_orientation;
     uint8_t background_indices[BACKGROUND_MAX]; /* Indices de bgname, empezando en 0 */
     uint8_t background_count;                   /* 0 = usar todos los fondos del nivel */
+    BackgroundLayout background_layout;
     MiscObject miscObjects[ARRAY_TWENTY];
     Enemy enemies[MAX_ROOM_ENEMIES];
 } LEVEL_DATA;

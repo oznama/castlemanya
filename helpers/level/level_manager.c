@@ -38,9 +38,6 @@ static uint8_t s_cached_level = 0;
 #define OPENING_ANIMATION_STEPS 12
 #define OPENING_ANIMATION_TICK_FRAMES 3
 #define OPENING_REQUESTS_MAX ((LEVEL_BORDER_SIDE_WALL_RIGHT + 1) * LEVEL_MAX_OPENINGS)
-#define LEVEL_TEXTURE_CLUT_X 0
-#define LEVEL_TEXTURE_CLUT_Y 480
-#define LEVEL_TEXTURE_CLUT_SLOT_WIDTH 16
 
 typedef struct
 {
@@ -215,6 +212,7 @@ static void level_manager_rebuild_current_room_geometry(void)
     CD_TEXTURE backgrounds[BACKGROUND_MAX];
     LevelDoor doors[LEVEL_MAX_DOORS];
     uint8_t background_count = s_current_level.background_count;
+    BackgroundLayout background_layout = s_current_level.background_layout;
     uint8_t door_count = s_current_level.door_count;
 
     memcpy(backgrounds, s_current_level.background, sizeof(backgrounds));
@@ -232,6 +230,7 @@ static void level_manager_rebuild_current_room_geometry(void)
 
     memcpy(s_current_level.background, backgrounds, sizeof(backgrounds));
     s_current_level.background_count = background_count;
+    s_current_level.background_layout = background_layout;
     memcpy(s_current_level.doors, doors, sizeof(doors));
     s_current_level.door_count = door_count;
     s_current_level.camera = camera;
@@ -1673,11 +1672,7 @@ int level_manager_load_room(uint8_t currentLevel, uint8_t currentRoom)
         if (strcmp(s_cached_tilename, level_info->tilename) != 0)
         {
             sprintf(buffer, "\\ASSETS\\IMG\\TEXTURES\\TILESETS\\%s.TIM", level_info->tilename);
-            int res = cd_load_image_with_clut(
-                buffer,
-                &s_tileset_tim,
-                LEVEL_TEXTURE_CLUT_X,
-                LEVEL_TEXTURE_CLUT_Y);
+            int res = cd_load_image(buffer, &s_tileset_tim);
             if (res != 0)
             {
                 printf("Error al cargar tileset %s (codigo %d)\n", buffer, res);
@@ -1695,12 +1690,7 @@ int level_manager_load_room(uint8_t currentLevel, uint8_t currentRoom)
                 continue;
 
             sprintf(buffer, "\\ASSETS\\IMG\\TEXTURES\\BCKG\\%s.TIM", level_info->bgname[i]);
-            int result = cd_load_image_with_clut(
-                buffer,
-                &s_background_tim[s_background_count],
-                LEVEL_TEXTURE_CLUT_X +
-                    (s_background_count + 1) * LEVEL_TEXTURE_CLUT_SLOT_WIDTH,
-                LEVEL_TEXTURE_CLUT_Y);
+            int result = cd_load_image(buffer, &s_background_tim[s_background_count]);
             if (result != 0)
             {
                 printf("Error al cargar fondo %s (codigo %d)\n", buffer, result);
@@ -1732,7 +1722,11 @@ int level_manager_load_room(uint8_t currentLevel, uint8_t currentRoom)
     if (selected_count == 0)
     {
         /* Compatibilidad: si no se configura la habitación, usar todos los fondos. */
-        level_set_background(&s_current_level, s_background_tim, s_background_count);
+        level_set_background(
+            &s_current_level,
+            s_background_tim,
+            s_background_count,
+            room_data->background_layout);
     }
     else
     {
@@ -1757,7 +1751,11 @@ int level_manager_load_room(uint8_t currentLevel, uint8_t currentRoom)
             selected_backgrounds[i] = s_background_tim[bg_index];
         }
 
-        level_set_background(&s_current_level, selected_backgrounds, selected_count);
+        level_set_background(
+            &s_current_level,
+            selected_backgrounds,
+            selected_count,
+            room_data->background_layout);
     }
 
     /* 5. Configurar puertas de entrada y salida de los extremos del nivel */

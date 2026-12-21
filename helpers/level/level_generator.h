@@ -30,6 +30,13 @@ typedef enum
     STAIRWAY_RIGHT
 } STAIRWAY_DIRECTION;
 
+typedef enum
+{
+    BACKGROUND_LAYOUT_HORIZONTAL_MOSAIC_VERTICAL_IMAGES,
+    BACKGROUND_LAYOUT_HORIZONTAL_ALTERNATE,
+    BACKGROUND_LAYOUT_VERTICAL_ALTERNATE
+} BackgroundLayout;
+
 /* Tipos de colision y comportamiento de cada celda del tilemap */
 typedef enum
 {
@@ -186,6 +193,7 @@ typedef struct
     CD_TEXTURE *tileset;                   /* Puntero a la textura del tileset */
     CD_TEXTURE background[BACKGROUND_MAX]; /* Texturas para fondos */
     uint8_t background_count;
+    BackgroundLayout background_layout;
     TileTextureDef bg_tile;
     uint8_t use_bg_tile;
     LevelCamera camera;                                 /* Camara asociada al nivel */
@@ -222,7 +230,8 @@ void level_set_tile(DynamicLevel *level, uint16_t tx, uint16_t ty, TileTextureDe
 
 void level_set_background(DynamicLevel *level,
                           CD_TEXTURE background_tim[BACKGROUND_MAX],
-                          uint8_t count);
+                          uint8_t count,
+                          BackgroundLayout layout);
 
 /**
  * Limpia todas las puertas registradas en el nivel.

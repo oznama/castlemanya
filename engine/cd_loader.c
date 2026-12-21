@@ -112,23 +112,6 @@ int cd_load_image(const char *path, CD_TEXTURE *texture)
 	return cd_load_image_internal(path, texture, 0, 0, 0);
 }
 
-int cd_load_image_with_clut(
-	const char *path,
-	CD_TEXTURE *texture,
-	uint16_t clut_x,
-	uint16_t clut_y)
-{
-	int result = cd_load_image_internal(path, texture, 1, clut_x, clut_y);
-
-	if (result == 0 && (texture->mode & 0x8))
-	{
-		texture->clut_x = clut_x;
-		texture->clut_y = clut_y;
-	}
-
-	return result;
-}
-
 uint8_t cd_texture_pixels_per_vram_word(const CD_TEXTURE *texture)
 {
 	if (!texture)

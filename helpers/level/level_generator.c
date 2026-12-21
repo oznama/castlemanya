@@ -70,6 +70,8 @@ void level_init(DynamicLevel *level, uint16_t width_tiles, uint16_t height_tiles
     memset(&level->bg_tile, 0, sizeof(level->bg_tile));
     memset(level->background, 0, sizeof(level->background));
     level->background_count = 0;
+    level->background_layout =
+        BACKGROUND_LAYOUT_HORIZONTAL_MOSAIC_VERTICAL_IMAGES;
 
     level->camera.x = 0;
     level->camera.y = 0;
@@ -107,7 +109,8 @@ void level_set_tile(DynamicLevel *level, uint16_t tx, uint16_t ty, TileTextureDe
 
 void level_set_background(DynamicLevel *level,
                           CD_TEXTURE background_tim[BACKGROUND_MAX],
-                          uint8_t count)
+                          uint8_t count,
+                          BackgroundLayout layout)
 {
     if (!level || !background_tim)
         return;
@@ -117,6 +120,7 @@ void level_set_background(DynamicLevel *level,
 
     memcpy(level->background, background_tim, sizeof(level->background));
     level->background_count = count;
+    level->background_layout = layout;
 }
 
 void level_clear_doors(DynamicLevel *level)
@@ -749,6 +753,24 @@ static void render_background_tile_fill(const DynamicLevel *level, int32_t start
     }
 }
 
+static void render_background_vertical_alternate(const DynamicLevel *level)
+{
+    int32_t y = 0;
+    uint8_t texture_index = 0;
+
+    while (y < level->camera.viewport_h)
+    {
+        uint16_t image_height = level->background[texture_index].image_height;
+
+        if (image_height == 0)
+            return;
+
+        render_background_row(level, texture_index, -1, y, 64);
+        y += image_height;
+        texture_index ^= 1u;
+    }
+}
+
 void level_render(const DynamicLevel *level)
 {
     if (!level || !level->tileset)
@@ -774,14 +796,26 @@ void level_render(const DynamicLevel *level)
         else if (level->background_count == 1 ||
                 level->background_count == 2)
         {
-            if (level->background_count == 2)
+            if (level->background_count == 2 &&
+                level->background_layout ==
+                    BACKGROUND_LAYOUT_HORIZONTAL_MOSAIC_VERTICAL_IMAGES)
             {
                 background_height =
                     (uint32_t)level->background[0].image_height +
                     level->background[1].image_height;
             }
+            else if (level->background_count == 2)
+            {
+                background_height = level->background[0].image_height;
+                if (level->background[1].image_height > background_height)
+                    background_height = level->background[1].image_height;
+            }
 
-            render_background_tile_fill(level, (int32_t)background_height);
+            if (level->background_count != 2 ||
+                level->background_layout != BACKGROUND_LAYOUT_VERTICAL_ALTERNATE)
+            {
+                render_background_tile_fill(level, (int32_t)background_height);
+            }
         }
     }
 
@@ -795,13 +829,27 @@ void level_render(const DynamicLevel *level)
             break;
 
         case 2:
-            render_background_row(level, 0, -1, 0, 64);
-            render_background_row(
-                level,
-                1,
-                -1,
-                level->background[0].image_height,
-                64);
+            switch (level->background_layout)
+            {
+            case BACKGROUND_LAYOUT_HORIZONTAL_ALTERNATE:
+                render_background_row(level, 0, 1, 0, 64);
+                break;
+
+            case BACKGROUND_LAYOUT_VERTICAL_ALTERNATE:
+                render_background_vertical_alternate(level);
+                break;
+
+            case BACKGROUND_LAYOUT_HORIZONTAL_MOSAIC_VERTICAL_IMAGES:
+            default:
+                render_background_row(level, 0, -1, 0, 64);
+                render_background_row(
+                    level,
+                    1,
+                    -1,
+                    level->background[0].image_height,
+                    64);
+                break;
+            }
             break;
 
         case 3:

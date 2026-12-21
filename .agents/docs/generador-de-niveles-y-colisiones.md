@@ -164,7 +164,13 @@ está en `MANY_STATE_DIED`, en cuyo caso no se mueve la cámara) antes de render
      128 (1/2).
    - Según `background_count`:
      - 1: una fila en `y=0`, parallax 64.
-     - 2: bg 0 en `y=0` y bg 1 inmediatamente debajo según el alto real de bg 0.
+     - 2 según `background_layout`:
+       - `BACKGROUND_LAYOUT_HORIZONTAL_MOSAIC_VERTICAL_IMAGES`: bg 0 en
+         `y=0` y bg 1 inmediatamente debajo; ambas se repiten horizontalmente.
+       - `BACKGROUND_LAYOUT_HORIZONTAL_ALTERNATE`: bg 0 y bg 1 se alternan
+         horizontalmente en la misma fila.
+       - `BACKGROUND_LAYOUT_VERTICAL_ALTERNATE`: bg 0 y bg 1 se alternan
+         verticalmente y cada fila se repite horizontalmente.
      - 3: fila superior alternando bg 0/1 (parallax 64) y bg 2 debajo del mayor
        alto de la fila superior (parallax 128).
      - Se ignoran configuraciones con 4 fondos o más.

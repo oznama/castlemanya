@@ -4,24 +4,21 @@
 
 #include "door.h"
 
-#define DOOR_W_BASE 13
-#define DOOR_H 81
-#define DOOR_V 94
-#define DOOR_SPRITES 10
+#define DOOR_V 0
 
 CD_TEXTURE door_tim;
 
 SPRITE_OBJECT door_sprites[DOOR_SPRITES] = {
     [0] = { .w = DOOR_W_BASE, .h = DOOR_H, .u = 0, .v = DOOR_V },
-    [1] = { .w = 24, .h = DOOR_H, .u = 22, .v = DOOR_V },
-    [2] = { .w = 33, .h = DOOR_H, .u = 54, .v = DOOR_V },
-    [3] = { .w = 40, .h = DOOR_H, .u = 96, .v = DOOR_V },
-    [4] = { .w = 44, .h = DOOR_H, .u = 143, .v = DOOR_V },
-    [5] = { .w = 50, .h = DOOR_H, .u = 195, .v = DOOR_V },
-    [6] = { .w = 55, .h = DOOR_H, .u = 0, .v = DOOR_V + DOOR_H },
-    [7] = { .w = 56, .h = DOOR_H, .u = 61, .v = DOOR_V + DOOR_H },
-    [8] = { .w = 55, .h = DOOR_H, .u = 122, .v = DOOR_V + DOOR_H },
-    [9] = { .w = 51, .h = DOOR_H, .u = 182, .v = DOOR_V + DOOR_H }
+    [1] = { .w = 16, .h = DOOR_H, .u = 16, .v = DOOR_V },
+    [2] = { .w = 21, .h = DOOR_H, .u = 32, .v = DOOR_V },
+    [3] = { .w = 26, .h = DOOR_H, .u = 64, .v = DOOR_V },
+    [4] = { .w = 31, .h = DOOR_H, .u = 96, .v = DOOR_V },
+    [5] = { .w = 34, .h = DOOR_H, .u = 128, .v = DOOR_V },
+    [6] = { .w = 38, .h = DOOR_H, .u = 0, .v = DOOR_V + DOOR_H },
+    [7] = { .w = 42, .h = DOOR_H, .u = 48, .v = DOOR_V + DOOR_H },
+    [8] = { .w = 45, .h = DOOR_H, .u = 96, .v = DOOR_V + DOOR_H },
+    [9] = { .w = 43, .h = DOOR_H, .u = 144, .v = DOOR_V + DOOR_H }
 };
 
 void door_init(void) {

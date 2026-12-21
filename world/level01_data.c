@@ -25,6 +25,8 @@ const LEVEL_WORLD level01_data = {
 			},
 			[1] = {
 				.width_tiles = 40, .height_tiles = 25, .level_orientation = LEVEL_HORIZONTAL,
+                .background_layout =
+                    BACKGROUND_LAYOUT_HORIZONTAL_MOSAIC_VERTICAL_IMAGES,
                 .miscObjects = {
                     [0] = {.type = MISC_CANDLE, .active = 1, .x = 280, .y = 230, .r = 128, .g = 128, .b = 128},
                     [1] = {.type = MISC_CANDLE, .active = 1, .x = 340, .y = 230, .r = 128, .g = 128, .b = 128}
