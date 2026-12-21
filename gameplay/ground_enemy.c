@@ -68,21 +68,21 @@ typedef struct
 } GroundEnemyConfig;
 
 static const GroundEnemyFrame s_skeleton_frames[] = {
-    { 0, 0, 32, 48 },
-    { 32, 0, 32, 48 },
-    { 64, 0, 32, 48 },
-    { 96, 0, 32, 48 },
-    { 128, 0, 32, 48 },
-    { 160, 0, 32, 48 },
-    { 192, 0, 32, 48 },
-    { 224, 0, 32, 48 }
+    { 0, 0, 32, 64 },
+    { 32, 0, 32, 64 },
+    { 64, 0, 32, 64 },
+    { 96, 0, 32, 64 },
+    { 0, 64, 32, 64 },
+    { 32, 64, 32, 64 },
+    { 64, 64, 32, 64 },
+    { 96, 64, 32, 64 }
 };
 
 static const GroundEnemyFrame s_skeleton_projectile_frames[] = {
-    { 0, 48, 16, 16 },
-    { 16, 48, 16, 16 },
-    { 32, 48, 16, 16 },
-    { 48, 48, 16, 16 }
+    { 0, 128, 16, 16 },
+    { 16, 128, 16, 16 },
+    { 32, 128, 16, 16 },
+    { 48, 128, 16, 16 }
 };
 
 static const GroundEnemyFrame s_bloody_zombie_frames[] = {
@@ -97,14 +97,14 @@ static const GroundEnemyFrame s_bloody_zombie_frames[] = {
 };
 
 static const GroundEnemyFrame s_axe_lord_frames[] = {
-    { 0, 0, 32, 48 },
-    { 32, 0, 32, 48 },
-    { 64, 0, 32, 48 },
-    { 96, 0, 48, 48 },
-    { 0, 48, 32, 64 },
-    { 32, 48, 32, 64 },
-    { 64, 48, 48, 64 },
-    { 112, 48, 64, 48 }
+    { 0, 0, 32, 64 },
+    { 32, 0, 32, 64 },
+    { 64, 0, 32, 64 },
+    { 96, 0, 48, 64 },
+    { 0, 80, 32, 64 },
+    { 32, 64, 32, 80 },
+    { 64, 64, 48, 80 },
+    { 112, 64, 64, 80 }
 };
 
 static const GroundEnemyFrame s_soldier_lance_frames[] = {
@@ -154,7 +154,7 @@ static const GroundEnemyConfig s_ground_enemy_configs[] = {
         .type = ENEMY_BLOODY_ZOMBIE,
         .tim_path = "\\ASSETS\\IMG\\ENEMIES\\BLDZMB.TIM",
         .frames = s_bloody_zombie_frames,
-        .weapon_type = WEAPON_TYPE_ATTACHED,
+        .weapon_type = WEAPON_TYPE_NONE,
         .body_w = 32,
         .body_h = 64,
         .distance_control = 0,
@@ -181,7 +181,7 @@ static const GroundEnemyConfig s_ground_enemy_configs[] = {
         .type = ENEMY_AXE_LORD_BLUE,
         .tim_path = "\\ASSETS\\IMG\\ENEMIES\\AXELORD.TIM",
         .frames = s_axe_lord_frames,
-        .weapon_type = WEAPON_TYPE_ATTACHED,
+        .weapon_type = WEAPON_TYPE_NONE,
         .body_w = 32,
         .body_h = 48,
         .distance_control = 1,
@@ -210,7 +210,7 @@ static const GroundEnemyConfig s_ground_enemy_configs[] = {
         .type = ENEMY_SOLDIER_LANCE,
         .tim_path = "\\ASSETS\\IMG\\ENEMIES\\SLDLANCE.TIM",
         .frames = s_soldier_lance_frames,
-        .weapon_type = WEAPON_TYPE_ATTACHED,
+        .weapon_type = WEAPON_TYPE_NONE,
         .body_w = 64,
         .body_h = 48,
         .distance_control = 1,
@@ -311,8 +311,7 @@ static void ground_enemy_begin_attack(
         enemy->anim.current_frame = 0;
         enemy->anim.anim_speed = config->walk_anim_speed;
     }
-    else if (config->weapon_type == WEAPON_TYPE_ATTACHED &&
-             config->melee_lunge_speed > 0)
+    else if (config->weapon_type == WEAPON_TYPE_ATTACHED && config->melee_lunge_speed > 0)
     {
         enemy->combat_state = GROUND_ENEMY_COMBAT_WINDUP;
         enemy->anim.current_frame = 0;
@@ -720,10 +719,7 @@ void ground_enemy_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
 
     screen_y += config->body_h - frame->h;
 
-    if (screen_x >= SCREEN_XRES ||
-        screen_x + frame->w <= 0 ||
-        screen_y >= SCREEN_YRES ||
-        screen_y + frame->h <= 0)
+    if (screen_x >= SCREEN_XRES || screen_x + frame->w <= 0 || screen_y >= SCREEN_YRES || screen_y + frame->h <= 0)
         return;
 
     uint8_t r = 128;
