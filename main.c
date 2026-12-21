@@ -15,7 +15,7 @@
 
 /* Nivel y sala iniciales de una partida nueva */
 #define START_LEVEL 2
-#define START_ROOM 3
+#define START_ROOM 8
 
 /* CONTINUE: conserva nivel, experiencia, atributos y reliquias, pero
  * restablece el estado transitorio y recarga HP/MP al maximo. */

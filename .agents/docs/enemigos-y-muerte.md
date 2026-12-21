@@ -126,8 +126,11 @@ En `enemy.c`:
   cuerpo; Soldier Lance y Axe Lord Blue controlan una distancia corta y, tras una breve
   pausa, avanzan con una embestida durante el ataque. El control de distancia prueba el
   soporte bajo el siguiente paso para no abandonar voluntariamente la plataforma.
-- **Flying Demon** (`flying_demon.c`): subenemigo volador. Su ataque melee (`ATTACK_RECOVERY`
-  alterna entre proyectil y embestida y descansa 180 frames entre ataques. La trayectoria de
+- **Flying Demon** (`flying_demon.c`): subenemigo volador. Su vuelo usa tres cuadros
+  de 64×64, 64×64 y 48×64. El ataque a distancia comienza en el sprite 4 (64×64),
+  carga en el sprite 5 (48×64) y dispara desde el sprite 6 (80×64); el proyectil ocupa
+  su propio sprite 7 de 32×32. Su ataque melee (`ATTACK_RECOVERY`) alterna entre
+  proyectil y embestida y descansa 180 frames entre ataques. La trayectoria de
   la embestida (`ATTACK_RECOVERY`) y el retorno (`RETURNING`) usa interpolación Q8 con easing
   y arco vertical (`flying_demon_lerp_q8`, `_ease_out_q8`, `_ease_in_out_q8`, `_arc_q8`):
   `FLYING_DEMON_LUNGE_FRAMES = 36` (ease-out) y `FLYING_DEMON_RETURN_FRAMES = 48`

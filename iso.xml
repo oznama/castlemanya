@@ -96,7 +96,7 @@
 						<file name="MERMAN.TIM" 	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Merman.tim" />
 						<file name="AXELORD.TIM" 	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Axe-lord-blue.tim" />
 						<file name="SLDLANCE.TIM" 	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Soldier-lance.tim" />
-						<file name="EARTHDEM.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Earth-demon.tim" />
+						<file name="FLYDEM.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Flying-demon.tim" />
 						<dir name="IORI" source="${PROJECT_SOURCE_DIR}/assets/images/enemies">
 							<file name="IORIBASE.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Iori-base.tim" />
 							<file name="IORIRUN.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Iori-run.tim" />

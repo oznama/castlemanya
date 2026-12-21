@@ -8,13 +8,13 @@ typedef enum
 {
     FLYING_DEMON_STATE_DORMANT = 0,
     FLYING_DEMON_STATE_HOVERING,       /* Vuelo a altura alcanzable */
-    FLYING_DEMON_STATE_CHARGING,       /* Transición a frames de ataque y temblor en sprite 6 */
-    FLYING_DEMON_STATE_ATTACKING,      /* Proyectil disparado, esperando que termine */
+    FLYING_DEMON_STATE_CHARGING,       /* Carga en el sprite 5 */
+    FLYING_DEMON_STATE_ATTACKING,      /* Ataque con el sprite 6; esperando al proyectil */
     FLYING_DEMON_STATE_ATTACK_RECOVERY, /* Embestida melee hacia Many */
     FLYING_DEMON_STATE_RETURNING
 } FlyingDemonState;
 
-/* Carga la textura EARTHDEM.TIM desde CD a VRAM */
+/* Carga la textura FLYDEM.TIM desde CD a VRAM */
 uint8_t flying_demon_init(void);
 
 /* Configura un enemigo con las propiedades específicas del demonio volador */

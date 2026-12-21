@@ -16,7 +16,7 @@
 
 /* Temporizadores (en frames, 60fps) */
 #define FLYING_DEMON_HOVER_TIME 180       /* ~3 segundos volando antes de atacar */
-#define FLYING_DEMON_CHARGE_SHAKE_TIME 90 /* ~1.5 segundos temblando en sprite 6 */
+#define FLYING_DEMON_CHARGE_SHAKE_TIME 90 /* ~1.5 segundos temblando en sprite 5 */
 
 /* Velocidades */
 #define FLYING_DEMON_PROJECTILE_SPEED 3 /* Píxeles por frame */
@@ -35,6 +35,27 @@
 static CD_TEXTURE s_demon_tim;
 static uint8_t s_demon_tim_loaded = 0;
 static uint32_t s_demon_rand_seed = 0x6d2b79f5u;
+
+typedef struct
+{
+    uint8_t u;
+    uint8_t v;
+    uint8_t w;
+    uint8_t h;
+} FlyingDemonFrame;
+
+static const FlyingDemonFrame s_demon_frames[] = {
+    { 0, 0, 64, 64 },
+    { 64, 0, 64, 64 },
+    { 128, 0, 48, 64 },
+    { 176, 0, 64, 64 },
+    { 0, 64, 48, 64 },
+    { 48, 64, 80, 64 }
+};
+
+static const FlyingDemonFrame s_demon_projectile_frame = {
+    0, 128, 32, 32
+};
 
 static uint16_t flying_demon_rand(void)
 {
@@ -63,14 +84,14 @@ uint8_t flying_demon_init(void)
     if (s_demon_tim_loaded)
         return 1;
 
-    int result = cd_load_image("\\ASSETS\\IMG\\ENEMIES\\EARTHDEM.TIM", &s_demon_tim);
+    int result = cd_load_image("\\ASSETS\\IMG\\ENEMIES\\FLYDEM.TIM", &s_demon_tim);
     if (result == 0)
     {
         s_demon_tim_loaded = 1;
         return 1;
     }
 
-    printf("Error cargando EARTHDEM.TIM (codigo %d)\n", result);
+    printf("Error cargando FLYDEM.TIM (codigo %d)\n", result);
     return 0;
 }
 
@@ -330,7 +351,7 @@ void flying_demon_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t l
             }
             else
             {
-                /* Secuencia del ataque a distancia: frames 4, 5, 6. */
+                /* La secuencia de ataque comienza en el sprite 4. */
                 enemy->state = FLYING_DEMON_STATE_CHARGING;
                 enemy->anim.current_frame = 3; /* Sprite 4 (índice 3) */
                 enemy->anim.anim_timer = 0;
@@ -343,21 +364,21 @@ void flying_demon_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t l
 
     case FLYING_DEMON_STATE_CHARGING:
     {
-        /* Avanzar de sprite 4 a 5 y finalmente a 6 */
-        if (enemy->anim.current_frame < 5) /* Sprites 4 y 5 */
+        /* Avanzar del sprite 4 al sprite 5 y cargar. */
+        if (enemy->anim.current_frame < 4)
         {
             enemy->anim.anim_timer++;
             if (enemy->anim.anim_timer >= enemy->anim.anim_speed)
             {
                 enemy->anim.anim_timer = 0;
                 enemy->anim.current_frame++;
-                if (enemy->anim.current_frame == 5) /* Sprite 6 alcanzado */
+                if (enemy->anim.current_frame == 4)
                 {
                     enemy->attack_cooldown_timer = FLYING_DEMON_CHARGE_SHAKE_TIME;
                 }
             }
         }
-        else /* Sprite 6 (índice 5): cargando y temblando */
+        else
         {
             /* Efecto de temblor: alternar posición Y en ±2 píxeles */
             if (enemy->attack_cooldown_timer > 0)
@@ -369,12 +390,12 @@ void flying_demon_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t l
                 else
                     enemy->y = enemy->target_y + 2;
 
-                /* Al terminar de cargar en sprite 6, disparar proyectil */
+                /* Al terminar la carga, el ataque usa el sprite 6. */
                 if (enemy->attack_cooldown_timer == 0)
                 {
                     enemy->y = enemy->target_y;
                     enemy->state = FLYING_DEMON_STATE_ATTACKING;
-                    enemy->anim.current_frame = 6; /* Sprite 7 (índice 6) */
+                    enemy->anim.current_frame = 5;
                     enemy->anim.anim_timer = 0;
 
                     /* Calcular vector director hacia el centro de Many */
@@ -504,19 +525,16 @@ void flying_demon_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
 
     /* Renderizar demonio solo si es visible en pantalla */
     uint8_t frame = enemy->anim.current_frame;
-    if (frame > 6)
-        frame = 6;
+    if (frame >= (sizeof(s_demon_frames) / sizeof(s_demon_frames[0])))
+        frame = (sizeof(s_demon_frames) / sizeof(s_demon_frames[0])) - 1;
 
-    static const uint8_t frame_u[8] = {0, 64, 128, 192, 0, 64, 128, 224};
-    static const uint8_t frame_v[8] = {0, 0, 0, 0, 64, 64, 64, 64};
-
-    uint32_t frame_w = (frame == 6) ? 68 : FLYING_DEMON_SPRITE_W;
+    const FlyingDemonFrame *sprite = &s_demon_frames[frame];
 
     if (s_demon_tim_loaded &&
         screen_x < SCREEN_XRES &&
-        screen_x + (int32_t)frame_w > 0 &&
+        screen_x + sprite->w > 0 &&
         screen_y < SCREEN_YRES &&
-        screen_y + FLYING_DEMON_SPRITE_H > 0)
+        screen_y + sprite->h > 0)
     {
         uint8_t r = 128, g = 128, b = 128;
         if (enemy->invulnerable_timer > 0 && (enemy->invulnerable_timer & 2))
@@ -530,15 +548,15 @@ void flying_demon_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
             s_demon_tim,
             screen_x,
             screen_y,
-            frame_w,
-            FLYING_DEMON_SPRITE_H,
-            frame_u[frame],
-            frame_v[frame],
+            sprite->w,
+            sprite->h,
+            sprite->u,
+            sprite->v,
             r, g, b,
             enemy->direction ? 0 : 1, 0, Z_ENEMY);
     }
 
-    /* Renderizar proyectil si está activo (rectángulo de 32x32) */
+    /* Renderizar proyectil si está activo. */
     if (enemy->projectile_active)
     {
         int32_t proj_screen_x = (enemy->projectile_x_fp >> FLYING_DEMON_FP_SHIFT) - cam_x;
@@ -554,10 +572,10 @@ void flying_demon_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
                 s_demon_tim,
                 proj_screen_x,
                 proj_screen_y,
-                FLYING_DEMON_PROJECTILE_SIZE,
-                FLYING_DEMON_PROJECTILE_SIZE,
-                frame_u[7],
-                frame_v[7],
+                s_demon_projectile_frame.w,
+                s_demon_projectile_frame.h,
+                s_demon_projectile_frame.u,
+                s_demon_projectile_frame.v,
                 128, 128, 128, 0, 0, Z_ENEMY_WEAPON);
         }
     }

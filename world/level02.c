@@ -70,7 +70,7 @@ void level_02_builder(uint8_t currentRoom, DynamicLevel *level, const LevelTheme
     case 4: // 30 x 40
         level_add_wall(level, level->width/2, level->height/2, 18, 4, theme->filled_tile, 1, theme->hillf_tile, 1, theme->hillb_tile);
         level_add_wall(level, level->width/2-4, 6, 4, level->height/2-2, theme->filled_tile, 1, theme->hillf_tile, 1, theme->hillb_tile);
-        for (int i = 8; i<level->height - 3; i+=5) {
+        for (int i = 8; i<level->height - 5; i+=5) {
             if ( i<level->height/2 - 1 ) {
                 level_add_platform(level, level->width/2, i, 2, theme->pltfrml_tile, theme->pltfrmf_tile, theme->pltfrmr_tile, 1);
             }
@@ -78,10 +78,10 @@ void level_02_builder(uint8_t currentRoom, DynamicLevel *level, const LevelTheme
                 level_add_platform(level, level->width/2-6, i, 2, theme->pltfrml_tile, theme->pltfrmf_tile, theme->pltfrmr_tile, 1);
             }
             if ( i>level->height/2 - 5) {
-                level_add_platform(level, 2, i, 7, theme->pltfrml_tile, theme->pltfrmf_tile, theme->pltfrmr_tile, 1);
+                level_add_platform(level, 2, i, i == level->height - 6 ? 2 : 7, theme->pltfrml_tile, theme->pltfrmf_tile, theme->pltfrmr_tile, 1);
             }
             if ( i>level->height/2 + 9) {
-                level_add_platform(level, level->width-9, i, 7, theme->pltfrml_tile, theme->pltfrmf_tile, theme->pltfrmr_tile, 1);
+                level_add_platform(level, level->width-(i == level->height - 6 ? 4 : 9), i, i == level->height - 6 ? 2 : 7, theme->pltfrml_tile, theme->pltfrmf_tile, theme->pltfrmr_tile, 1);
             }
         }
         break;
