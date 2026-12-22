@@ -60,6 +60,7 @@ static uint8_t s_iori_tims_loaded = 0;
 #define IORI_DODGE_MIN_TRIGGER_HITS 1
 #define IORI_DODGE_MAX_TRIGGER_HITS 3
 #define IORI_GUOF_JUMP_CHANCE 40
+#define IORI_WIN_RECOVERY_FRAMES 60
 
 #define IORI_GRAVITY 1
 #define IORI_MAX_FALL_SPEED 7
@@ -743,9 +744,26 @@ void iori_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t level_w, 
 
     if (many->hp == 0)
     {
-        if (enemy->state != IORI_STATE_WIN)
-            iori_change_state(enemy, IORI_STATE_WIN);
-        update_animation(&enemy->anim);
+        if (enemy->state != IORI_STATE_WIN &&
+            enemy->state != IORI_STATE_RECOVERY)
+        {
+            s_recovery_timer = IORI_WIN_RECOVERY_FRAMES;
+            iori_change_state(enemy, IORI_STATE_RECOVERY);
+        }
+
+        if (enemy->state == IORI_STATE_RECOVERY)
+        {
+            enemy->velocity_x = 0;
+            update_animation(&enemy->anim);
+
+            if (s_recovery_timer > 0)
+                s_recovery_timer--;
+        }
+        else
+        {
+            update_animation(&enemy->anim);
+        }
+
         goto apply_physics;
     }
 
@@ -1034,6 +1052,15 @@ apply_physics:
     enemy->y = y;
     enemy->velocity_x = (int16_t)vx;
     enemy->velocity_y = (int16_t)vy;
+
+    if (many->hp == 0 &&
+        enemy->state == IORI_STATE_RECOVERY &&
+        s_recovery_timer == 0 &&
+        grounded)
+    {
+        iori_change_state(enemy, IORI_STATE_WIN);
+        return;
+    }
 
     if (enemy->state == IORI_STATE_DODGE)
     {
