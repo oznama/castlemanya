@@ -54,28 +54,25 @@ typedef struct
     uint8_t u;
     uint8_t v;
     TileCollisionType collision;
+    uint8_t flip_u;
 } TileTextureDef;
 
 /* Estructura para configurar texturas del generador */
 typedef struct
 {
-    TileTextureDef floor_tile;      /* Textura para pisos */
-    TileTextureDef filled_tile;     /* Textura para relleno */
-    TileTextureDef wall_tile;       /* Textura para paredes laterales */
-    TileTextureDef ceiling_tile;    /* Textura para techo */
-    TileTextureDef pltfrml_tile;    /* Textura para plataformas borde izquierdo */
-    TileTextureDef pltfrmf_tile;    /* Textura para plataformas relleno */
-    TileTextureDef pltfrmr_tile;    /* Textura para plataformas borde derecho */
-    TileTextureDef hilll_tile;      /* Textura para colinas borde izquierdo */
-    TileTextureDef hillf_tile;      /* Textura para colina relleno */
-    TileTextureDef hillb_tile;      /* Textura para colina base */
-    TileTextureDef hillr_tile;      /* Textura para colina borde derecho */
-    TileTextureDef stairwayl_tile;  /* Textura para escalon izquierdo */
-    TileTextureDef stairwaybl_tile; /* Textura para escalon izquierdo base */
-    TileTextureDef stairwayr_tile;  /* Textura para escalon derecho */
-    TileTextureDef stairwaybr_tile; /* Textura para escalon derecho base */
-    TileTextureDef bg_tile;         /* Textura opcional para fondo (o aire) */
-    uint8_t use_bg_tile;            /* 1 para rellenar el fondo con bg_tile */
+    TileTextureDef floor_tile;          /* Textura para pisos */
+    TileTextureDef filled_tile;         /* Textura para relleno */
+    TileTextureDef wall_tile;           /* Textura para paredes laterales */
+    TileTextureDef ceiling_tile;        /* Textura para techo */
+    TileTextureDef pltfrme_tile;        /* Textura base para bordes de plataforma */
+    TileTextureDef pltfrmf_tile;        /* Textura para plataformas relleno */
+    TileTextureDef hille_tile;          /* Textura base para bordes de colina */
+    TileTextureDef hillf_tile;          /* Textura para colina relleno */
+    TileTextureDef hillb_tile;          /* Textura para colina base */
+    TileTextureDef stairway_tile;       /* Textura base para escalones */
+    TileTextureDef stairwayb_tile;      /* Textura base para escalones inferiores */
+    TileTextureDef bg_tile;             /* Textura opcional para fondo (o aire) */
+    uint8_t use_bg_tile;                /* 1 para rellenar el fondo con bg_tile */
 } LevelThemeTextures;
 
 /* Datos de cada celda del nivel */
@@ -84,7 +81,8 @@ typedef struct
     uint8_t u;              /* Coord U en tileset.tim */
     uint8_t v;              /* Coord V en tileset.tim */
     uint8_t collision_type; /* TileCollisionType: NONE, SOLID, ONEWAY */
-    uint8_t active;         /* 1 si tiene tile renderizable, 0 si aire vacio */
+    uint8_t active : 1;     /* 1 si tiene tile renderizable, 0 si aire vacio */
+    uint8_t flip_u : 1;     /* 1 para reflejar la textura horizontalmente */
 } LevelTile;
 
 /* Camara 2D con scroll y limites */
@@ -310,9 +308,8 @@ void level_build_border(DynamicLevel *level,
  * is_oneway: true si es atravesable desde abajo (semi-solida), false si es bloque solido.
  */
 void level_add_platform(DynamicLevel *level, uint16_t tx, uint16_t ty, uint16_t length_tiles,
-                        TileTextureDef pltfrml_tile,
+                        TileTextureDef pltfrme_tile,
                         TileTextureDef pltfrmf_tile,
-                        TileTextureDef pltfrmr_tile,
                         bool is_oneway);
 
 /**

@@ -13,6 +13,12 @@ static inline int32_t clamp_i32(int32_t val, int32_t min, int32_t max)
     return val;
 }
 
+static inline TileTextureDef flip_tile_u(TileTextureDef tile)
+{
+    tile.flip_u = !tile.flip_u;
+    return tile;
+}
+
 static LevelTile *level_tile_at(DynamicLevel *level, uint16_t tx, uint16_t ty)
 {
     return level->level_orientation == LEVEL_VERTICAL
@@ -106,6 +112,7 @@ void level_set_tile(DynamicLevel *level, uint16_t tx, uint16_t ty, TileTextureDe
     tile->u = tile_def.u;
     tile->v = tile_def.v;
     tile->collision_type = (uint8_t)tile_def.collision;
+    tile->flip_u = tile_def.flip_u != 0;
     tile->active = 1;
 }
 
@@ -398,9 +405,8 @@ void level_build_border(DynamicLevel *level,
 }
 
 void level_add_platform(DynamicLevel *level, uint16_t tx, uint16_t ty, uint16_t length_tiles,
-                        TileTextureDef pltfrml_tile,
+                        TileTextureDef pltfrme_tile,
                         TileTextureDef pltfrmf_tile,
-                        TileTextureDef pltfrmr_tile,
                         bool is_oneway)
 {
     if (!level)
@@ -408,17 +414,23 @@ void level_add_platform(DynamicLevel *level, uint16_t tx, uint16_t ty, uint16_t 
     if (ty >= level->height)
         return;
 
-    pltfrml_tile.collision = is_oneway ? TILE_COLL_ONEWAY : TILE_COLL_SOLID;
+    pltfrme_tile.collision = is_oneway ? TILE_COLL_ONEWAY : TILE_COLL_SOLID;
     pltfrmf_tile.collision = is_oneway ? TILE_COLL_ONEWAY : TILE_COLL_SOLID;
-    pltfrmr_tile.collision = is_oneway ? TILE_COLL_ONEWAY : TILE_COLL_SOLID;
 
     for (uint16_t i = 0; i < length_tiles; i++)
     {
         uint16_t x = tx + i;
         if (x >= level->width)
             break;
-        level_set_tile(level, x, ty, i == 0 ? pltfrml_tile : i == length_tiles - 1 ? pltfrmr_tile
-                                                                                   : pltfrmf_tile);
+        TileTextureDef tile = pltfrmf_tile;
+        if (i == 0)
+            tile = pltfrme_tile;
+        else if (i == length_tiles - 1)
+        {
+            tile = pltfrme_tile;
+            tile.flip_u = !tile.flip_u;
+        }
+        level_set_tile(level, x, ty, tile);
     }
 }
 
@@ -497,7 +509,7 @@ void level_add_stairway(DynamicLevel *level, const LevelThemeTextures *theme,
 
     if (direction == STAIRWAY_LEFT)
     {
-        TileTextureDef stair_def = theme->stairwayl_tile;
+        TileTextureDef stair_def = theme->stairway_tile;
         stair_def.collision = TILE_COLL_STAIR_LEFT;
 
         // Plataforma base inferior
@@ -517,7 +529,7 @@ void level_add_stairway(DynamicLevel *level, const LevelThemeTextures *theme,
         if (with_border && lower_w > 0)
         {
             level_add_wall(level, lower_tx + lower_w - 1, real_ty, 1, 1,
-                           theme->filled_tile, 1, theme->hillr_tile, 0, theme->filled_tile);
+                           theme->filled_tile, 1, flip_tile_u(theme->hille_tile), 0, theme->filled_tile);
         }
 
         // Escalones
@@ -525,7 +537,7 @@ void level_add_stairway(DynamicLevel *level, const LevelThemeTextures *theme,
         for (int16_t i = steps - 1, j = 0; i >= 0; i--, j++)
         {
             level_add_wall(level, tx + base_w + i, step_y--, 1, 1 + j,
-                           theme->filled_tile, 1, theme->stairwaybl_tile, 0, theme->filled_tile);
+                           theme->filled_tile, 1, theme->stairwayb_tile, 0, theme->filled_tile);
             level_add_wall(level, tx + base_w + i, step_y, 1, 1,
                            stair_def, 1, stair_def, 1, theme->filled_tile);
         }
@@ -536,8 +548,10 @@ void level_add_stairway(DynamicLevel *level, const LevelThemeTextures *theme,
     }
     else if (direction == STAIRWAY_RIGHT)
     {
-        TileTextureDef stair_def = theme->stairwayr_tile;
+        TileTextureDef stair_def = theme->stairway_tile;
         stair_def.collision = TILE_COLL_STAIR_RIGHT;
+        stair_def.flip_u = !stair_def.flip_u;
+        TileTextureDef stair_base_def = flip_tile_u(theme->stairwayb_tile);
 
         // Plataforma base inferior
         uint16_t base_tx = tx - base_width;
@@ -551,7 +565,7 @@ void level_add_stairway(DynamicLevel *level, const LevelThemeTextures *theme,
         if (with_border && lower_w > 0)
         {
             level_add_wall(level, base_tx, real_ty, 1, 1,
-                           theme->filled_tile, 1, theme->hilll_tile, 0, theme->filled_tile);
+                           theme->filled_tile, 1, theme->hille_tile, 0, theme->filled_tile);
         }
         if (lower_w > with_border)
         {
@@ -565,7 +579,7 @@ void level_add_stairway(DynamicLevel *level, const LevelThemeTextures *theme,
         for (int16_t i = 0; i < steps; i++)
         {
             level_add_wall(level, aux_x + i, step_y--, 1, 1 + i,
-                           theme->filled_tile, 1, theme->stairwaybr_tile, 0, theme->filled_tile);
+                           theme->filled_tile, 1, stair_base_def, 0, theme->filled_tile);
             level_add_wall(level, aux_x + i, step_y, 1, 1,
                            stair_def, 1, stair_def, 1, theme->filled_tile);
         }
@@ -759,7 +773,7 @@ static void render_background_tile_fill(const DynamicLevel *level, int32_t start
                 x, y, (uint32_t)draw_w, (uint32_t)draw_h,
                 level->bg_tile.u, level->bg_tile.v,
                 128, 128, 128,
-                0, 0, Z_BG_COL);
+                level->bg_tile.flip_u, 0, Z_BG_COL);
         }
     }
 }
@@ -943,7 +957,8 @@ void level_render(const DynamicLevel *level)
                               TILE_SIZE, TILE_SIZE,
                               tile->u, tile->v,
                               128, 128, 128,
-                              0, 0, tile->collision_type == TILE_COLL_NONE ? Z_TL_TRANS : Z_TL_SOLID);
+                              tile->flip_u, 0,
+                              tile->collision_type == TILE_COLL_NONE ? Z_TL_TRANS : Z_TL_SOLID);
         }
     }
 

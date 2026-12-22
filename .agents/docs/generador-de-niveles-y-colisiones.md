@@ -30,7 +30,8 @@ typedef struct {
 ```
 
 - Cada `LevelTile` tiene `u`, `v` (coordenada en el tileset, en píxeles de UV),
-  `collision_type` y `active` (1 = renderizable).
+  `collision_type`, `active` (1 = renderizable) y `flip_u` (reflejo horizontal).
+  Las banderas de render comparten un byte, así que el tilemap conserva su tamaño.
 - `active = 0` significa aire (no se dibuja). Su `collision_type` puede seguir siendo
   `TILE_COLL_SOLID`, lo que se aprovecha en la animación de aberturas para ocultar/mostrar
   tiles sin cambiar la colisión (ver [aberturas-y-transiciones.md](aberturas-y-transiciones.md)).
@@ -186,7 +187,8 @@ está en `MANY_STATE_DIED`, en cuyo caso no se mueve la cámara) antes de render
      `image_y`, modo).
 3. **Tiles visibles** (frustum culling): calcula `start_col..end_col` y `start_row..end_row`
    desde la cámara (`>> 4`) acotados al mapa; por cada tile con `active`, lo dibuja en
-   `screen_x = (tx << 4) - cam_x`, `screen_y = (ty << 4) - cam_y`, con UV `(tile->u, tile->v)`.
+   `screen_x = (tx << 4) - cam_x`, `screen_y = (ty << 4) - cam_y`, con UV `(tile->u, tile->v)`
+   y el reflejo horizontal indicado por `tile->flip_u`.
    Usa `Z_TL_SOLID` si `collision_type != TILE_COLL_NONE`, o `Z_TL_TRANS` si es
    `TILE_COLL_NONE`.
 4. **Puertas**: por cada puerta activa llama a `door_render_instance(...)` pasando punteros
