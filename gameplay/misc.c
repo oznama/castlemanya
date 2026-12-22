@@ -12,8 +12,9 @@
 
 #define HEALTH_BAR_SPRITES 3
 #define RELICS_SPRITES 7
+#define RELIC_FRAME_SPEED 8
 #define RELIC_AURA_FRAME_COUNT 4
-#define RELIC_AURA_FRAME_SPEED 8
+#define RELIC_FLOAT_AMPLITUDE 2
 #define MISC_SPRITES 4
 #define MISC_GRAVITY 1
 #define MISC_MAX_FALL_SPEED 4
@@ -124,11 +125,22 @@ void misc_hit_effects_render_in_camera(int32_t cam_x, int32_t cam_y)
 
         int32_t screen_x = effect->x - cam_x;
         int32_t screen_y = effect->y - cam_y;
+        int32_t whip_effect_offset =
+            (MANY_WHIP_HIT_EFFECT_SIZE - HIT_EFFECT_SIZE) / 2;
+        int32_t visible_x = effect->vampire_killer
+            ? screen_x - whip_effect_offset
+            : screen_x;
+        int32_t visible_y = effect->vampire_killer
+            ? screen_y - whip_effect_offset
+            : screen_y;
+        int32_t visible_size = effect->vampire_killer
+            ? MANY_WHIP_HIT_EFFECT_SIZE
+            : HIT_EFFECT_SIZE;
 
-        if (screen_x < SCREEN_XRES &&
-            screen_x + HIT_EFFECT_SIZE > 0 &&
-            screen_y < SCREEN_YRES &&
-            screen_y + HIT_EFFECT_SIZE > 0)
+        if (visible_x < SCREEN_XRES &&
+            visible_x + visible_size > 0 &&
+            visible_y < SCREEN_YRES &&
+            visible_y + visible_size > 0)
         {
             if (effect->frame < HIT_EFFECT_FRAME_COUNT)
             {
@@ -142,7 +154,8 @@ void misc_hit_effects_render_in_camera(int32_t cam_x, int32_t cam_y)
             }
 
             if (effect->vampire_killer)
-                many_render_whip_hit_effect(screen_x, screen_y, effect->frame);
+                many_render_whip_hit_effect(
+                    visible_x, visible_y, effect->frame);
         }
 
         effect->timer++;
@@ -375,8 +388,30 @@ uint8_t relic_render_in_camera(MiscObject *relicObject, int32_t cam_x, int32_t c
     }
     else
     {
+        if (relicObject->vertical_direction == 0)
+            relicObject->vertical_direction = 1;
+
+        relicObject->current_frame++;
+        if (relicObject->current_frame >= RELIC_FRAME_SPEED)
+        {
+            relicObject->current_frame = 0;
+            relicObject->offset_y += relicObject->vertical_direction;
+
+            if (relicObject->offset_y >= RELIC_FLOAT_AMPLITUDE)
+            {
+                relicObject->offset_y = RELIC_FLOAT_AMPLITUDE;
+                relicObject->vertical_direction = -1;
+            }
+            else if (relicObject->offset_y <= -RELIC_FLOAT_AMPLITUDE)
+            {
+                relicObject->offset_y = -RELIC_FLOAT_AMPLITUDE;
+                relicObject->vertical_direction = 1;
+            }
+        }
+        screen_y -= relicObject->offset_y;
+
         relicObject->aura_timer++;
-        if (relicObject->aura_timer >= RELIC_AURA_FRAME_SPEED)
+        if (relicObject->aura_timer >= RELIC_FRAME_SPEED)
         {
             relicObject->aura_timer = 0;
             relicObject->aura_frame++;
@@ -388,21 +423,16 @@ uint8_t relic_render_in_camera(MiscObject *relicObject, int32_t cam_x, int32_t c
 
     uint16_t aura_timer = relicObject->boss_reward
         ? relicObject->boss_reward_timer
-        : (uint16_t)(relicObject->aura_frame * RELIC_AURA_FRAME_SPEED +
-                     relicObject->aura_timer);
-    uint8_t render_ring = !relicObject->boss_reward ||
-        relicObject->boss_reward_state == MISC_BOSS_REWARD_FLOATING;
+        : (uint16_t)(relicObject->aura_frame * RELIC_FRAME_SPEED + relicObject->aura_timer);
+    uint8_t render_ring = !relicObject->boss_reward || relicObject->boss_reward_state == MISC_BOSS_REWARD_FLOATING;
 
     misc_render_aura_effect(screen_x, screen_y, aura_timer, render_ring);
 
     /* Detección de colisión usando aritmética entera pura en coordenadas de mundo */
-    int32_t relic_world_y = relicObject->boss_reward
-        ? relicObject->y - relicObject->offset_y
-        : relicObject->y;
+    int32_t relic_world_y = relicObject->y - relicObject->offset_y;
     if ((!relicObject->boss_reward ||
          relicObject->boss_reward_state == MISC_BOSS_REWARD_FLOATING) &&
-        check_collision_box_int(x, y, width, height,
-                                relicObject->x, relic_world_y, 16, 16))
+        check_collision_box_int(x, y, width, height, relicObject->x, relic_world_y, 16, 16))
     {
         relicObject->active = 0;
         return 1;

@@ -201,7 +201,7 @@ const LEVEL_WORLD level02_data = {
                 .width_tiles = 20, .height_tiles = 15, .level_orientation = LEVEL_HORIZONTAL,
                 .miscObjects = {
                     [0] = {
-                        .id = ENTITY_ID_L2_R7_VAMPIRE_KILLER,
+                        .id = ENTITY_ID_RELIQ_VAMPIRE_KILLER,
                         .type = RELIC_VAMPIRE_KILLER,
                         .x = 48,
                         .y = 140,

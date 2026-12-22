@@ -76,11 +76,12 @@ void many_render_face(int32_t x, int32_t y)
 #define HURT_KNOCKBACK_FRAMES 16
 #define WHIP_SPRITE_U 0
 #define WHIP_BASE_SPRITE_V 192
-#define WHIP_VAMPIRE_KILLER_SPRITE_V 208
+#define WHIP_VAMPIRE_KILLER_SPRITE_V 199
 #define WHIP_SPRITE_HEIGHT 6
 #define WHIP_HIT_EFFECT_U 0
 #define WHIP_HIT_EFFECT_V 224
-#define WHIP_HIT_EFFECT_SIZE 16
+#define WHIP_HIT_EFFECT_SPRITE_SIZE 16
+#define WHIP_HIT_EFFECT_QUADRANT_SIZE WHIP_HIT_EFFECT_SPRITE_SIZE
 /* Ventana de buffer de entrada para el ataque: si se pulsa atacar durante una
  * recuperación corta (aterrizaje, fin de ataque, etc.) el ataque se ejecuta al
  * recuperar el control en lugar de perderse. */
@@ -227,13 +228,13 @@ static uint8_t many_whip_active_rect(
     int32_t origin_x = base_x + MANY_COLLISION_WIDTH + facing * 8;
     int32_t segment_x = facing > 0 ? origin_x + 16 : origin_x - (vk ? 93 : 78);
     int32_t segment_w = vk ? 65 : 49;
-    int32_t segment_y = many.current_state == MANY_STATE_ATTACK ? base_y + 6 : base_y + 19;
+    int32_t segment_y = many.current_state == MANY_STATE_ATTACK ? base_y + WHIP_SPRITE_HEIGHT - ( vk ? 2 : 0) : base_y + ( vk ? 16 : 18);
 
     if (out_facing) *out_facing = facing;
     if (out_x) *out_x = segment_x;
     if (out_y) *out_y = segment_y;
     if (out_w) *out_w = segment_w;
-    if (out_h) *out_h = WHIP_SPRITE_HEIGHT;
+    if (out_h) *out_h = WHIP_SPRITE_HEIGHT + ( vk ? 4 : 0);
 
     return 1;
 }
@@ -262,14 +263,38 @@ static void many_draw_whip(int32_t x, int32_t y)
 
 void many_render_whip_hit_effect(int32_t x, int32_t y, uint8_t frame)
 {
-    render_poly_ft4_z(
-        many_weapons_tim,
-        x, y,
-        WHIP_HIT_EFFECT_SIZE, WHIP_HIT_EFFECT_SIZE,
-        (uint8_t)(WHIP_HIT_EFFECT_U + frame * WHIP_HIT_EFFECT_SIZE),
-        WHIP_HIT_EFFECT_V,
-        128, 128, 128,
-        0, 0, Z_WHIP);
+    uint8_t sprite_frames[4] = { 0, 1, 2, 3 };
+    uint32_t random_state =
+        (uint32_t)x * 1103515245u +
+        (uint32_t)y * 12345u +
+        (uint32_t)(frame + 1u) * 0x9e3779b9u;
+
+    for (int8_t i = 3; i > 0; i--)
+    {
+        random_state = random_state * 1664525u + 1013904223u;
+        uint8_t swap_index = (uint8_t)(
+            ((random_state >> 16) * (uint32_t)(i + 1)) >> 16);
+        uint8_t sprite_frame = sprite_frames[i];
+        sprite_frames[i] = sprite_frames[swap_index];
+        sprite_frames[swap_index] = sprite_frame;
+    }
+
+    for (uint8_t quadrant = 0; quadrant < 4; quadrant++)
+    {
+        uint8_t quadrant_x = quadrant & 1u;
+        uint8_t quadrant_y = (quadrant >> 1) & 1u;
+
+        render_poly_ft4_z(
+            many_weapons_tim,
+            x + (int32_t)quadrant_x * WHIP_HIT_EFFECT_QUADRANT_SIZE,
+            y + (int32_t)quadrant_y * WHIP_HIT_EFFECT_QUADRANT_SIZE,
+            WHIP_HIT_EFFECT_QUADRANT_SIZE, WHIP_HIT_EFFECT_QUADRANT_SIZE,
+            (uint8_t)(WHIP_HIT_EFFECT_U +
+                      sprite_frames[quadrant] * WHIP_HIT_EFFECT_SPRITE_SIZE),
+            WHIP_HIT_EFFECT_V,
+            128, 128, 128,
+            quadrant_x, quadrant_y, Z_WHIP);
+    }
 }
 
 void many_reset_spawn(void);
@@ -855,8 +880,7 @@ GameState many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, 
                 many_change_state_keep_anim(MANY_STATE_ATTACK_CROUNCH);
                 audio_play_sfx(AUDIO_SFX_LAND, SPEED_1X);
             }
-            else if (many.current_state != MANY_STATE_HURT &&
-                     many.current_state != MANY_STATE_ATTACK_CROUNCH)
+            else if (many.current_state != MANY_STATE_HURT && many.current_state != MANY_STATE_ATTACK_CROUNCH)
             {
                 landing_timer = RECOVERY_TIMER;
                 landed_this_frame = 1;

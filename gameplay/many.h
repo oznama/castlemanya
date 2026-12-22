@@ -5,6 +5,7 @@
 
 #define MANY_COLLISION_WIDTH 16
 #define MANY_COLLISION_HEIGHT 48
+#define MANY_WHIP_HIT_EFFECT_SIZE 32
 
 typedef enum
 {
