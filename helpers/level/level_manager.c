@@ -1327,7 +1327,7 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
         /* Comprobar colisión del enemigo contra el hurtbox de Many para infligir daño */
         /* Nota: el zombie solo hace daño cuando ya ha emergido y está caminando */
         uint8_t deals_contact_damage;
-        if (enemy->damage == 0) {
+        if (enemy->type == ENEMY_IORI || enemy->damage == 0) {
             deals_contact_damage = 0;
         }
         else if (ground_enemy_supports_type(enemy->type))

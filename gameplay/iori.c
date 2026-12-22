@@ -57,7 +57,8 @@ static uint8_t s_iori_tims_loaded = 0;
 #define IORI_RETREAT_SPEED 3
 #define IORI_DODGE_SPEED 5
 #define IORI_KNOCKBACK_SPEED 2
-#define IORI_DODGE_TRIGGER_HITS 4
+#define IORI_DODGE_MIN_TRIGGER_HITS 1
+#define IORI_DODGE_MAX_TRIGGER_HITS 3
 #define IORI_GUOF_JUMP_CHANCE 40
 
 #define IORI_GRAVITY 1
@@ -75,7 +76,10 @@ static uint16_t s_recovery_timer = 0;
 static int32_t s_retreat_start_x = 0;
 static uint8_t s_next_move = 0; /* 0: Melee, 1: Retreat, 2: Tonyshak, 3: Think */
 static uint8_t s_consecutive_hits = 0;
+static uint8_t s_dodge_trigger_hits = IORI_DODGE_MIN_TRIGGER_HITS;
 static int8_t s_dodge_direction = 0;
+static int32_t s_dodge_start_x = 0;
+static int32_t s_dodge_required_distance = 0;
 static uint8_t s_dodge_animation_finished = 0;
 static uint8_t s_many_was_jumping = 0;
 
@@ -109,6 +113,11 @@ static uint16_t iori_rand(void)
 {
     s_iori_rand_seed = s_iori_rand_seed * 1103515245 + 12345;
     return (uint16_t)((s_iori_rand_seed >> 16) & 0x7FFF);
+}
+
+static uint8_t iori_get_dodge_trigger_hits(void)
+{
+    return (uint8_t)(IORI_DODGE_MIN_TRIGGER_HITS + (iori_rand() % (IORI_DODGE_MAX_TRIGGER_HITS - IORI_DODGE_MIN_TRIGGER_HITS + 1)));
 }
 
 /* Secuencia de muerte de Iori estilo The King of Fighters (IORIDEF.TIM: 5 sprites)
@@ -258,7 +267,10 @@ void iori_setup(Enemy *enemy, int32_t x, int32_t y)
     s_recovery_timer = 0;
     s_retreat_start_x = x;
     s_consecutive_hits = 0;
+    s_dodge_trigger_hits = iori_get_dodge_trigger_hits();
     s_dodge_direction = 0;
+    s_dodge_start_x = 0;
+    s_dodge_required_distance = 0;
     s_dodge_animation_finished = 0;
     s_many_was_jumping = 0;
 
@@ -1025,15 +1037,12 @@ apply_physics:
 
     if (enemy->state == IORI_STATE_DODGE)
     {
-        MANY_OBJECT *dodge_target = many_get_instance();
-        int32_t dodge_target_x = (int32_t)dodge_target->x;
-        uint8_t crossed_many =
-            (s_dodge_direction > 0 &&
-             enemy->x >= dodge_target_x + MANY_COLLISION_WIDTH) ||
-            (s_dodge_direction < 0 &&
-             enemy->x + IORI_COL_W <= dodge_target_x);
+        int32_t dodge_distance = enemy->x - s_dodge_start_x;
+        if (dodge_distance < 0)
+            dodge_distance = -dodge_distance;
 
-        if (crossed_many && s_dodge_animation_finished)
+        if (dodge_distance >= s_dodge_required_distance &&
+            s_dodge_animation_finished)
         {
             s_recovery_timer = 6;
             iori_change_state(enemy, IORI_STATE_RECOVERY);
@@ -1050,8 +1059,8 @@ apply_physics:
         }
         else if (enemy->state == IORI_STATE_DODGE)
         {
-            s_think_timer = 8;
-            iori_change_state(enemy, IORI_STATE_THINKING);
+            s_recovery_timer = 6;
+            iori_change_state(enemy, IORI_STATE_RECOVERY);
         }
         else if (enemy->state == IORI_STATE_RUN_FORWARD && dist_x <= IORI_MELEE_RANGE + 24)
         {
@@ -1291,11 +1300,24 @@ uint8_t iori_take_damage(Enemy *enemy, uint16_t damage)
     }
 
     s_consecutive_hits++;
-    if (s_consecutive_hits >= IORI_DODGE_TRIGGER_HITS)
+    if (s_consecutive_hits >= s_dodge_trigger_hits)
     {
         MANY_OBJECT *many = many_get_instance();
+        int32_t many_x = (int32_t)many->x;
+        int32_t crossing_x;
         s_consecutive_hits = 0;
-        s_dodge_direction = ((int32_t)many->x >= enemy->x) ? 1 : -1;
+        s_dodge_trigger_hits = iori_get_dodge_trigger_hits();
+        s_dodge_direction = (many_x >= enemy->x) ? 1 : -1;
+        s_dodge_start_x = enemy->x;
+        crossing_x = s_dodge_direction > 0
+            ? many_x + MANY_COLLISION_WIDTH
+            : many_x - IORI_COL_W;
+        s_dodge_required_distance = crossing_x - s_dodge_start_x;
+        if (s_dodge_required_distance < 0)
+            s_dodge_required_distance = -s_dodge_required_distance;
+        if (s_dodge_required_distance < IORI_COL_W)
+            s_dodge_required_distance = IORI_COL_W;
+        s_dodge_required_distance += IORI_MELEE_RANGE;
         enemy->direction = (s_dodge_direction > 0);
         iori_change_state(enemy, IORI_STATE_DODGE);
         return 0;
