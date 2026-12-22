@@ -145,9 +145,6 @@ MANY_OBJECT many = {
         [MANY_STATE_BACKDASH] = {.w = 32, .h = 64, .u = 0, .v = 128, .current_frame = 0, .total_frames = 1, .anim_timer = 0, .anim_speed = 1, .anim_dir = 1},
         [MANY_STATE_HIGHJUMP] = {.w = 32, .h = 64, .u = 32, .v = 128, .current_frame = 0, .total_frames = 1, .anim_timer = 0, .anim_speed = 1, .anim_dir = 1},
         [MANY_STATE_DIED] = {.w = 64, .h = 64, .u = 0, .v = 0, .current_frame = 0, .total_frames = 10, .anim_timer = 0, .anim_speed = 8, .anim_dir = 1}
-    },
-    .reliq = {
-        .has_high_jump = 1
     }
 };
 

@@ -1853,11 +1853,11 @@ LevelTransitionResult level_manager_check_transitions(uint8_t currentLevel, uint
 
     MANY_OBJECT *many_ptr = many_get_instance();
 
-    /* Bounding box de los pies de Many (enteros sin floats) */
+    /* Bounding box completo de Many (enteros sin floats) */
     int32_t many_box_x = many_ptr->x;
-    int32_t many_box_y = (many_ptr->y >> 8) + MANY_COLLISION_HEIGHT - 16;
+    int32_t many_box_y = many_ptr->y >> 8;
     int32_t many_box_w = MANY_COLLISION_WIDTH;
-    int32_t many_box_h = 16;
+    int32_t many_box_h = MANY_COLLISION_HEIGHT;
 
     /* 1. Comprobar colisión con puertas activas */
     for (uint8_t d = 0; d < s_current_level.door_count; d++)
@@ -1870,8 +1870,7 @@ LevelTransitionResult level_manager_check_transitions(uint8_t currentLevel, uint
             currentRoom == 1 &&
             (door->target_level > 0 || currentLevel > 1))
         {
-            if (check_collision_box_int(many_box_x, many_box_y, many_box_w, many_box_h,
-                                        door->x - 16, door->y + DOOR_H - 16, DOOR_W_BASE + 16, 16))
+            if (check_collision_box_int(many_box_x, many_box_y, many_box_w, many_box_h, door->x, door->y, DOOR_W_BASE, DOOR_H))
             {
                 int16_t target_level = (door->target_level > 0)
                                            ? door->target_level
@@ -1903,7 +1902,7 @@ LevelTransitionResult level_manager_check_transitions(uint8_t currentLevel, uint
                  (door->target_level > 0 || currentLevel < LEVELS_COUNT))
         {
             if (check_collision_box_int(many_box_x, many_box_y, many_box_w, many_box_h,
-                                        door->x, door->y + DOOR_H - 16, DOOR_W_BASE + 16, 16))
+                                        door->x, door->y, DOOR_W_BASE, DOOR_H))
             {
                 int16_t target_level = (door->target_level > 0)
                                            ? door->target_level

@@ -77,9 +77,9 @@ En `level_manager_check_transitions(level, room)` (ver
 
 1. Recorre `s_current_level.doors`.
 2. Para una puerta `DOOR_TYPE_ENTER` activa: solo aplica si `currentRoom == 1` y existe
-   un `target_level` configurado o un nivel anterior. Comprueba colisión de los pies de Many
-   con la caja
-   `(door->x - 16, door->y + DOOR_H - 16, DOOR_W_BASE + 16, 16)`. Si choca:
+   un `target_level` configurado o un nivel anterior. Comprueba la colisión del cuerpo completo
+   de Many con la caja visual base de la puerta
+   `(door->x, door->y, DOOR_W_BASE, DOOR_H)`. Si choca:
    - `door->open = 1`
    - resultado: `triggered = 1`, `door_transition = TRANSITION_ENTER_DOOR`,
      `transition_door_idx = d`, nivel/sala configurados o, automáticamente, el nivel anterior
@@ -87,8 +87,9 @@ En `level_manager_check_transitions(level, room)` (ver
    - `custom_spawn_x/y` toman `target_x/y` cuando sus valores son ≥ 0; -1 conserva el spawn
      automático.
 3. Para una puerta `DOOR_TYPE_EXIT` activa: solo aplica si `currentRoom == rooms` y existe
-   un `target_level` configurado o un nivel siguiente. Comprueba colisión con
-   `(door->x, door->y + DOOR_H - 16, DOOR_W_BASE + 16, 16)`. Si choca:
+   un `target_level` configurado o un nivel siguiente. Comprueba la colisión del cuerpo completo
+   de Many con la caja visual base de la puerta
+   `(door->x, door->y, DOOR_W_BASE, DOOR_H)`. Si choca:
    - `door->open = 1`
    - resultado: `triggered = 1`, `door_transition = TRANSITION_EXIT_DOOR`,
      `transition_door_idx = d`, nivel/sala configurados o, automáticamente, el nivel siguiente

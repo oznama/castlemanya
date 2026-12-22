@@ -2,6 +2,6 @@
 
 #include "../helpers/level/level_generator.h"
 
-#define LEVEL_03_ROOMS 4
+#define LEVEL_03_ROOMS 5
 
 void level_03_builder(uint8_t currentRoom, DynamicLevel *level, const LevelThemeTextures *theme);
