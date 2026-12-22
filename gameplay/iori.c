@@ -15,7 +15,9 @@
 /*
  * Texturas cargadas de Iori:
  * 1. IORIBASE: 208x64, 4 sprites de 52x64 (respiración / pensar)
- * 2. IORIRUN:  160x112, 4 sprites de 80x56 en 2 filas x 2 columnas
+ * 2. IORIRUN:  160x224, 8 sprites de 80x56 en 4 filas x 2 columnas
+ *              Los primeros 4 sprites (filas 1 y 2) corresponden a la animación de correr (IORIRUN)
+ *              Los siguientes 4 sprites (filas 3 y 4) corresponden a la animación de esquivar (IORIDODGE)
  * 3. IORIATK:  192x240, 8 sprites de 64x80 en 3 filas:
  *              - Fila 0 (v=0):   sprites 1, 2, 3 (Patada)
  *              - Fila 1 (v=80):  sprites 4, 5, 6 (Puño)
@@ -53,7 +55,10 @@ static uint8_t s_iori_tims_loaded = 0;
 #define IORI_WALK_SPEED 2
 #define IORI_RUN_SPEED 4
 #define IORI_RETREAT_SPEED 3
+#define IORI_DODGE_SPEED 5
 #define IORI_KNOCKBACK_SPEED 2
+#define IORI_DODGE_TRIGGER_HITS 4
+#define IORI_GUOF_JUMP_CHANCE 40
 
 #define IORI_GRAVITY 1
 #define IORI_MAX_FALL_SPEED 7
@@ -69,6 +74,10 @@ static uint16_t s_think_timer = 0;
 static uint16_t s_recovery_timer = 0;
 static int32_t s_retreat_start_x = 0;
 static uint8_t s_next_move = 0; /* 0: Melee, 1: Retreat, 2: Tonyshak, 3: Think */
+static uint8_t s_consecutive_hits = 0;
+static int8_t s_dodge_direction = 0;
+static uint8_t s_dodge_animation_finished = 0;
+static uint8_t s_many_was_jumping = 0;
 
 /* Variables para el proyectil Tonyshak a ras de suelo */
 #define IORI_FP_SHIFT 8
@@ -248,6 +257,10 @@ void iori_setup(Enemy *enemy, int32_t x, int32_t y)
     s_think_timer = 0;
     s_recovery_timer = 0;
     s_retreat_start_x = x;
+    s_consecutive_hits = 0;
+    s_dodge_direction = 0;
+    s_dodge_animation_finished = 0;
+    s_many_was_jumping = 0;
 
     s_many_position_initialized = 0;
     s_many_still_frames = 0;
@@ -318,7 +331,7 @@ static void iori_change_state(Enemy *enemy, IoriState new_state)
     {
     case IORI_STATE_IDLE:
     case IORI_STATE_THINKING:
-    IORI_STATE_WAIT_DIALOG:
+    case IORI_STATE_WAIT_DIALOG:
         enemy->anim.w = 52;
         enemy->anim.h = 64;
         enemy->anim.u = 0;
@@ -338,7 +351,20 @@ static void iori_change_state(Enemy *enemy, IoriState new_state)
         enemy->anim.anim_speed = 6;
         break;
 
+    case IORI_STATE_DODGE:
+        s_dodge_animation_finished = 0;
+        enemy->anim.w = 80;
+        enemy->anim.h = 56;
+        enemy->anim.u = 0;
+        enemy->anim.v = 112;
+        enemy->anim.total_frames = 4;
+        enemy->anim.anim_speed = 3;
+        enemy->velocity_x = (int16_t)(s_dodge_direction * IORI_DODGE_SPEED);
+        enemy->damage = 0;
+        break;
+
     case IORI_STATE_ATTACK_KICK:
+        s_consecutive_hits = 0;
         enemy->anim.w = 64;
         enemy->anim.h = 80;
         enemy->anim.u = 0;
@@ -350,6 +376,7 @@ static void iori_change_state(Enemy *enemy, IoriState new_state)
         break;
 
     case IORI_STATE_ATTACK_PUNCH:
+        s_consecutive_hits = 0;
         enemy->anim.w = 64;
         enemy->anim.h = 80;
         enemy->anim.u = 0;
@@ -361,6 +388,7 @@ static void iori_change_state(Enemy *enemy, IoriState new_state)
         break;
 
     case IORI_STATE_SPECIAL_TONYSHAK:
+        s_consecutive_hits = 0;
         enemy->anim.w = 48;
         enemy->anim.h = 72;
         enemy->anim.u = 0;
@@ -373,6 +401,7 @@ static void iori_change_state(Enemy *enemy, IoriState new_state)
         break;
 
     case IORI_STATE_SPECIAL_GUOF:
+        s_consecutive_hits = 0;
         enemy->anim.w = 80;
         enemy->anim.h = 88;
         enemy->anim.u = 0;
@@ -694,16 +723,19 @@ void iori_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t level_w, 
     }
 
     MANY_OBJECT *many = many_get_instance();
+    int32_t dx = many_x - enemy->x;
+    int32_t dist_x = dx < 0 ? -dx : dx;
+    uint8_t many_is_jumping = many->current_state == MANY_STATE_JUMP || many->current_state == MANY_STATE_HIGHJUMP;
+    uint8_t many_jump_started = many_is_jumping && !s_many_was_jumping;
+    s_many_was_jumping = many_is_jumping;
 
-    if(many->hp == 0) {
+    if (many->hp == 0)
+    {
         if (enemy->state != IORI_STATE_WIN)
             iori_change_state(enemy, IORI_STATE_WIN);
         update_animation(&enemy->anim);
-        return;
+        goto apply_physics;
     }
-
-    int32_t dx = many_x - enemy->x;
-    int32_t dist_x = dx < 0 ? -dx : dx;
 
     iori_track_many_motion(many_x, many_y);
 
@@ -770,13 +802,10 @@ void iori_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t level_w, 
         update_animation(&enemy->anim);
 
         /* Comprobar si Many salta hacia Iori: Antiaéreo Guof prioritario */
-        if (many && (many->current_state == MANY_STATE_JUMP || many->current_state == MANY_STATE_HIGHJUMP))
+        if (many_jump_started && (dist_x < 110) && (iori_rand() % 100) < IORI_GUOF_JUMP_CHANCE)
         {
-            if (dist_x < 110)
-            {
-                iori_change_state(enemy, IORI_STATE_SPECIAL_GUOF);
-                break;
-            }
+            iori_change_state(enemy, IORI_STATE_SPECIAL_GUOF);
+            break;
         }
 
         if (s_many_stationary_mode)
@@ -801,13 +830,11 @@ void iori_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t level_w, 
         update_animation(&enemy->anim);
 
         /* Comprobar reacción antiaérea si Many salta hacia él */
-        if (many && (many->current_state == MANY_STATE_JUMP || many->current_state == MANY_STATE_HIGHJUMP))
+        if (many_jump_started && (dist_x < 110) &&
+            (iori_rand() % 100) < IORI_GUOF_JUMP_CHANCE)
         {
-            if (dist_x < 110)
-            {
-                iori_change_state(enemy, IORI_STATE_SPECIAL_GUOF);
-                break;
-            }
+            iori_change_state(enemy, IORI_STATE_SPECIAL_GUOF);
+            break;
         }
 
         /* Si llega a distancia melé, ejecutar ataque aleatorio (patada o puño) */
@@ -848,6 +875,13 @@ void iori_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t level_w, 
         }
         break;
     }
+
+    case IORI_STATE_DODGE:
+        enemy->direction = (s_dodge_direction > 0);
+        enemy->velocity_x = (int16_t)(s_dodge_direction * IORI_DODGE_SPEED);
+        if (iori_update_animation_once(&enemy->anim))
+            s_dodge_animation_finished = 1;
+        break;
 
     case IORI_STATE_ATTACK_KICK:
     case IORI_STATE_ATTACK_PUNCH:
@@ -961,6 +995,7 @@ void iori_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t level_w, 
         break;
     }
 
+apply_physics:
     /* 2. Físicas y colisión con el escenario */
     if (enemy->velocity_y < IORI_MAX_FALL_SPEED) enemy->velocity_y += IORI_GRAVITY;
 
@@ -988,6 +1023,23 @@ void iori_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t level_w, 
     enemy->velocity_x = (int16_t)vx;
     enemy->velocity_y = (int16_t)vy;
 
+    if (enemy->state == IORI_STATE_DODGE)
+    {
+        MANY_OBJECT *dodge_target = many_get_instance();
+        int32_t dodge_target_x = (int32_t)dodge_target->x;
+        uint8_t crossed_many =
+            (s_dodge_direction > 0 &&
+             enemy->x >= dodge_target_x + MANY_COLLISION_WIDTH) ||
+            (s_dodge_direction < 0 &&
+             enemy->x + IORI_COL_W <= dodge_target_x);
+
+        if (crossed_many && s_dodge_animation_finished)
+        {
+            s_recovery_timer = 6;
+            iori_change_state(enemy, IORI_STATE_RECOVERY);
+        }
+    }
+
     /* Si Iori intentaba avanzar o retirarse pero chocó contra una pared (vx bloqueado a 0) */
     if (requested_vx != 0 && vx == 0)
     {
@@ -995,6 +1047,11 @@ void iori_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t level_w, 
         {
             enemy->direction = (dx >= 0) ? 1 : 0;
             iori_change_state(enemy, IORI_STATE_RUN_FORWARD);
+        }
+        else if (enemy->state == IORI_STATE_DODGE)
+        {
+            s_think_timer = 8;
+            iori_change_state(enemy, IORI_STATE_THINKING);
         }
         else if (enemy->state == IORI_STATE_RUN_FORWARD && dist_x <= IORI_MELEE_RANGE + 24)
         {
@@ -1060,6 +1117,16 @@ void iori_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
         /* Cuadrícula 2x2: frames 0, 1 en fila 0; frames 2, 3 en fila 1 */
         u = (uint8_t)((enemy->anim.current_frame % 2) * w);
         v = (uint8_t)((enemy->anim.current_frame / 2) * h);
+        draw_x -= (w - IORI_COL_W) / 2;
+        draw_y -= (h - IORI_COL_H);
+        break;
+
+    case IORI_STATE_DODGE:
+        cur_tim = &s_tim_iori_run;
+        w = 80;
+        h = 56;
+        u = (uint8_t)((enemy->anim.current_frame % 2) * w);
+        v = (uint8_t)(112 + ((enemy->anim.current_frame / 2) * h));
         draw_x -= (w - IORI_COL_W) / 2;
         draw_y -= (h - IORI_COL_H);
         break;
@@ -1207,6 +1274,9 @@ uint8_t iori_take_damage(Enemy *enemy, uint16_t damage)
     if (!enemy || !enemy->active || enemy->is_dying || enemy->state == IORI_STATE_DEFEATED)
         return 0;
 
+    if (enemy->state == IORI_STATE_DODGE)
+        return 0;
+
     if (enemy->invulnerable_timer > 0)
         return 0;
 
@@ -1218,6 +1288,17 @@ uint8_t iori_take_damage(Enemy *enemy, uint16_t damage)
         enemy->hp = 0;
         enemy_begin_death(enemy);
         return 1; /* Derrotado */
+    }
+
+    s_consecutive_hits++;
+    if (s_consecutive_hits >= IORI_DODGE_TRIGGER_HITS)
+    {
+        MANY_OBJECT *many = many_get_instance();
+        s_consecutive_hits = 0;
+        s_dodge_direction = ((int32_t)many->x >= enemy->x) ? 1 : -1;
+        enemy->direction = (s_dodge_direction > 0);
+        iori_change_state(enemy, IORI_STATE_DODGE);
+        return 0;
     }
 
     /* Mostrar animación de daño con retroceso */

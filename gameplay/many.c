@@ -548,7 +548,14 @@ GameState many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, 
                 anim->current_frame++;
         }
 
-        int32_t requested_vy = death_many_up ? -1 : 1;
+        if (!death_many_up)
+        {
+            y_velocity += GRAVITY;
+        }
+
+        int32_t requested_vy = death_many_up
+            ? -1
+            : (y_velocity >> FIXED_SHIFT);
         int32_t current_x = (int32_t)many.x;
         int32_t current_y = (int32_t)(many.y >> FIXED_SHIFT);
         int32_t previous_y = current_y;
@@ -596,13 +603,19 @@ GameState many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, 
             {
                 death_lift_remaining = 0;
                 death_many_up = 0;
-                /* El ascenso de la muerte ya termino: la secuencia concluyo */
+                y_velocity = 0;
             }
             many.y = (uint32_t)(current_y * FIXED_ONE);
-        } else {
-            ++death_timer;
-            if (death_timer % 6 == 0) many.y = (uint32_t)(current_y * FIXED_ONE);
+        }
+        else
+        {
+            many.y = (uint32_t)(current_y * FIXED_ONE);
+            many.grouded = is_grounded ? 1 : 0;
 
+            if (is_grounded)
+                y_velocity = 0;
+
+            ++death_timer;
             if (death_timer < DEATH_ANIMATION_TIME)
             {
                 uint8_t fade_level = (uint8_t)(

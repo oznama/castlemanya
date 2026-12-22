@@ -10,6 +10,7 @@ typedef enum
     IORI_STATE_THINKING,         /* En combate: quieto evaluando siguiente movimiento */
     IORI_STATE_RUN_FORWARD,      /* Corriendo hacia Many con IORIRUN */
     IORI_STATE_RUN_BACKWARD,     /* Corriendo alejándose de Many con IORIRUN */
+    IORI_STATE_DODGE,            /* Esquiva ataques de Many con IORIDODGE */
     IORI_STATE_ATTACK_KICK,      /* Ataque melé: Patada (IORIATK sprites 1, 2, 3) */
     IORI_STATE_ATTACK_PUNCH,     /* Ataque melé: Puño (IORIATK sprites 4, 5, 6) */
     IORI_STATE_SPECIAL_TONYSHAK, /* Ataque a distancia: Tonyshak (IORIP1 sprites 1, 2, 3, 4) */
