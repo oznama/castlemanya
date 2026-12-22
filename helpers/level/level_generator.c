@@ -822,6 +822,17 @@ static void render_background_vertical_alternate(const DynamicLevel *level)
     }
 }
 
+static void render_background_vertical_mosaic(const DynamicLevel *level)
+{
+    uint16_t image_height = level->background[0].image_height;
+
+    if (image_height == 0)
+        return;
+
+    for (int32_t y = 0; y < level->camera.viewport_h; y += image_height)
+        render_background_row(level, 0, -1, y, 0);
+}
+
 void level_render(const DynamicLevel *level)
 {
     if (!level || !level->tileset)
@@ -876,7 +887,20 @@ void level_render(const DynamicLevel *level)
         switch (level->background_count)
         {
         case 1:
-            render_background_row(level, 0, -1, 0, 64);
+            switch (level->background_layout)
+            {
+            case BACKGROUND_LAYOUT_HORIZONTAL_MOSAIC:
+                render_background_row(level, 0, -1, 0, 0);
+                break;
+
+            case BACKGROUND_LAYOUT_VERTICAL_MOSAIC:
+                render_background_vertical_mosaic(level);
+                break;
+
+            default:
+                render_background_row(level, 0, -1, 0, 64);
+                break;
+            }
             break;
 
         case 2:

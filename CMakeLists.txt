@@ -57,6 +57,7 @@ psn00bsdk_add_executable(
 	world/level01.c
 	world/level02.c
 	world/level03.c
+	world/level04.c
 	world/level07.c
 )
 

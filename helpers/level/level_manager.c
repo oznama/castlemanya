@@ -18,6 +18,7 @@
 #include "../../world/level01.h"
 #include "../../world/level02.h"
 #include "../../world/level03.h"
+#include "../../world/level04.h"
 #include "../../world/level07.h"
 #include "../../gameplay/event_system.h"
 
@@ -911,6 +912,9 @@ void level_draw(uint8_t currentLevel, uint8_t currentRoom, DynamicLevel *level, 
     case 3:
 		level_03_builder(currentRoom, level, theme);
 		break;
+    case 4:
+        level_04_builder(currentRoom, level, theme);
+        break;
     case 7:
         level_07_builder(currentRoom, level, theme);
         break;
@@ -2100,41 +2104,27 @@ void level_manager_play_door_transition(const LevelTransitionResult *transition_
         graphic_display();
     }
 
-    /* 2. Many corre y cruza automáticamente la puerta */
-    if (transition_info->door_transition == TRANSITION_EXIT_DOOR)
+    /* 2. Many cruza en sentido contrario al de apertura de la puerta */
+    int8_t walk_direction = door
+                                ? (door->rotateu ? 1 : -1)
+                                : ((transition_info->door_transition == TRANSITION_EXIT_DOOR) ? 1 : -1);
+    int32_t target_x = door
+                           ? (door->x + (walk_direction * 32))
+                           : ((walk_direction > 0) ? (int32_t)s_current_level.pixel_width : 0);
+    MANY_OBJECT *many_ptr = many_get_instance();
+
+    while ((walk_direction > 0 && (int32_t)many_ptr->x < target_x) ||
+           (walk_direction < 0 && (int32_t)many_ptr->x > target_x))
     {
-        int32_t target_x = door ? (door->x + 32) : ((int32_t)s_current_level.pixel_width);
-        MANY_OBJECT *many_ptr = many_get_instance();
-        while ((int32_t)many_ptr->x < target_x)
-        {
-            many_auto_walk_step(1);
+        many_auto_walk_step(walk_direction);
 
-            level_update_camera(&s_current_level, many_ptr->x, (many_ptr->y >> 8), MANY_COLLISION_WIDTH, MANY_COLLISION_HEIGHT);
+        level_update_camera(&s_current_level, many_ptr->x, (many_ptr->y >> 8), MANY_COLLISION_WIDTH, MANY_COLLISION_HEIGHT);
 
-            int32_t cam_x, cam_y;
-            level_get_camera_pos(&s_current_level, &cam_x, &cam_y);
+        int32_t cam_x, cam_y;
+        level_get_camera_pos(&s_current_level, &cam_x, &cam_y);
 
-            level_render(&s_current_level);
-            many_render_in_camera(cam_x, cam_y);
-            graphic_display();
-        }
-    }
-    else if (transition_info->door_transition == TRANSITION_ENTER_DOOR)
-    {
-        int32_t target_x = door ? (door->x - 32) : 0;
-        MANY_OBJECT *many_ptr = many_get_instance();
-        while ((int32_t)many_ptr->x > target_x)
-        {
-            many_auto_walk_step(-1);
-
-            level_update_camera(&s_current_level, many_ptr->x, (many_ptr->y >> 8), MANY_COLLISION_WIDTH, MANY_COLLISION_HEIGHT);
-
-            int32_t cam_x, cam_y;
-            level_get_camera_pos(&s_current_level, &cam_x, &cam_y);
-
-            level_render(&s_current_level);
-            many_render_in_camera(cam_x, cam_y);
-            graphic_display();
-        }
+        level_render(&s_current_level);
+        many_render_in_camera(cam_x, cam_y);
+        graphic_display();
     }
 }

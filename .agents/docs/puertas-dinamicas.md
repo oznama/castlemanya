@@ -112,10 +112,11 @@ La función:
    presenta frame (`graphic_display`). La animación avanza porque `level_render()` llama a
    `door_render_instance` con los campos de la puerta.
 2. **Mueve automáticamente a Many** a través de la puerta:
-   - `TRANSITION_EXIT_DOOR`: destino `door->x + 32` (o `pixel_width` si no hay puerta);
-     avanza con `many_auto_walk_step(1)` mientras `many->x < target_x`.
-   - `TRANSITION_ENTER_DOOR`: destino `door->x - 32` (o 0); avanza con
-     `many_auto_walk_step(-1)` mientras `many->x > target_x`.
+   - Determina el sentido de apertura con `door->rotateu`: `0` abre hacia la derecha y
+     `1` hacia la izquierda.
+   - Avanza a Many en el sentido contrario, hasta `door->x - 32` si la puerta abre hacia
+     la derecha, o `door->x + 32` si abre hacia la izquierda.
+   - Sin una puerta disponible, conserva el sentido según el tipo de transición.
    - Cada paso actualiza cámara, renderiza y presenta.
 
 Al terminar, `gameplay_main` hace `gameplay_fade_to_black(...)` y pasa a cargar la nueva

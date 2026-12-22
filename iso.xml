@@ -115,6 +115,7 @@
 						<dir name="TILESETS" source="${PROJECT_SOURCE_DIR}/assets/images/textures">
 							<file name="TLSTEXT.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/tileset-exteriors.tim" />
 							<file name="TLSTENT.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/tileset-entrance.tim" />
+							<file name="TLSTCVN.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/tileset-cavern.tim" />
 						</dir>
 						<dir name="BCKG" source="${PROJECT_SOURCE_DIR}/assets/images/textures">
 							<file name="BGEXT.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/bg-exteriors.tim" />
@@ -122,6 +123,7 @@
 							<file name="BGENTGRD.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/bg-entrance-garden.tim" />
 							<file name="BGENT.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/bg-entrance.tim" />
 							<file name="BGCSTWLL.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/bg-castle-wall.tim" />
+							<file name="BGCVRN.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/bg-cavern.tim" />
 						</dir>
 					</dir>
 				</dir>

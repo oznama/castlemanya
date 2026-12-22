@@ -5,7 +5,7 @@
 const LEVEL_WORLD level03_data = {
         .tilename = "TLSTENT", .bgname = {"BGENTGRD", "BGENT", "BGCSTWLL"},
         .exit_door = {
-			.x = 128, .y = 224, .open = 0, .active = 1, .rotateu = 0, .target_x = -1, .target_y = -1
+			.x = 128, .y = 224, .open = 0, .active = 1, .rotateu = 0, .target_x = 20, .target_y = 80
 		},
 		.level_data = {
 			[0] = {
@@ -72,7 +72,7 @@ const LEVEL_WORLD level03_data = {
 			[2] = {
 				.width_tiles = 45, .height_tiles = 55, .level_orientation = LEVEL_HORIZONTAL,
 				.background_count = 1, .background_indices = {2},
-				.background_color = {.r = 16, .g = 48, .b = 97}, .use_background_color = 1,
+				.background_color = {.r = 8, .g = 25, .b = 51}, .use_background_color = 1,
 				.skip_border = {
 					.skip_floor = 1,
 					.wall_left_openings = {

@@ -172,7 +172,12 @@ está en `MANY_STATE_DIED`, en cuyo caso no se mueve la cámara) antes de render
    - `scroll_x = camera.x * parallax_q8 >> 8`; `parallax_q8` es 64 (1/4 de velocidad) o
      128 (1/2).
    - Según `background_count`:
-     - 1: una fila en `y=0`, parallax 64.
+     - 1 según `background_layout`:
+       - Configuración predeterminada: una fila en `y=0`, parallax 64.
+       - `BACKGROUND_LAYOUT_HORIZONTAL_MOSAIC`: repite la imagen horizontalmente
+         sin scroll.
+       - `BACKGROUND_LAYOUT_VERTICAL_MOSAIC`: repite la imagen horizontal y
+         verticalmente hasta cubrir la pantalla, sin scroll.
      - 2 según `background_layout`:
        - `BACKGROUND_LAYOUT_HORIZONTAL_MOSAIC_VERTICAL_IMAGES`: bg 0 en
          `y=0` y bg 1 inmediatamente debajo; ambas se repiten horizontalmente.
