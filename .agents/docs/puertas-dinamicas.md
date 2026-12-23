@@ -127,12 +127,16 @@ sala/nivel con los datos de `transition` (incluido `spawn_at_exit`).
 Usa `spawn_at_exit`, `custom_spawn_x/y` y las puertas activas de la sala:
 
 - Con coordenadas personalizadas (`custom >= 0`): usa la indicada; la otra se calcula
-  (margen o `default_spawn_y`). Mira a la izquierda si `spawn_at_exit`, derecha si no.
+  (margen o `default_spawn_y`). Mira según la puerta de destino: derecha si `rotateu = 0`,
+  izquierda si `rotateu = 1`; sin puerta usa la orientación lateral del spawn.
 - Sin coordenadas y `spawn_at_exit`: `x = exit_door->x - MANY_COLLISION_WIDTH - 8` si hay
   puerta de salida activa; si no, `pixel_width - MANY_COLLISION_WIDTH - 32`. Mira a la
-  izquierda.
+  misma orientación de la puerta de salida.
 - Sin coordenadas y sin `spawn_at_exit`: `x = enter_door->x + DOOR_W_BASE + 8` si hay
-  puerta de entrada activa; si no, `32`. Mira a la derecha.
+  puerta de entrada activa; si no, `32`. Mira a la misma orientación de la puerta de
+  entrada.
+- Cuando existe una puerta de destino, su orientación siempre tiene prioridad sobre
+  `spawn_at_exit`.
 
 `default_spawn_y = pixel_height - 3*TILE_SIZE - MANY_COLLISION_HEIGHT` (de pie sobre el
 piso de 3 tiles).

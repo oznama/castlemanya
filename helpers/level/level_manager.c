@@ -1799,35 +1799,29 @@ void level_manager_spawn_player(uint8_t currentLevel, uint8_t currentRoom,
     int32_t right_spawn_x = (int32_t)s_current_level.pixel_width - MANY_COLLISION_WIDTH - spawn_margin;
     LevelDoor *exit_door = level_get_exit_door(&s_current_level);
     LevelDoor *enter_door = level_get_enter_door(&s_current_level);
+    LevelDoor *destination_door = spawn_at_exit ? exit_door : enter_door;
+    uint8_t spawn_direction = (destination_door && destination_door->active) ? !destination_door->rotateu : (spawn_at_exit ? 0 : 1);
+    int32_t spawn_x;
+    int32_t spawn_y;
 
     if (custom_spawn_x >= 0 || custom_spawn_y >= 0)
     {
-        int32_t spawn_x = (custom_spawn_x >= 0)
-                              ? custom_spawn_x
-                              : (spawn_at_exit ? right_spawn_x : left_spawn_x);
-        int32_t spawn_y = (custom_spawn_y >= 0)
-                              ? custom_spawn_y
-                              : default_spawn_y;
-
-        many_set_position(spawn_x, spawn_y);
-        many_ptr->direction = spawn_at_exit ? 0 : 1;
+        spawn_x = (custom_spawn_x >= 0) ? custom_spawn_x : (spawn_at_exit ? right_spawn_x : left_spawn_x);
+        spawn_y = (custom_spawn_y >= 0) ? custom_spawn_y : default_spawn_y;
     }
     else if (spawn_at_exit)
     {
-        int32_t spawn_x = (exit_door && exit_door->active)
-                              ? (exit_door->x - MANY_COLLISION_WIDTH - 8)
-                              : right_spawn_x;
-        many_set_position(spawn_x, default_spawn_y);
-        many_ptr->direction = 0; // Mirando a la izquierda al entrar desde la salida
+        spawn_x = (exit_door && exit_door->active) ? (exit_door->x - MANY_COLLISION_WIDTH - 8) : right_spawn_x;
+        spawn_y = default_spawn_y;
     }
     else
     {
-        int32_t spawn_x = (enter_door && enter_door->active)
-                              ? (enter_door->x + DOOR_W_BASE + 8)
-                              : left_spawn_x;
-        many_set_position(spawn_x, default_spawn_y);
-        many_ptr->direction = 1; // Mirando a la derecha al entrar desde la entrada
+        spawn_x = (enter_door && enter_door->active) ? (enter_door->x + DOOR_W_BASE + 8) : left_spawn_x;
+        spawn_y = default_spawn_y;
     }
+
+    many_set_position(spawn_x, spawn_y);
+    many_ptr->direction = spawn_direction;
 }
 
 LevelTransitionResult level_manager_check_transitions(uint8_t currentLevel, uint8_t currentRoom)
