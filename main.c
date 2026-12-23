@@ -14,7 +14,7 @@
 #include "helpers/level/level_manager.h"
 
 /* Nivel y sala iniciales de una partida nueva */
-#define START_LEVEL 1
+#define START_LEVEL 2
 #define START_ROOM 1
 
 /* CONTINUE: conserva nivel, experiencia, atributos y reliquias, pero
@@ -22,7 +22,7 @@
 static void continue_progress(uint8_t *currentLevel, uint8_t *currentRoom)
 {
 	MANY_OBJECT *many_ptr = many_get_instance();
-	*currentLevel = 3;
+	*currentLevel = 4;
     *currentRoom = 1;
 	many_reset_spawn();
 	many_ptr->hp = many_ptr->max_hp;
