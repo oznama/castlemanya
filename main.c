@@ -23,6 +23,8 @@
 static void continue_progress(uint8_t *currentLevel, uint8_t *currentRoom)
 {
 	MANY_OBJECT *many_ptr = many_get_instance();
+	*currentLevel = game_settings_get_start_level();
+    *currentRoom = game_settings_get_start_room();
 	many_reset_spawn();
 	many_ptr->hp = many_ptr->max_hp;
 	many_ptr->mp = many_ptr->max_mp;
@@ -32,7 +34,6 @@ static void continue_progress(uint8_t *currentLevel, uint8_t *currentRoom)
 static void reset_progress(uint8_t *currentLevel, uint8_t *currentRoom)
 {
     LevelProgress progress = {0};
-
     *currentLevel = game_settings_get_start_level();
     *currentRoom = game_settings_get_start_room();
 

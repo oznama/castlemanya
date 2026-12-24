@@ -1474,9 +1474,12 @@ void level_manager_apply_object_state(uint8_t level, uint8_t room, uint16_t obje
                      (misc->boss_reward &&
                       misc->boss_reward_state == MISC_BOSS_REWARD_NONE)))
                 {
+                    uint8_t spawn_at_player =
+                        misc->boss_reward || (misc->x == 0 && misc->y == 0);
+
                     misc->velocity_y = 0;
-                    misc->falling = misc->boss_reward ? 0 : 1;
-                    misc->spawn_pending = 1;
+                    misc->falling = spawn_at_player && !misc->boss_reward;
+                    misc->spawn_pending = spawn_at_player;
                     misc->boss_reward_state = misc->boss_reward
                         ? MISC_BOSS_REWARD_WAITING
                         : MISC_BOSS_REWARD_NONE;
