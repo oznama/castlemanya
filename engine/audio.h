@@ -51,6 +51,9 @@ typedef enum
 #define AUDIO_XA_LEVEL3_CHANNEL 5
 #define AUDIO_XA_LEVEL4_CHANNEL 6
 
+#define AUDIO_XA_DEFAULT_VOLUME_PERCENT 50u
+#define AUDIO_XA_LEVEL2_ROOM7_VOLUME_PERCENT 80u
+
 /* Segundo opcional desde el que se reinicia cada loop; 0 = desde el inicio. */
 #define AUDIO_XA_MENU_LOOP_SECOND 0
 #define AUDIO_XA_LEVEL1_LOOP_SECOND 43

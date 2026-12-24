@@ -612,6 +612,16 @@ static uint32_t audio_xa_remaining_frames(uint8_t channel)
     return audio_xa_ms_to_frames(duration_ms - audio_xa_start_ms);
 }
 
+static uint8_t audio_xa_channel_volume(uint8_t channel)
+{
+    uint8_t volume_percent = AUDIO_XA_DEFAULT_VOLUME_PERCENT;
+
+    if (channel == AUDIO_XA_LEVEL2_ROOM7_CHANNEL)
+        volume_percent = AUDIO_XA_LEVEL2_ROOM7_VOLUME_PERCENT;
+
+    return (uint8_t)((volume_percent * 127u + 50u) / 100u);
+}
+
 static int audio_start_xa_channel(
     uint8_t channel,
     uint32_t start_ms,
@@ -634,10 +644,11 @@ static int audio_start_xa_channel(
     filter.pad = 0;
 
     CdlATV vol;
-    // Rango de 0 a 127 (0x40 = 64 ≈ 50% de volumen)
-    vol.val0 = 0x40; // Canal Izquierdo del CD -> Altavoz Izquierdo (L-to-L)
+    uint8_t channel_volume = audio_xa_channel_volume(channel);
+    /* Rango del mezclador CD: 0 a 127. */
+    vol.val0 = channel_volume; // Canal Izquierdo del CD -> Altavoz Izquierdo (L-to-L)
     vol.val1 = 0x00; // Canal Izquierdo del CD -> Altavoz Derecho (L-to-R)
-    vol.val2 = 0x40; // Canal Derecho del CD   -> Altavoz Derecho (R-to-R)
+    vol.val2 = channel_volume; // Canal Derecho del CD   -> Altavoz Derecho (R-to-R)
     vol.val3 = 0x00; // Canal Derecho del CD   -> Altavoz Izquierdo (R-to-L)
     CdMix(&vol);
 
