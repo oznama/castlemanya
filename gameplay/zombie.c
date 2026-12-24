@@ -44,6 +44,11 @@ static const struct {
 static CD_TEXTURE s_zombie_tim;
 static uint8_t s_zombie_tim_loaded = 0;
 
+void zombie_invalidate_texture_cache(void)
+{
+    s_zombie_tim_loaded = 0;
+}
+
 uint8_t zombie_init(void)
 {
     if (s_zombie_tim_loaded)

@@ -11,6 +11,7 @@ typedef enum
 } OzielState;
 
 uint8_t oziel_init(void);
+void oziel_invalidate_texture_cache(void);
 void oziel_setup(Enemy *enemy, int32_t x, int32_t y);
 void oziel_update(Enemy *enemy);
 void oziel_render(Enemy *enemy, int32_t cam_x, int32_t cam_y);

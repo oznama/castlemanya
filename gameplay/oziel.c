@@ -98,6 +98,11 @@ uint8_t oziel_init(void)
     return 0;
 }
 
+void oziel_invalidate_texture_cache(void)
+{
+    s_oziel_tims_loaded = 0;
+}
+
 void oziel_setup(Enemy *enemy, int32_t x, int32_t y)
 {
     if (!enemy) return;

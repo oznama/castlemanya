@@ -14,6 +14,11 @@
 static CD_TEXTURE s_bat_tim;
 static uint8_t s_bat_tim_loaded = 0;
 
+void bat_invalidate_texture_cache(void)
+{
+    s_bat_tim_loaded = 0;
+}
+
 uint8_t bat_init(void)
 {
     if (s_bat_tim_loaded)

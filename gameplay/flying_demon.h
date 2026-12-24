@@ -17,6 +17,8 @@ typedef enum
 /* Carga la textura FLYDEM.TIM desde CD a VRAM */
 uint8_t flying_demon_init(void);
 
+void flying_demon_invalidate_texture_cache(void);
+
 /* Configura un enemigo con las propiedades específicas del demonio volador */
 void flying_demon_setup(Enemy *enemy, int32_t x, int32_t y);
 

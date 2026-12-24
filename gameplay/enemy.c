@@ -120,10 +120,15 @@ int enemy_system_init(uint8_t currentLevel, uint8_t currentRoom)
     const LEVEL_DATA *room_data = &level->level_data[currentRoom - 1];
 
     /*
-     * Enemy TIMs may reuse the same VRAM region in different rooms. The
-     * previous room's upload can therefore invalidate every ground-enemy
-     * entry marked as loaded, even though each entry has its own flag.
+     * Enemy TIMs reuse VRAM regions across different enemy types. Any previous
+     * room upload can therefore invalidate every cache entry.
      */
+    bat_invalidate_texture_cache();
+    zombie_invalidate_texture_cache();
+    merman_invalidate_texture_cache();
+    flying_demon_invalidate_texture_cache();
+    iori_invalidate_texture_cache();
+    oziel_invalidate_texture_cache();
     ground_enemy_invalidate_texture_cache();
 
     uint8_t need_bat = 0;

@@ -15,6 +15,7 @@ typedef enum
 } MermanState;
 
 uint8_t merman_init(void);
+void merman_invalidate_texture_cache(void);
 void merman_setup(Enemy *enemy, int32_t x, int32_t y);
 void merman_update(
     Enemy *enemy,

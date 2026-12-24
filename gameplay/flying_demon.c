@@ -79,6 +79,11 @@ static int32_t isqrt(int32_t n)
     return x;
 }
 
+void flying_demon_invalidate_texture_cache(void)
+{
+    s_demon_tim_loaded = 0;
+}
+
 uint8_t flying_demon_init(void)
 {
     if (s_demon_tim_loaded)

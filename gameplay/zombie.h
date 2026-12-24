@@ -17,6 +17,8 @@ typedef enum
 /* Carga la textura del zombie (ZOMBIE.TIM) en VRAM */
 uint8_t zombie_init(void);
 
+void zombie_invalidate_texture_cache(void);
+
 /* Configura un enemigo con las propiedades iniciales del zombie */
 void zombie_setup(Enemy *enemy, int32_t x, int32_t y);
 

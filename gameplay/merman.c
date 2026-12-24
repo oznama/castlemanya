@@ -23,6 +23,11 @@
 static CD_TEXTURE s_merman_tim;
 static uint8_t s_merman_tim_loaded;
 
+void merman_invalidate_texture_cache(void)
+{
+    s_merman_tim_loaded = 0;
+}
+
 uint8_t merman_init(void)
 {
     if (s_merman_tim_loaded)

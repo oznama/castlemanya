@@ -198,6 +198,11 @@ uint8_t iori_init(void)
     return 0;
 }
 
+void iori_invalidate_texture_cache(void)
+{
+    s_iori_tims_loaded = 0;
+}
+
 void iori_setup(Enemy *enemy, int32_t x, int32_t y)
 {
     if (!enemy)
