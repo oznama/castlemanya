@@ -40,7 +40,7 @@ static CD_TEXTURE s_tim_iori_face;
 static uint8_t s_iori_tims_loaded = 0;
 
 /* Constantes de simulación y combate */
-#define IORI_MAX_HP 60 //120
+#define IORI_MAX_HP 120
 #define IORI_DAMAGE_KICK 12
 #define IORI_DAMAGE_PUNCH 10
 #define IORI_DAMAGE_PROJECTILE 14
