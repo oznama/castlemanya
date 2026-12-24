@@ -60,15 +60,15 @@ static void gameplay_render_room(
 		render_health_bar(many_ptr->max_hp, many_ptr->hp, many_ptr->max_mp, many_ptr->mp);
 	}
 
-    sprintf(buffer, "X:%d", many_ptr->x);
-    render_text(10, 230, 0, buffer);
-    sprintf(buffer, "Y:%d", many_ptr->y >> 8);
-    render_text(70, 230, 0, buffer);
+    // sprintf(buffer, "X:%d", many_ptr->x);
+    // render_text(10, 230, 0, buffer);
+    // sprintf(buffer, "Y:%d", many_ptr->y >> 8);
+    // render_text(70, 230, 0, buffer);
 
-    sprintf(buffer, "Level:%d", currentLevel);
-    render_text(140, 230, 0, buffer);
-    sprintf(buffer, "Room:%d", currentRoom);
-    render_text(210, 230, 0, buffer);
+    // sprintf(buffer, "Level:%d", currentLevel);
+    // render_text(140, 230, 0, buffer);
+    // sprintf(buffer, "Room:%d", currentRoom);
+    // render_text(210, 230, 0, buffer);
 
     /* 7. Si hay un aviso en pantalla estilo SotN (Level Up, Relic, Life Up), renderizar su marco y texto */
     if (event_banner_is_active())

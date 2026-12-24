@@ -311,6 +311,14 @@ void npc_end_conversation(Enemy *enemy)
         enemy->conversation_id >= NPC_DIALOG_OZIEL_01 &&
         enemy->conversation_id <= NPC_DIALOG_OZIEL_05)
     {
+        if (enemy->conversation_id == NPC_DIALOG_OZIEL_03 &&
+            !level_manager_progress_has(LEVEL_PROGRESS_OZIEL_DIALOG_03_READ))
+        {
+            MANY_OBJECT *many_ptr = many_get_instance();
+            if (many_ptr && many_ptr->money >= 500)
+                many_ptr->money -= 500;
+        }
+
         GameEventFact fact = game_event_fact_conversation_ack(
             1, 3, enemy->conversation_id);
         event_system_emit(&fact);
