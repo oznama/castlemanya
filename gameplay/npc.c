@@ -3,6 +3,7 @@
 #include "iori.h"
 #include "misc.h"
 #include "../engine/audio.h"
+#include "../engine/game_settings.h"
 #include "../graphics/graphic.h"
 #include "../helpers/level/level_manager.h"
 #include "../ui/event_banner.h"
@@ -188,7 +189,17 @@ void npc_render_prompt(const NpcInteractTarget *target, int32_t cam_x, int32_t c
 }
 
 /* Diálogos estáticos y acotados para NPCs */
-static const ConversationLine s_oziel_dialog_01_lines[] = {
+static const ConversationLine s_oziel_dialog_01_polite_lines[] = {
+    {"OZIEL", NPC_PORTRAIT_OZIEL, "Hola, Many!"},
+    {"MANY", NPC_PORTRAIT_MANY, "Oziel, que haces aqui?"},
+    {"MANY", NPC_PORTRAIT_MANY, "No puedo entrar!"},
+    {"OZIEL", NPC_PORTRAIT_OZIEL, "Entregame 500 pesos y veremos"},
+    {"MANY", NPC_PORTRAIT_MANY, "No puede ser!"},
+    {"MANY", NPC_PORTRAIT_MANY, "Todo tiene que ser dinero?"},
+    {"MANY", NPC_PORTRAIT_MANY, "No traigo dinero!"},
+    {"OZIEL", NPC_PORTRAIT_OZIEL, "No hay problema"},
+};
+static const ConversationLine s_oziel_dialog_01_rude_lines[] = {
     {"OZIEL", NPC_PORTRAIT_OZIEL, "Pedos, Paguer!"},
     {"MANY", NPC_PORTRAIT_MANY, "Oziel, tu que verga haces aqui?"},
     {"MANY", NPC_PORTRAIT_MANY, "No puedo entrar a la puta madre!"},
@@ -198,12 +209,26 @@ static const ConversationLine s_oziel_dialog_01_lines[] = {
     {"MANY", NPC_PORTRAIT_MANY, "No traego varo!"},
     {"OZIEL", NPC_PORTRAIT_OZIEL, "No hay pedo"},
 };
-static const ConversationLine s_oziel_dialog_02_lines[] = {
+static const ConversationLine s_oziel_dialog_02_polite_lines[] = {
+    {"OZIEL", NPC_PORTRAIT_OZIEL, "Dicen que a veces"},
+    {"OZIEL", NPC_PORTRAIT_OZIEL, "se esconde dinero en las velas"},
+    {"MANY", NPC_PORTRAIT_MANY, "Que curioso!"}
+};
+static const ConversationLine s_oziel_dialog_02_rude_lines[] = {
     {"OZIEL", NPC_PORTRAIT_OZIEL, "Dicen que, eliiiiaaaas"},
     {"OZIEL", NPC_PORTRAIT_OZIEL, "aveces esconde su dinero en las velas"},
     {"MANY", NPC_PORTRAIT_MANY, "Verga que mamada!"}
 };
-static const ConversationLine s_oziel_dialog_03_lines[] = {
+static const ConversationLine s_oziel_dialog_03_polite_lines[] = {
+    {"MANY", NPC_PORTRAIT_MANY, "Aqui esta el dinero"},
+    {"MANY", NPC_PORTRAIT_MANY, "Y ahora que?"},
+    {"OZIEL", NPC_PORTRAIT_OZIEL, "Gracias, Many"},
+    {"OZIEL", NPC_PORTRAIT_OZIEL, "Se 'dice' que para mostrar tu valia Belmont"},
+    {"OZIEL", NPC_PORTRAIT_OZIEL, "Debes derrotar al 'loco'"},
+    {"OZIEL", NPC_PORTRAIT_OZIEL, "Yo tengo la llave de su madriguera"},
+    {"MANY", NPC_PORTRAIT_MANY, "Ya entiendo!"},
+};
+static const ConversationLine s_oziel_dialog_03_rude_lines[] = {
     {"MANY", NPC_PORTRAIT_MANY, "Aqui esta el puto dinero"},
     {"MANY", NPC_PORTRAIT_MANY, "Y ahora que?"},
     {"OZIEL", NPC_PORTRAIT_OZIEL, "Bendito sea Many"},
@@ -212,15 +237,33 @@ static const ConversationLine s_oziel_dialog_03_lines[] = {
     {"OZIEL", NPC_PORTRAIT_OZIEL, "Yo solo tengo la llave de su madriguera"},
     {"MANY", NPC_PORTRAIT_MANY, "MMMMMMMMMMMMM!"},
 };
-static const ConversationLine s_oziel_dialog_04_lines[] = {
+static const ConversationLine s_oziel_dialog_04_polite_lines[] = {
+    {"OZIEL", NPC_PORTRAIT_OZIEL, "Averigua donde usarla"},
+    {"MANY", NPC_PORTRAIT_MANY, "Oziel, dime donde usarla"},
+    {"MANY", NPC_PORTRAIT_MANY, "Por favor, necesito paciencia"},
+};
+static const ConversationLine s_oziel_dialog_04_rude_lines[] = {
     {"OZIEL", NPC_PORTRAIT_OZIEL, "Averigua donde usarla"},
     {"MANY", NPC_PORTRAIT_MANY, "Verga Oziel, dime donde usarla"},
     {"MANY", NPC_PORTRAIT_MANY, "Por dios, mi paciencia"},
 };
-static const ConversationLine s_oziel_dialog_05_lines[] = {
+static const ConversationLine s_oziel_dialog_05_polite_lines[] = {
+    {"OZIEL", NPC_PORTRAIT_OZIEL, "Ve por 'el loco' Many"}
+};
+static const ConversationLine s_oziel_dialog_05_rude_lines[] = {
     {"OZIEL", NPC_PORTRAIT_OZIEL, "A por 'el loco' paguer"}
 };
-static const ConversationLine s_iori_dialog_intro_lines[] = {
+static const ConversationLine s_iori_dialog_intro_polite_lines[] = {
+    {"MANY", NPC_PORTRAIT_MANY, "Iori, que haces aqui?"},
+    {"MANY", NPC_PORTRAIT_MANY, "Tu presencia no tiene sentido"},
+    {"IORI YAGAMI", NPC_PORTRAIT_IORI, "Sugu raku ni shite yaru", 1, AUIDO_SFX_IORI_INTRO},
+    {"MANY", NPC_PORTRAIT_MANY, "Ah, ya entendi!"},
+    {"MANY", NPC_PORTRAIT_MANY, "Es venganza por 'el show de Many'"},
+    {"IORI YAGAMI", NPC_PORTRAIT_IORI, "Kisama no shi o motte na!"},
+    {"MANY", NPC_PORTRAIT_MANY, "Quisiera evitar esto"},
+    {"MANY", NPC_PORTRAIT_MANY, "Pero resolvamoslo como caballeros"},
+};
+static const ConversationLine s_iori_dialog_intro_rude_lines[] = {
     {"MANY", NPC_PORTRAIT_MANY, "Verga Yori no mames, tu que verga quieres aqui?"},
     {"MANY", NPC_PORTRAIT_MANY, "Ni siquiera entras en contexto"},
     {"IORI YAGAMI", NPC_PORTRAIT_IORI, "Sugu raku ni shite yaru", 1, AUIDO_SFX_IORI_INTRO},
@@ -234,17 +277,18 @@ static const ConversationLine s_iori_dialog_intro_lines[] = {
 typedef struct
 {
     NpcDialogId id;
-    const ConversationLine *lines;
+    const ConversationLine *polite_lines;
+    const ConversationLine *rude_lines;
     uint8_t line_count;
 } NpcDialogDefinition;
 
 static const NpcDialogDefinition s_dialog_definitions[] = {
-    {NPC_DIALOG_OZIEL_01, s_oziel_dialog_01_lines, 8},
-    {NPC_DIALOG_OZIEL_02, s_oziel_dialog_02_lines, 3},
-    {NPC_DIALOG_OZIEL_03, s_oziel_dialog_03_lines, 7},
-    {NPC_DIALOG_OZIEL_04, s_oziel_dialog_04_lines, 3},
-    {NPC_DIALOG_OZIEL_05, s_oziel_dialog_05_lines, 1},
-    {NPC_DIALOG_IORI_INTRO, s_iori_dialog_intro_lines, 8}
+    {NPC_DIALOG_OZIEL_01, s_oziel_dialog_01_polite_lines, s_oziel_dialog_01_rude_lines, 8},
+    {NPC_DIALOG_OZIEL_02, s_oziel_dialog_02_polite_lines, s_oziel_dialog_02_rude_lines, 3},
+    {NPC_DIALOG_OZIEL_03, s_oziel_dialog_03_polite_lines, s_oziel_dialog_03_rude_lines, 7},
+    {NPC_DIALOG_OZIEL_04, s_oziel_dialog_04_polite_lines, s_oziel_dialog_04_rude_lines, 3},
+    {NPC_DIALOG_OZIEL_05, s_oziel_dialog_05_polite_lines, s_oziel_dialog_05_rude_lines, 1},
+    {NPC_DIALOG_IORI_INTRO, s_iori_dialog_intro_polite_lines, s_iori_dialog_intro_rude_lines, 8}
 };
 
 static const NpcDialogDefinition *npc_find_dialog(NpcDialogId dialog_id)
@@ -269,9 +313,14 @@ uint8_t npc_start_conversation(const NpcInteractTarget *target)
     if (!dialog)
         return 0;
 
+    const ConversationLine *lines =
+        game_settings_get_language() == GAME_LANGUAGE_POLITE
+            ? dialog->polite_lines
+            : dialog->rude_lines;
+
     if (!event_banner_start_conversation(
             (uint16_t)dialog->id,
-            dialog->lines,
+            lines,
             dialog->line_count))
     {
         return 0;

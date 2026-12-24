@@ -4,6 +4,7 @@
 #include <psxpad.h>
 
 #include "many.h"
+#include "../engine/game_settings.h"
 #include "../engine/audio.h"
 #include "../engine/cd_loader.h"
 #include "../graphics/graphic.h"
@@ -1133,6 +1134,7 @@ void many_take_damage(MANY_OBJECT *many_ptr, uint16_t damage, int32_t source_x)
     if (!many_ptr || many_ptr->hp == 0 || invulnerable_timer > 0 || many_ptr->current_state == MANY_STATE_HURT)
         return;
 
+    damage = game_settings_apply_damage(damage);
     uint16_t defense = (many_ptr->def > 0) ? (uint16_t)many_ptr->def : 0;
     uint16_t actual_damage = (damage > defense) ? damage - defense : 1;
 

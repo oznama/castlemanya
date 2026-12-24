@@ -6,6 +6,7 @@
 #include "menu.h"
 #include "../engine/audio.h"
 #include "../engine/cd_loader.h"
+#include "../engine/game_settings.h"
 #include "../engine/input.h"
 #include "../graphics/graphic.h"
 #include "../helpers/utils.h"
@@ -26,7 +27,7 @@ GameState menu_display()
     uint16_t fade_out_frame = MENU_FADE_DURATION_FRAMES;
 
     // Selector vars
-    uint8_t option_count = 3;
+    uint8_t settings_visible = 0;
     uint8_t selected_y;
     uint8_t selected_option = 0;
     // Rect selector animation vars (punto fijo Q8: 0..256, sin floats)
@@ -96,20 +97,59 @@ GameState menu_display()
 
                 if (pressed_buttons & PAD_UP && selected_option > 0)
                     selected_option--;
-                else if (pressed_buttons & PAD_DOWN && selected_option < option_count - 1)
+                else if (pressed_buttons & PAD_DOWN &&
+                         selected_option < (settings_visible ? 1 : 2))
                     selected_option++;
 
                 if (selected_option != previous_option)
                     sfx_menu_cursor();
             }
-            if ((pressed_buttons & (PAD_CROSS | PAD_START)) &&
-                fade_in_frame >= MENU_FADE_DURATION_FRAMES)
+            if (settings_visible &&
+                (pressed_buttons & (PAD_LEFT | PAD_RIGHT | PAD_CROSS)))
+            {
+                if (selected_option == 0)
+                {
+                    GameDifficulty difficulty = game_settings_get_difficulty();
+                    game_settings_set_difficulty(
+                        difficulty == GAME_DIFFICULTY_NORMAL
+                            ? GAME_DIFFICULTY_HARD
+                            : GAME_DIFFICULTY_NORMAL);
+                }
+                else
+                {
+                    GameLanguage language = game_settings_get_language();
+                    game_settings_set_language(
+                        language == GAME_LANGUAGE_POLITE
+                            ? GAME_LANGUAGE_RUDE
+                            : GAME_LANGUAGE_POLITE);
+                }
+                sfx_menu_confirm();
+            }
+            else if (settings_visible &&
+                     (pressed_buttons & (PAD_CIRCLE | PAD_START)))
+            {
+                sfx_menu_cancel();
+                settings_visible = 0;
+                selected_option = 2;
+            }
+            else if (!settings_visible &&
+                     (pressed_buttons & (PAD_CROSS | PAD_START)) &&
+                     fade_in_frame >= MENU_FADE_DURATION_FRAMES)
             {
                 sfx_menu_confirm();
-                menuActive = 0; // Break menu input cycle
-                fade_out_frame = 0;
-                currentState = selected_option == 2 ? GAME_STATE_SETTINGS : selected_option == 1 ? GAME_STATE_CONTINUE
-                                                                                                 : GAME_STATE_GAME;
+                if (selected_option == 2)
+                {
+                    settings_visible = 1;
+                    selected_option = 0;
+                }
+                else
+                {
+                    menuActive = 0;
+                    fade_out_frame = 0;
+                    currentState = selected_option == 1
+                        ? GAME_STATE_CONTINUE
+                        : GAME_STATE_GAME;
+                }
             }
         }
 
@@ -125,30 +165,51 @@ GameState menu_display()
             fade_out_frame++;
         }
 
-        // Render menu
-        render_sprt(logo_texture, 32, 32, 256, 64, 0, 0, 128, 128, 128);
-        render_text(112, 120, 0, "INICIAR JUEGO");
-        render_text(112, 140, 0, "CONTINUAR");
-        render_text(112, 160, 0, "CONFIGURACION");
-        // Selector
-        switch (selected_option)
+        if (settings_visible)
         {
-        case 0:
-            selected_y = 115;
-            break;
-        case 1:
-            selected_y = 135;
-            break;
-        case 2:
-            selected_y = 155;
-            break;
-        default:
-            selected_y = 115;
-            break;
+            render_sprt(logo_texture, 32, 20, 256, 64, 0, 0, 128, 128, 128);
+            render_text(104, 92, 0, "CONFIGURACION");
+            render_text(72, 118, 0, "DIFICULTAD");
+            render_text(
+                176, 118, 0,
+                game_settings_get_difficulty() == GAME_DIFFICULTY_NORMAL ? "NORMAL" : "NIVEL 33");
+            render_text(72, 150, 0, "LENGUAJE");
+            render_text(
+                176, 150, 0,
+                game_settings_get_language() == GAME_LANGUAGE_POLITE ? "EDUCADO" : "LEPERO");
+            selected_y = selected_option == 0 ? 112 : 144;
+            render_rect(
+                48, selected_y, 224, 24,
+                selector_color.r, selector_color.g, selector_color.b);
+            render_text(58, selected_y + 6, 0, ">");
         }
+        else
+        {
+            render_sprt(logo_texture, 32, 32, 256, 64, 0, 0, 128, 128, 128);
+            render_text(112, 120, 0, "INICIAR JUEGO");
+            render_text(112, 140, 0, "CONTINUAR");
+            render_text(112, 160, 0, "CONFIGURACION");
+            switch (selected_option)
+            {
+            case 0:
+                selected_y = 115;
+                break;
+            case 1:
+                selected_y = 135;
+                break;
+            case 2:
+                selected_y = 155;
+                break;
+            default:
+                selected_y = 115;
+                break;
+            }
 
-        render_rect(76, selected_y, 168, 20, selector_color.r, selector_color.g, selector_color.b); // Dibuja un rectángulo detrás de la opción seleccionada
-        render_text(92, selected_y + 4, 0, ">");                                                    // Dibuja un símbolo de flecha delante de la opción seleccionada
+            render_rect(
+                76, selected_y, 168, 20,
+                selector_color.r, selector_color.g, selector_color.b);
+            render_text(92, selected_y + 4, 0, ">");
+        }
 
         render_sprt_z(image_texture, 0, 0, 256, 240, 0, 0, 128, 128, 128, Z_BG_IMG);
 		render_sprt_z(image_right_texture, 256, 0, 64, 240, 0, 0, 128, 128, 128, Z_BG_IMG);

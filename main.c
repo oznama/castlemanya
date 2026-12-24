@@ -10,6 +10,7 @@
 #include "gameplay/many.h"
 #include "engine/audio.h"
 #include "engine/cd_loader.h"
+#include "engine/game_settings.h"
 #include "graphics/graphic.h"
 #include "helpers/level/level_manager.h"
 
@@ -41,6 +42,8 @@ static void reset_progress(uint8_t *currentLevel, uint8_t *currentRoom)
 
 int main()
 {
+    game_settings_reset();
+
 	/* Mostrar el logotipo de la compania solo al iniciar el juego. */
 	// splash_screen_display();
 
@@ -64,12 +67,6 @@ int main()
 	for (;;)
 	{
 		currentState = menu_display();
-
-		if (currentState == GAME_STATE_SETTINGS)
-		{
-			/* Sin implementar todavia: volver al menu */
-			continue;
-		}
 
 		if (currentState == GAME_STATE_CONTINUE)
 		{

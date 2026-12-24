@@ -14,6 +14,7 @@ project(
 psn00bsdk_add_executable(
 	castlemanya GPREL
 	main.c
+	engine/game_settings.c
 	engine/input.c
 	engine/audio.c
 	engine/cd_loader.c
