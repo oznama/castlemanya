@@ -242,6 +242,12 @@ static const GroundEnemyConfig s_ground_enemy_configs[] = {
 static CD_TEXTURE s_ground_enemy_tims[GROUND_ENEMY_COUNT];
 static uint8_t s_ground_enemy_tim_loaded[GROUND_ENEMY_COUNT];
 
+void ground_enemy_invalidate_texture_cache(void)
+{
+    for (uint16_t i = 0; i < GROUND_ENEMY_COUNT; i++)
+        s_ground_enemy_tim_loaded[i] = 0;
+}
+
 static int16_t ground_enemy_config_index(EnemyType type)
 {
     for (uint16_t i = 0; i < GROUND_ENEMY_COUNT; i++)

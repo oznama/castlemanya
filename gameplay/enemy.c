@@ -119,6 +119,13 @@ int enemy_system_init(uint8_t currentLevel, uint8_t currentRoom)
 
     const LEVEL_DATA *room_data = &level->level_data[currentRoom - 1];
 
+    /*
+     * Enemy TIMs may reuse the same VRAM region in different rooms. The
+     * previous room's upload can therefore invalidate every ground-enemy
+     * entry marked as loaded, even though each entry has its own flag.
+     */
+    ground_enemy_invalidate_texture_cache();
+
     uint8_t need_bat = 0;
     uint8_t need_zombie = 0;
     uint8_t need_ground_enemy[ENEMY_TYPE_COUNT] = { 0 };
