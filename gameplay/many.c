@@ -99,8 +99,11 @@ void many_render_face(int32_t x, int32_t y)
 #define MANY_INITIAL_Y (SCREEN_YRES - MANY_SIZE - FLOOR_LIMIT)
 
 #define MANY_DIED_LOOP_FIRST_FRAME 4
+#define MANY_DIED_LOOP_ANIM_SPEED 24
 #define DEATH_KNOCKBACK_SPEED 128
 #define DEATH_INERTIAL_UP 48
+#define DEATH_FALL_SPEED (FIXED_ONE / 8)
+#define DEATH_FALL_STOP_GAP (8 * FIXED_ONE)
 #define DEATH_ANIMATION_TIME 240
 
 static int32_t drop_through_row = -1;
@@ -124,6 +127,7 @@ static int32_t x_velocity;
 static int32_t death_x_velocity;
 static int32_t death_lift_remaining;
 static int8_t death_many_up;
+static int32_t death_fall_limit_y;
 static uint16_t death_timer;
 static uint16_t stress_timer;
 
@@ -517,6 +521,7 @@ void many_reset_spawn(void)
     death_x_velocity = 0;
     death_lift_remaining = 0;
     death_many_up = 0;
+    death_fall_limit_y = 0;
     death_timer = 0;
     stress_timer = 0;
 }
@@ -544,8 +549,11 @@ GameState many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, 
     if (many.current_state == MANY_STATE_DIED)
     {
         SPRITE_OBJECT *anim = &many.anim[MANY_STATE_DIED];
+        uint8_t frame_speed = anim->current_frame >= MANY_DIED_LOOP_FIRST_FRAME
+                              ? MANY_DIED_LOOP_ANIM_SPEED
+                              : anim->anim_speed;
         anim->anim_timer++;
-        if (anim->anim_timer >= anim->anim_speed)
+        if (anim->anim_timer >= frame_speed)
         {
             anim->anim_timer = 0;
 
@@ -555,14 +563,9 @@ GameState many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, 
                 anim->current_frame++;
         }
 
-        if (!death_many_up)
-        {
-            y_velocity += GRAVITY;
-        }
-
         int32_t requested_vy = death_many_up
             ? -1
-            : (y_velocity >> FIXED_SHIFT);
+            : 0;
         int32_t current_x = (int32_t)many.x;
         int32_t current_y = (int32_t)(many.y >> FIXED_SHIFT);
         int32_t previous_y = current_y;
@@ -616,11 +619,13 @@ GameState many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, 
         }
         else
         {
-            many.y = (uint32_t)(current_y * FIXED_ONE);
-            many.grouded = is_grounded ? 1 : 0;
+            int32_t new_y = (int32_t)many.y + DEATH_FALL_SPEED;
+            if (new_y > death_fall_limit_y)
+                new_y = death_fall_limit_y;
 
-            if (is_grounded)
-                y_velocity = 0;
+            many.y = (uint32_t)new_y;
+            many.grouded = 0;
+            y_velocity = 0;
 
             ++death_timer;
             if (death_timer < DEATH_ANIMATION_TIME)
@@ -661,6 +666,9 @@ GameState many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, 
             death_x_velocity = 0;
             death_lift_remaining = DEATH_INERTIAL_UP;
             death_many_up = 1;
+            death_fall_limit_y = many.y > DEATH_FALL_STOP_GAP
+                                 ? (int32_t)(many.y - DEATH_FALL_STOP_GAP)
+                                 : 0;
             many.grouded = 0;
             many_change_state(MANY_STATE_DIED);
             return GAME_STATE_GAME;
@@ -1197,6 +1205,9 @@ void many_take_damage(MANY_OBJECT *many_ptr, uint16_t damage, int32_t source_x)
         death_x_velocity = DEATH_KNOCKBACK_SPEED;
         death_lift_remaining = DEATH_INERTIAL_UP;
         death_many_up = 1;
+        death_fall_limit_y = many_ptr->y > DEATH_FALL_STOP_GAP
+                             ? (int32_t)(many_ptr->y - DEATH_FALL_STOP_GAP)
+                             : 0;
         many_ptr->grouded = 0;
         many_ptr->hp = 0;
         audio_play_sfx(AUDIO_SFX_SCREAM, SPEED_0_75X);
