@@ -14,7 +14,7 @@ const LEVEL_WORLD level04_data = {
 				.skip_border = {
                     .skip_ceiling = 1, .skip_floor = 1, .skip_wall_left = 1, .skip_wall_rigth = 1,
                     .wall_left_openings = {
-						{ .start = 7, .size = 5, .active = 1, .target_level = 3, .target_room = 5, .target_x = 154, .target_y = 256 }
+						{ .start = 7, .size = 5, .active = 1, .target_level = 3, .target_room = 5, .target_x = 194, .target_y = 256 }
 					},
 					.wall_left_openings_count = 1,
 					.wall_right_openings = {

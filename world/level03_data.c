@@ -6,30 +6,12 @@ const LEVEL_WORLD level03_data = {
         .tilename = "TLSTENT", .bgname = {"BGENTGRD", "BGENT", "BGCSTWLL"},
 		.background_color = {.r = 8, .g = 25, .b = 51}, .use_background_color = 1,
         .exit_door = {
-			.x = 128, .y = 224, .open = 0, .active = 1, .rotateu = 0, .target_x = 20, .target_y = 80
+			.x = 176, .y = 224, .open = 0, .active = 1, .rotateu = 0, .target_x = 20, .target_y = 80
 		},
 		.level_data = {
 			[0] = {
 				.width_tiles = 30, .height_tiles = 30, .level_orientation = LEVEL_HORIZONTAL,
                 .background_count = 1, .background_indices = {0},
-				// .miscObjects = {
-                //     [0] = {
-                //         .id = ENTITY_ID_RELIQ_DOBLE_JUMP,
-                //         .type = RELIC_DOBLE_JUMP,
-                //         .x = 330,
-                //         .y = 390,
-                //         .active = 1,
-                //         .progress_id = LEVEL_PROGRESS_DOUBLE_JUMP,
-                //     },
-				// 	[1] = {
-                //         .id = ENTITY_ID_RELIQ_HIGH_JUMP,
-                //         .type = RELIC_HIGH_JUMP,
-                //         .x = 360,
-                //         .y = 390,
-                //         .active = 1,
-                //         .progress_id = LEVEL_PROGRESS_HIGH_JUMP,
-                //     }
-                // },
 				.enemies = {
                     [0] = {.type = ENEMY_AXE_LORD_BLUE, .active = 1, .x = 300, .y = 384}
                 },
@@ -104,10 +86,28 @@ const LEVEL_WORLD level03_data = {
 					},
 					.wall_left_openings_count = 1,
 				},
+				// .miscObjects = {
+                //     [0] = {
+                //         .id = ENTITY_ID_RELIQ_DOBLE_JUMP,
+                //         .type = RELIC_DOBLE_JUMP,
+                //         .x = 352,
+                //         .y = 320,
+                //         .active = 1,
+                //         .progress_id = LEVEL_PROGRESS_DOUBLE_JUMP,
+                //     },
+				// 	[1] = {
+                //         .id = ENTITY_ID_RELIQ_HIGH_JUMP,
+                //         .type = RELIC_HIGH_JUMP,
+                //         .x = 360,
+                //         .y = 390,
+                //         .active = 1,
+                //         .progress_id = LEVEL_PROGRESS_HIGH_JUMP,
+                //     }
+                // },
 				.enemies = {
-					[0] = {.type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 462, .y = 256},
+					[0] = {.type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 394, .y = 64},
 					[1] = {.type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 66, .y = 80},
-					[2] = {.type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 324, .y = 64},
+					[2] = {.type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 462, .y = 256},
                 },
 			},
 			[4] = {

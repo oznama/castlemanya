@@ -157,22 +157,23 @@ de cada frame: reproducir el mismo ID reinicia su voz SPU y evita que la muestra
 | `AUDIO_XA_LEVEL2_CHANNEL` | 3 | 4 | Nivel 2 (salas ≠ 6) | 166 s | desde 0 |
 | `AUDIO_XA_LEVEL2_ROOM7_CHANNEL` | 4 | 5 | Nivel 2, sala 7 (Iori) | 122 s | desde segundo 26 |
 | `AUDIO_XA_LEVEL3_CHANNEL` | 5 | 6 | Nivel 3 | 105 s | desde segundo 22 |
+| `AUDIO_XA_LEVEL4_CHANNEL` | 6 | 7 | Nivel 4 | 114 s | desde segundo 12 |
 
 `audio_channel_for_room(level, room)` traduce: nivel 1 → canal 2; nivel 2 → canal 4 si
-`room == 7` y Iori no ha sido derrotado, si no canal 3; nivel 3 → canal 5; otros niveles
-→ `0xff` (sin música).
+`room == 7` y Iori no ha sido derrotado, si no canal 3; nivel 3 → canal 5; nivel 4 →
+canal 6; otros niveles → `0xff` (sin música).
 
 Duración y loop (ms):
 
 ```c
-#define AUDIO_XA_DURATION_COUNT 6
+#define AUDIO_XA_DURATION_COUNT 7
 #define AUDIO_XA_NO_LOOP 0xffffffffu
-static const uint32_t audio_xa_duration_ms[6] =
-    { 46000, 9000, 104000, 166000, 122000, 105000 };
-static const uint32_t audio_xa_loop_ms[6] =
+static const uint32_t audio_xa_duration_ms[7] =
+    { 46000, 9000, 104000, 166000, 122000, 105000, 114000 };
+static const uint32_t audio_xa_loop_ms[7] =
     { MENU_LOOP_SECOND*1000, AUDIO_XA_NO_LOOP, LEVEL1_LOOP_SECOND*1000,
       LEVEL2_LOOP_SECOND*1000, ROOM7_LOOP_SECOND*1000,
-      LEVEL3_LOOP_SECOND*1000 };
+      LEVEL3_LOOP_SECOND*1000, LEVEL4_LOOP_SECOND*1000 };
 ```
 
 `AUDIO_XA_NO_LOOP` marca una pista que no se repite: al alcanzar su duración se llama a

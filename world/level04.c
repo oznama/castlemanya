@@ -11,8 +11,11 @@ void level_04_builder(uint8_t currentRoom, DynamicLevel *level, const LevelTheme
     switch (currentRoom)
     {
     case 1: // 24 x 30 tiles
-        level_add_stairway(level, theme, 0, 10, 8, 3, 2, 0, 5, 0, 1, 0, STAIRWAY_LEFT);
-        level_add_stairway(level, theme, level->width, 10, 8, 3, 2, 0, 5, 0, 1, 0, STAIRWAY_RIGHT);
+
+        level_add_stairway(level, theme, 2, level->height - 20, 3, 2, 3, 3, 3, 3, 1, 1, STAIRWAY_LEFT);
+
+        level_add_stairway(level, theme, 0, 10, 8, 3, 2, 3, 5, 3, 1, 0, STAIRWAY_LEFT);
+        level_add_stairway(level, theme, level->width, 10, 8, 3, 2, 3, 5, 3, 1, 0, STAIRWAY_RIGHT);
         break;
     case LEVEL_04_ROOMS:
         /* code */
