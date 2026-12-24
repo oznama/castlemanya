@@ -203,11 +203,12 @@ void oziel_update(Enemy *enemy)
     if (!enemy || !enemy->active) return;
     if (enemy->state == OZIEL_STATE_IDLE) enemy->state == OZIEL_STATE_TALK;
     else if (enemy->state == OZIEL_STATE_INSTALL_KILL) {
-        if (oziel_update_install_kill(&enemy->anim))
-        {
-            oziel_change_state(enemy, OZIEL_STATE_IDLE);
-            return;
-        }
+        oziel_update_install_kill(&enemy->anim);
+        // if (oziel_update_install_kill(&enemy->anim))
+        // {
+        //     oziel_change_state(enemy, OZIEL_STATE_IDLE);
+        //     return;
+        // }
 
         enemy->damage = enemy->anim.current_frame >= OZIEL_ATTACK_ACTIVE_FRAME
             ? OZIEL_ATTACK_DAMAGE
