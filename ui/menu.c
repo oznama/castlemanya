@@ -13,6 +13,20 @@
 #include "../world/level_config.h"
 
 #define MENU_FADE_DURATION_FRAMES 100
+#define MENU_LEVEL_SELECT_COMMAND_MAX_AGE_FRAMES 240
+
+static const uint16_t MENU_LEVEL_SELECT_COMMAND[] = {
+    PAD_UP,
+    PAD_UP,
+    PAD_DOWN,
+    PAD_DOWN,
+    PAD_LEFT,
+    PAD_RIGHT,
+    PAD_LEFT,
+    PAD_RIGHT,
+    PAD_CIRCLE,
+    PAD_CROSS
+};
 
 static uint8_t menu_next_available_level(uint8_t level, int8_t step)
 {
@@ -49,6 +63,7 @@ GameState menu_display()
 
     // Selector vars
     uint8_t settings_visible = 0;
+    uint8_t level_select_unlocked = 0;
     uint8_t selected_y;
     uint8_t selected_option = 0;
     // Rect selector animation vars (punto fijo Q8: 0..256, sin floats)
@@ -83,7 +98,7 @@ GameState menu_display()
         printf("Error iniciando la musica del menu\n");
     }
 
-    uint16_t buttons_history[10] = {0};
+    InputHistory buttons_history = {0};
     // Main cycle
     while (menuActive || fade_out_frame < MENU_FADE_DURATION_FRAMES)
     {
@@ -95,7 +110,21 @@ GameState menu_display()
         {
             uint16_t held_buttons; // Not used in this page
             uint16_t pressed_buttons;
-            input_read(&held_buttons, &pressed_buttons, buttons_history);
+            input_read(&held_buttons, &pressed_buttons, &buttons_history);
+
+            if (!level_select_unlocked &&
+                input_history_matches(
+                    &buttons_history,
+                    MENU_LEVEL_SELECT_COMMAND,
+                    sizeof(MENU_LEVEL_SELECT_COMMAND) /
+                        sizeof(MENU_LEVEL_SELECT_COMMAND[0]),
+                    MENU_LEVEL_SELECT_COMMAND_MAX_AGE_FRAMES))
+            {
+                level_select_unlocked = 1;
+                input_history_clear(&buttons_history);
+                pressed_buttons &= (uint16_t)~PAD_CROSS;
+                sfx_menu_confirm();
+            }
 
             // Rect selector (punto fijo Q8)
             selector_color = interpolateColor(SELECTOR_COLOR_1, SELECTOR_COLOR_2, (uint16_t)factor_q8);
@@ -119,7 +148,10 @@ GameState menu_display()
                 if (pressed_buttons & PAD_UP && selected_option > 0)
                     selected_option--;
                 else if (pressed_buttons & PAD_DOWN &&
-                         selected_option < (settings_visible ? 3 : 2))
+                         selected_option <
+                             (settings_visible
+                                  ? (level_select_unlocked ? 3 : 1)
+                                  : 2))
                     selected_option++;
 
                 if (selected_option != previous_option)
@@ -211,17 +243,6 @@ GameState menu_display()
 
         if (settings_visible)
         {
-            char level_text[16];
-            char room_text[16];
-            sprintf(
-                level_text,
-                "NIVEL %u",
-                (unsigned)game_settings_get_start_level());
-            sprintf(
-                room_text,
-                "ROOM %u",
-                (unsigned)game_settings_get_start_room());
-
             render_sprt(logo_texture, 32, 20, 256, 64, 0, 0, 128, 128, 128);
             render_text(104, 84, 0, "CONFIGURACION");
             render_text(72, 108, 0, "DIFICULTAD");
@@ -232,10 +253,23 @@ GameState menu_display()
             render_text(
                 176, 136, 0,
                 game_settings_get_language() == GAME_LANGUAGE_POLITE ? "EDUCADO" : "LEPERO");
-            render_text(72, 164, 0, "INICIO");
-            render_text(176, 164, 0, level_text);
-            render_text(72, 192, 0, "HABITACION");
-            render_text(176, 192, 0, room_text);
+            if (level_select_unlocked)
+            {
+                char level_text[16];
+                char room_text[16];
+                sprintf(
+                    level_text,
+                    "NIVEL %u",
+                    (unsigned)game_settings_get_start_level());
+                sprintf(
+                    room_text,
+                    "ROOM %u",
+                    (unsigned)game_settings_get_start_room());
+                render_text(72, 164, 0, "INICIO");
+                render_text(176, 164, 0, level_text);
+                render_text(72, 192, 0, "HABITACION");
+                render_text(176, 192, 0, room_text);
+            }
 
             selected_y = (uint8_t)(102 + (selected_option * 28));
             render_rect(

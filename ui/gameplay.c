@@ -264,7 +264,7 @@ GameState gameplay_main(uint8_t *currentLevel_inout, uint8_t *currentRoom_inout)
 		GameEventFact enter_fact = game_event_fact_room_enter(currentLevel, currentRoom);
 		event_system_emit(&enter_fact);
 
-		uint16_t buttons_history[10] = {0};
+		InputHistory buttons_history = {0};
 		LevelTransitionResult transition = {0};
 		uint8_t boss_death_lock_active = 0;
 		uint8_t level_finished = 0;
@@ -280,7 +280,7 @@ GameState gameplay_main(uint8_t *currentLevel_inout, uint8_t *currentRoom_inout)
 			audio_ensure_music();
 			sfx_pickup_item_update();
 
-			input_read(&held_buttons, &pressed_buttons, buttons_history);
+			input_read(&held_buttons, &pressed_buttons, &buttons_history);
 
 			/* 1. Prioridad máxima al banner activo: solo procesar diálogo/evento */
 			if (event_banner_is_active())
@@ -293,7 +293,7 @@ GameState gameplay_main(uint8_t *currentLevel_inout, uint8_t *currentRoom_inout)
 				}
 				if (many_ptr->current_state == MANY_STATE_DIED)
 				{
-					if (many_update_in_level(0, 0, buttons_history, current_level) == GAME_STATE_GAMEOVER)
+					if (many_update_in_level(0, 0, &buttons_history, current_level) == GAME_STATE_GAMEOVER)
 					{
 						result = GAME_STATE_GAMEOVER;
 						level_finished = 1;
@@ -326,7 +326,7 @@ GameState gameplay_main(uint8_t *currentLevel_inout, uint8_t *currentRoom_inout)
 				/* Bloquear controles, pero conservar gravedad y colisiones.
 				 * Si el golpe final ocurre en salto o retroceso, Many debe
 				 * seguir cayendo hasta una superficie durante la cinematica. */
-				(void)many_update_in_level(0, 0, buttons_history, current_level);
+				(void)many_update_in_level(0, 0, &buttons_history, current_level);
 				gameplay_render_room(currentLevel, currentRoom, current_level, many_ptr, 0, NULL);
 				continue;
 			}
@@ -395,7 +395,7 @@ GameState gameplay_main(uint8_t *currentLevel_inout, uint8_t *currentRoom_inout)
 				if (!event_banner_is_active())
 				{
 					/* 5. Actualizar físicas y colisiones de Many */
-					if (many_update_in_level(held_buttons, pressed_buttons, buttons_history, current_level) == GAME_STATE_GAMEOVER)
+					if (many_update_in_level(held_buttons, pressed_buttons, &buttons_history, current_level) == GAME_STATE_GAMEOVER)
 					{
 						/* La secuencia de muerte concluyo: no procesar transiciones */
 						result = GAME_STATE_GAMEOVER;

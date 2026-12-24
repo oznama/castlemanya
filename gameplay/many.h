@@ -2,6 +2,7 @@
 
 #include "../graphics/animation.h"
 #include "../engine/game_state.h"
+#include "../engine/input.h"
 
 #define MANY_COLLISION_WIDTH 16
 #define MANY_COLLISION_HEIGHT 48
@@ -68,7 +69,11 @@ void many_render_face(int32_t x, int32_t y);
 /* Actualiza y resuelve el movimiento y colisiones de Many en el nivel dinamico.
  * Devuelve GAME_STATE_GAMEOVER al terminar la secuencia de muerte y
  * GAME_STATE_GAME en cualquier otro caso. */
-GameState many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, uint16_t buttons_history[10], void *dynamic_level_ptr);
+GameState many_update_in_level(
+    uint16_t held_buttons,
+    uint16_t pressed_buttons,
+    const InputHistory *history,
+    void *dynamic_level_ptr);
 
 /* Otorga el efecto/habilidad de la reliquia recolectada */
 void many_collect_relic(MANY_OBJECT *many_ptr, uint8_t relic_type);

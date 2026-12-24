@@ -16,7 +16,7 @@ void pause_menu_display(MANY_OBJECT *many_ptr)
         return;
     }
 
-    uint16_t buttons_history[10] = {0};
+    InputHistory buttons_history = {0};
     uint8_t pause_active = 1;
 
     char str_level[24];
@@ -55,7 +55,7 @@ void pause_menu_display(MANY_OBJECT *many_ptr)
     {
         uint16_t held_buttons;
         uint16_t pressed_buttons;
-        input_read(&held_buttons, &pressed_buttons, buttons_history);
+        input_read(&held_buttons, &pressed_buttons, &buttons_history);
 
         /* Salir con botón START */
         if (pressed_buttons & PAD_START)

@@ -35,7 +35,6 @@ uint8_t many_load_face(void)
         LoadImage(&rect, tim.caddr);
         DrawSync(0);
     }
-
     s_many_face_texture.mode = tim.mode;
     s_many_face_texture.image_x = tim.prect->x;
     s_many_face_texture.image_y = tim.prect->y;
@@ -73,7 +72,7 @@ void many_render_face(int32_t x, int32_t y)
 #define MANY_SIZE MANY_COLLISION_HEIGHT
 #define BACKDASH_DISTANCE (2 * MANY_COLLISION_WIDTH)
 #define HIGHJUMP_SPEED ((196 * FIXED_ONE) / 10)
-#define HIGHJUMP_INPUT_WINDOW 20
+#define MANY_COMMAND_MAX_AGE_FRAMES 20
 #define HURT_KNOCKBACK_FRAMES 16
 #define WHIP_SPRITE_U 0
 #define WHIP_BASE_SPRITE_V 192
@@ -106,10 +105,15 @@ void many_render_face(int32_t x, int32_t y)
 #define DEATH_FALL_STOP_GAP (8 * FIXED_ONE)
 #define DEATH_ANIMATION_TIME 240
 
+static const uint16_t MANY_HIGHJUMP_COMMAND[] = {
+    PAD_DOWN,
+    PAD_UP,
+    PAD_CROSS
+};
+
 static int32_t drop_through_row = -1;
 static int32_t backdash_remaining;
 static int8_t backdash_direction;
-static uint8_t highjump_input_timer;
 static uint8_t landing_timer;
 static uint8_t hurt_timer;
 static uint8_t invulnerable_timer;
@@ -158,7 +162,10 @@ MANY_OBJECT many = {
 
 void many_change_state(ManyState new_state);
 uint8_t many_is_state_locked(void);
-void many_action_attack(uint16_t held_buttons, uint16_t pressed_buttons, uint16_t buttons_history[10]);
+void many_action_attack(
+    uint16_t held_buttons,
+    uint16_t pressed_buttons,
+    const InputHistory *history);
 void many_move_crouch(uint16_t held_buttons);
 
 CD_TEXTURE many_base_tim;
@@ -182,7 +189,6 @@ static CD_TEXTURE *many_texture_for_state(ManyState state)
         return &many_base_tim;
     }
 }
-
 static void many_draw_sprite(int32_t x, int32_t y)
 {
     /* Efecto de parpadeo (i-frames) tras recibir daño */
@@ -398,7 +404,7 @@ uint8_t many_is_state_locked(void)
     return 0;
 }
 
-void many_action_attack(uint16_t held_buttons, uint16_t pressed_buttons, uint16_t buttons_history[10])
+void many_action_attack(uint16_t held_buttons, uint16_t pressed_buttons, const InputHistory *history)
 {
     /*
     const PadButton PAD_BACK = many.direction ? PAD_LEFT : PAD_RIGHT;
@@ -418,7 +424,7 @@ void many_action_attack(uint16_t held_buttons, uint16_t pressed_buttons, uint16_
         // TODO DARK SOU STILL DAIK SOUL DAY MEDAMORFOSIS!;
         // TODO Poder carta del tarok
     else*/
-    (void)buttons_history;
+    (void)history;
 
     if (pressed_buttons & PAD_SQUARE)
     {
@@ -511,7 +517,6 @@ void many_reset_spawn(void)
     drop_through_row = -1;
     backdash_remaining = 0;
     backdash_direction = 0;
-    highjump_input_timer = 0;
     landing_timer = 0;
     hurt_timer = 0;
     invulnerable_timer = 0;
@@ -543,7 +548,11 @@ void many_update_idle_animation(void)
     (void)update_animation(&many.anim[MANY_STATE_IDLE]);
 }
 
-GameState many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, uint16_t buttons_history[10], void *dynamic_level_ptr)
+GameState many_update_in_level(
+    uint16_t held_buttons,
+    uint16_t pressed_buttons,
+    const InputHistory *history,
+    void *dynamic_level_ptr)
 {
 
     if (many.current_state == MANY_STATE_DIED)
@@ -711,29 +720,23 @@ GameState many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, 
 
     if (!many_is_state_locked())
     {
-        highjump_requested = many.reliq.has_high_jump && highjump_input_timer > 0 && (held_buttons & PAD_UP) && (pressed_buttons & PAD_CROSS) && many.grouded;
-
-        if (highjump_requested || (pressed_buttons & PAD_CROSS))
-        {
-            highjump_input_timer = 0;
-        }
-        else if (pressed_buttons & PAD_DOWN)
-        {
-            highjump_input_timer = HIGHJUMP_INPUT_WINDOW;
-        }
-        else if (highjump_input_timer > 0)
-        {
-            highjump_input_timer--;
-        }
+        highjump_requested =
+            many.reliq.has_high_jump &&
+            many.grouded &&
+            input_history_matches(
+                history,
+                MANY_HIGHJUMP_COMMAND,
+                sizeof(MANY_HIGHJUMP_COMMAND) / sizeof(MANY_HIGHJUMP_COMMAND[0]),
+                MANY_COMMAND_MAX_AGE_FRAMES);
 
         if (attack_buffer_timer > 0)
         {
             attack_buffer_timer = 0;
-            many_action_attack(held_buttons, PAD_SQUARE, buttons_history);
+            many_action_attack(held_buttons, PAD_SQUARE, history);
         }
         else
         {
-            many_action_attack(held_buttons, 0, buttons_history);
+            many_action_attack(held_buttons, 0, history);
         }
 
         if (!many_is_state_locked())
@@ -754,11 +757,6 @@ GameState many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, 
             audio_play_sfx(AUDIO_SFX_BACKSLASH, SPEED_1X);
         }
     }
-    else
-    {
-        highjump_input_timer = 0;
-    }
-
     // 2. Movimiento horizontal
     int32_t vx = 0;
 
