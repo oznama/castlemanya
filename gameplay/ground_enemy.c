@@ -27,6 +27,7 @@ typedef struct
     uint8_t v;
     uint8_t w;
     uint8_t h;
+    int8_t offset_x;
 } GroundEnemyFrame;
 
 typedef struct
@@ -64,54 +65,59 @@ typedef struct
     uint8_t projectile_frame_count;
     uint8_t projectile_anim_speed;
     uint8_t weapon_embedded;
+    uint8_t attack_hitbox_x;
+    uint8_t attack_hitbox_y;
+    uint8_t attack_hitbox_w;
+    uint8_t attack_hitbox_h;
     uint8_t sheet_faces_right;
 } GroundEnemyConfig;
 
 static const GroundEnemyFrame s_skeleton_frames[] = {
-    { 0, 0, 32, 64 },
-    { 32, 0, 32, 64 },
-    { 64, 0, 32, 64 },
-    { 96, 0, 32, 64 },
-    { 0, 64, 32, 64 },
-    { 32, 64, 32, 64 },
-    { 64, 64, 32, 64 },
-    { 96, 64, 32, 64 }
+    { 0, 0, 32, 64, 0 },
+    { 32, 0, 32, 64, 0 },
+    { 64, 0, 32, 64, 0 },
+    { 96, 0, 32, 64, 0 },
+    { 0, 64, 32, 64, 0 },
+    { 32, 64, 32, 64, 0 },
+    { 64, 64, 32, 64, 0 },
+    { 96, 64, 32, 64, 0 }
 };
 
 static const GroundEnemyFrame s_skeleton_projectile_frames[] = {
-    { 0, 128, 16, 16 },
-    { 16, 128, 16, 16 },
-    { 32, 128, 16, 16 },
-    { 48, 128, 16, 16 }
+    { 0, 128, 16, 16, 0 },
+    { 16, 128, 16, 16, 0 },
+    { 32, 128, 16, 16, 0 },
+    { 48, 128, 16, 16, 0 }
 };
 
 static const GroundEnemyFrame s_bloody_zombie_frames[] = {
-    { 0, 0, 32, 64 },
-    { 32, 0, 32, 64 },
-    { 64, 0, 32, 64 },
-    { 96, 0, 32, 64 },
-    { 128, 0, 32, 64 },
-    { 0, 64, 48, 64 },
-    { 48, 64, 48, 64 },
-    { 96, 64, 48, 64 }
+    /* Ground-contact anchor: leftmost visible foot pixel, referenced at x=5. */
+    { 0, 0, 32, 64, 0 },
+    { 32, 0, 32, 64, 0 },
+    { 64, 0, 32, 64, 0 },
+    { 96, 0, 32, 64, 2 },
+    { 128, 0, 32, 64, -2 },
+    { 0, 64, 48, 64, -10 },
+    { 48, 64, 48, 64, -16 },
+    { 96, 64, 48, 64, -1 }
 };
 
 static const GroundEnemyFrame s_axe_lord_frames[] = {
-    { 0, 0, 32, 64 },
-    { 32, 0, 32, 64 },
-    { 64, 0, 32, 64 },
-    { 96, 0, 48, 64 },
-    { 0, 80, 32, 64 },
-    { 32, 64, 32, 80 },
-    { 64, 64, 48, 80 },
-    { 112, 64, 64, 80 }
+    { 0, 0, 32, 64, 0 },
+    { 32, 0, 32, 64, 1 },
+    { 64, 0, 32, 64, 2 },
+    { 96, 0, 48, 64, -2 },
+    { 0, 80, 32, 64, -2 },
+    { 32, 64, 32, 80, -2 },
+    { 64, 64, 48, 80, 0 },
+    { 112, 64, 64, 80, -7 }
 };
 
 static const GroundEnemyFrame s_soldier_lance_frames[] = {
-    { 0, 0, 64, 48 },
-    { 64, 0, 64, 48 },
-    { 0, 48, 80, 48 },
-    { 80, 48, 80, 48 }
+    { 0, 0, 64, 48, 0 },
+    { 64, 0, 64, 48, -5 },
+    { 0, 48, 80, 48, -6 },
+    { 80, 48, 80, 48, 2 }
 };
 
 static const GroundEnemyConfig s_ground_enemy_configs[] = {
@@ -175,6 +181,10 @@ static const GroundEnemyConfig s_ground_enemy_configs[] = {
         .attack_hit_frame = 7,
         .level = 4,
         .weapon_embedded = 1,
+        .attack_hitbox_x = 32,
+        .attack_hitbox_y = 30,
+        .attack_hitbox_w = 16,
+        .attack_hitbox_h = 4,
         .sheet_faces_right = 1
     },
     {
@@ -204,6 +214,10 @@ static const GroundEnemyConfig s_ground_enemy_configs[] = {
         .attack_hit_frame = 7,
         .level = 4,
         .weapon_embedded = 1,
+        .attack_hitbox_x = 53,
+        .attack_hitbox_y = 58,
+        .attack_hitbox_w = 9,
+        .attack_hitbox_h = 20,
         .sheet_faces_right = 1
     },
     {
@@ -233,6 +247,10 @@ static const GroundEnemyConfig s_ground_enemy_configs[] = {
         .attack_hit_frame = 3,
         .level = 4,
         .weapon_embedded = 1,
+        .attack_hitbox_x = 64,
+        .attack_hitbox_y = 22,
+        .attack_hitbox_w = 16,
+        .attack_hitbox_h = 3,
         .sheet_faces_right = 1
     }
 };
@@ -720,6 +738,8 @@ void ground_enemy_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
     uint8_t facing_right =
         enemy->direction == config->sheet_faces_right;
 
+    screen_x += facing_right ? frame->offset_x : -frame->offset_x;
+
     if (!facing_right && frame->w > config->body_w)
         screen_x -= frame->w - config->body_w;
 
@@ -839,7 +859,6 @@ uint8_t ground_enemy_get_attached_weapon_hitbox(
 {
     if (!enemy ||
         !enemy->active ||
-        enemy->weaponType != WEAPON_TYPE_ATTACHED ||
         enemy->weapon_offset <= 0 ||
         enemy->state != GROUND_ENEMY_STATE_ATTACKING)
     {
@@ -859,6 +878,41 @@ uint8_t ground_enemy_get_attached_weapon_hitbox(
     {
         const GroundEnemyFrame *frame =
             &config->frames[enemy->anim.current_frame];
+        int32_t hitbox_x = config->attack_hitbox_x;
+        int32_t hitbox_y = config->attack_hitbox_y;
+        int32_t hitbox_w = config->attack_hitbox_w;
+        int32_t hitbox_h = config->attack_hitbox_h;
+
+        if (hitbox_w > 0 && hitbox_h > 0)
+        {
+            int32_t frame_x = enemy->x + (
+                enemy->direction == config->sheet_faces_right
+                    ? frame->offset_x
+                    : -frame->offset_x -
+                        (frame->w - config->body_w));
+
+            if (enemy->direction == config->sheet_faces_right)
+                hitbox_x = frame_x + hitbox_x;
+            else
+                hitbox_x =
+                    frame_x + frame->w - hitbox_x - hitbox_w;
+
+            if (out_x)
+                *out_x = hitbox_x;
+            if (out_y)
+                *out_y = enemy->y + config->body_h -
+                    frame->h + hitbox_y;
+            if (out_w)
+                *out_w = hitbox_w;
+            if (out_h)
+                *out_h = hitbox_h;
+
+            return 1;
+        }
+
+        if (enemy->weaponType != WEAPON_TYPE_ATTACHED)
+            return 0;
+
         int32_t weapon_w = frame->w - config->body_w;
 
         if (weapon_w <= 0)
@@ -880,6 +934,9 @@ uint8_t ground_enemy_get_attached_weapon_hitbox(
 
         return 1;
     }
+
+    if (enemy->weaponType != WEAPON_TYPE_ATTACHED)
+        return 0;
 
     int32_t hand_x =
         enemy->x + (enemy->direction ? enemy->weapon_offset - 1 : 0);
