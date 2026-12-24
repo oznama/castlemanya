@@ -15,7 +15,7 @@
 #include "helpers/level/level_manager.h"
 
 /* Nivel y sala iniciales de una partida nueva */
-#define START_LEVEL 2
+#define START_LEVEL 1
 #define START_ROOM 1
 
 /* CONTINUE: conserva nivel, experiencia, atributos y reliquias, pero
@@ -33,8 +33,8 @@ static void reset_progress(uint8_t *currentLevel, uint8_t *currentRoom)
 {
     LevelProgress progress = {0};
 
-    *currentLevel = START_LEVEL;
-    *currentRoom = START_ROOM;
+    *currentLevel = game_settings_get_start_level();
+    *currentRoom = game_settings_get_start_room();
 
     many_reset_new_game();
     level_manager_set_progress_state(&progress);
@@ -45,7 +45,7 @@ int main()
     game_settings_reset();
 
 	/* Mostrar el logotipo de la compania solo al iniciar el juego. */
-	// splash_screen_display();
+	splash_screen_display();
 
 	int dummy;
 	// Usa la dirección de memoria en el stack como semilla

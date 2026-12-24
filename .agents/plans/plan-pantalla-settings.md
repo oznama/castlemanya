@@ -6,6 +6,7 @@
 - [x] Ajustes alternados dentro del mismo ciclo del menú principal.
 - [x] Dificultad aplicada al daño recibido por Many.
 - [x] Selección de diálogos educados o groseros.
+- [x] Selección del nivel y habitación de inicio.
 - [x] Integración con CMake.
 - [x] Compilación PSn00bSDK y generación de imagen CD.
 - [ ] Prueba visual y funcional en emulador.
@@ -49,6 +50,8 @@ No se incluirá en esta etapa:
 - Modificaciones a la inteligencia de los enemigos.
 - Localización completa de menús y otros textos.
 - Nuevos recursos gráficos o audio.
+
+Los ajustes de inicio omiten niveles sin habitaciones configuradas. Al cambiar de nivel, la habitación vuelve a `1`; la selección de habitación se limita al total definido para ese nivel.
 
 ## Diseño recomendado
 

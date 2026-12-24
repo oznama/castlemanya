@@ -4,11 +4,15 @@
 
 static GameDifficulty s_difficulty = GAME_DIFFICULTY_NORMAL;
 static GameLanguage s_language = GAME_LANGUAGE_POLITE;
+static uint8_t s_start_level = 1;
+static uint8_t s_start_room = 1;
 
 void game_settings_reset(void)
 {
     s_difficulty = GAME_DIFFICULTY_NORMAL;
     s_language = GAME_LANGUAGE_POLITE;
+    s_start_level = 1;
+    s_start_room = 1;
 }
 
 GameDifficulty game_settings_get_difficulty(void)
@@ -46,4 +50,26 @@ uint16_t game_settings_apply_damage(uint16_t damage)
 
     uint32_t adjusted_damage = (uint32_t)damage + ((uint32_t)damage / 2U);
     return adjusted_damage > UINT16_MAX ? UINT16_MAX : (uint16_t)adjusted_damage;
+}
+
+uint8_t game_settings_get_start_level(void)
+{
+    return s_start_level;
+}
+
+void game_settings_set_start_level(uint8_t level)
+{
+    if (level != 0)
+        s_start_level = level;
+}
+
+uint8_t game_settings_get_start_room(void)
+{
+    return s_start_room;
+}
+
+void game_settings_set_start_room(uint8_t room)
+{
+    if (room != 0)
+        s_start_room = room;
 }
