@@ -6,11 +6,11 @@
 
 const LEVEL_WORLD level01_data = {
         .tilename = "TLSTEXT",.bgname = {"BGEXT", "BGCVRNG"},
+		.background_color = {.r = 0, .g = 32, .b = 32}, .use_background_color = 1,
 		.level_data = {
 			[0] = {
 				.width_tiles = 40, .height_tiles = 15, .level_orientation = LEVEL_HORIZONTAL,
                 .background_count = 1, .background_indices = {0},
-				.background_color = {.r = 0, .g = 32, .b = 32}, .use_background_color = 1,
                 .miscObjects = {
                     [0] = {.type = MISC_CANDLE, .active = 1, .x = 160, .y = 80, .r = 128, .g = 128, .b = 128},
                     [1] = {.type = MISC_CANDLE, .active = 1, .x = 320, .y = 80, .r = 128, .g = 128, .b = 128},
@@ -54,8 +54,7 @@ const LEVEL_WORLD level01_data = {
 			[2] = {
 				.width_tiles = 20, .height_tiles = 15, .level_orientation = LEVEL_HORIZONTAL,
                 .background_count = 1, .background_indices = {1},
-				.background_color = {.r = 0, .g = 32, .b = 32}, .use_background_color = 1,
-                .miscObjects = {
+				.miscObjects = {
                     [0] = {
 						.id = ENTITY_ID_L1_R3_IORI_HIDEOUT_KEY,
 						.type = RELIC_IORI_HIDEOUT_KEY,
@@ -92,8 +91,7 @@ const LEVEL_WORLD level01_data = {
 			[3] = {
 				.width_tiles = 40, .height_tiles = 15, .level_orientation = LEVEL_HORIZONTAL,
                 .background_count = 1, .background_indices = {0},
-				.background_color = {.r = 0, .g = 32, .b = 32}, .use_background_color = 1,
-                .skip_border = {
+				.skip_border = {
 					.skip_wall_left = 1,
 					.skip_ceiling = 1,
 					.wall_left_openings = {

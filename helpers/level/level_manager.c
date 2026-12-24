@@ -93,6 +93,24 @@ DynamicLevel *level_manager_get_current_level(void)
     return &s_current_level;
 }
 
+static void level_manager_apply_background_color(
+    const LEVEL_WORLD *level_info,
+    const LEVEL_DATA *room_data)
+{
+    if (room_data->use_background_color)
+    {
+        level_set_background_color(
+            &s_current_level,
+            room_data->background_color);
+    }
+    else if (level_info->use_background_color)
+    {
+        level_set_background_color(
+            &s_current_level,
+            level_info->background_color);
+    }
+}
+
 Enemy *level_manager_get_current_enemies(uint8_t *out_count)
 {
     if (out_count)
@@ -224,8 +242,9 @@ static void level_manager_rebuild_current_room_geometry(void)
         &s_tileset_tim,
         &s_default_theme,
         s_current_room_data.skip_border);
-    if (s_current_room_data.use_background_color)
-        level_set_background_color(&s_current_level, s_current_room_data.background_color);
+    level_manager_apply_background_color(
+        LEVELS_INFO[s_current_room_level - 1],
+        &s_current_room_data);
     level_draw(s_current_room_level, s_current_room_index, &s_current_level, &s_default_theme);
 
     memcpy(s_current_level.background, backgrounds, sizeof(backgrounds));
@@ -1002,11 +1021,11 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
         return;
     }
 
-    /* Obtener coordenadas y dimensiones de colisión de Many (espacio de mundo) */
+    /* Usar el cuerpo completo para que también recoja objetos al saltar hacia ellos. */
     int32_t many_box_x = (int32_t)many_ptr->x;
-    int32_t many_box_y = (int32_t)((many_ptr->y >> 8) + MANY_COLLISION_HEIGHT - 16);
+    int32_t many_box_y = (int32_t)(many_ptr->y >> 8);
     int32_t many_box_w = MANY_COLLISION_WIDTH;
-    int32_t many_box_h = 16;
+    int32_t many_box_h = MANY_COLLISION_HEIGHT;
 
     /* Obtener hitbox del látigo de Many en este frame si está atacando */
     int32_t whip_x = 0, whip_y = 0, whip_w = 0, whip_h = 0;
@@ -1716,8 +1735,7 @@ int level_manager_load_room(uint8_t currentLevel, uint8_t currentRoom)
         &s_tileset_tim,
         &s_default_theme,
         room_data->skip_border);
-    if (room_data->use_background_color)
-        level_set_background_color(&s_current_level, room_data->background_color);
+    level_manager_apply_background_color(level_info, room_data);
 
     /* 3. Dibujar la geometría y plataformas específicas del nivel */
     level_draw(currentLevel, currentRoom, &s_current_level, &s_default_theme);

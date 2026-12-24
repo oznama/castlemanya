@@ -41,6 +41,8 @@ typedef struct
     char bgname[BACKGROUND_MAX][ARRAY_TWENTY];
     LevelDoor enter_door;
     LevelDoor exit_door;
+    RGBColor background_color;
+    uint8_t use_background_color; /* Valor por defecto para las habitaciones sin override */
     LEVEL_DATA level_data[LEVEL_MAX_ROOMS];
     uint8_t rooms; // Max 10
 } LEVEL_WORLD;

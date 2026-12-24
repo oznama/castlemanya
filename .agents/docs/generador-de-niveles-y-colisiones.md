@@ -41,6 +41,8 @@ typedef struct {
   `.background_color = {.r = ..., .g = ..., .b = ...}` y
   `.use_background_color = 1` en su `LEVEL_DATA`. Si no se habilita, se conserva el
   comportamiento existente basado en `bg_tile`.
+- El mismo color puede configurarse por defecto en `LEVEL_WORLD`. La habitación tiene
+  prioridad cuando activa su propio color; de lo contrario, usa el color del nivel.
 - El acceso a tiles pasa por `level_tile_at()` / `level_tile_at_const()`, que **transponen**
   el índice según la orientación:
   - `LEVEL_HORIZONTAL`: `tiles[ty][tx]`
