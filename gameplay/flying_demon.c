@@ -8,8 +8,9 @@
 
 #define FLYING_DEMON_SPRITE_W 64
 #define FLYING_DEMON_SPRITE_H 64
-#define FLYING_DEMON_COL_W 64
-#define FLYING_DEMON_COL_H 64
+#define FLYING_DEMON_SPRITE_MAX_W 80
+#define FLYING_DEMON_COL_W 59
+#define FLYING_DEMON_COL_H 47
 
 #define FLYING_DEMON_PROJECTILE_SIZE 32
 #define FLYING_DEMON_FP_SHIFT 8
@@ -42,15 +43,19 @@ typedef struct
     uint8_t v;
     uint8_t w;
     uint8_t h;
+    uint8_t hit_x;
+    uint8_t hit_y;
+    uint8_t hit_w;
+    uint8_t hit_h;
 } FlyingDemonFrame;
 
 static const FlyingDemonFrame s_demon_frames[] = {
-    { 0, 0, 64, 64 },
-    { 64, 0, 64, 64 },
-    { 128, 0, 48, 64 },
-    { 176, 0, 64, 64 },
-    { 0, 64, 48, 64 },
-    { 48, 64, 80, 64 }
+    { 0,   0, 64, 64, 2, 16, 59, 47 },
+    { 64,  0, 64, 64, 4,  7, 53, 55 },
+    { 128, 0, 48, 64, 3,  1, 43, 61 },
+    { 176, 0, 64, 64, 4,  5, 54, 56 },
+    { 0,  64, 48, 64, 2,  5, 45, 57 },
+    { 48, 64, 80, 64, 5,  5, 66, 56 }
 };
 
 static const FlyingDemonFrame s_demon_projectile_frame = {
@@ -249,7 +254,7 @@ static int32_t clamp_demon_y(int32_t y, int32_t level_h)
 
 static int32_t clamp_demon_x(int32_t x, int32_t level_w)
 {
-    int32_t max_x = level_w - FLYING_DEMON_SPRITE_W;
+    int32_t max_x = level_w - FLYING_DEMON_SPRITE_MAX_W;
 
     if (max_x < 0)
         max_x = 0;
@@ -466,7 +471,7 @@ void flying_demon_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t l
             enemy->x = enemy->target_x;
             enemy->y = enemy->target_y;
 
-            int32_t available_width = level_w - FLYING_DEMON_SPRITE_W;
+            int32_t available_width = level_w - FLYING_DEMON_SPRITE_MAX_W;
             if (available_width < 0)
                 available_width = 0;
 
@@ -518,6 +523,36 @@ void flying_demon_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t l
     default:
         break;
     }
+}
+
+void flying_demon_get_hitbox(
+    const Enemy *enemy,
+    int32_t *out_x,
+    int32_t *out_y,
+    int32_t *out_w,
+    int32_t *out_h)
+{
+    if (!enemy)
+        return;
+
+    uint8_t frame = enemy->anim.current_frame;
+    if (frame >= (sizeof(s_demon_frames) / sizeof(s_demon_frames[0])))
+        frame = (sizeof(s_demon_frames) / sizeof(s_demon_frames[0])) - 1;
+
+    const FlyingDemonFrame *sprite = &s_demon_frames[frame];
+    int32_t hit_x = sprite->hit_x;
+
+    if (!enemy->direction)
+        hit_x = sprite->w - sprite->hit_x - sprite->hit_w;
+
+    if (out_x)
+        *out_x = enemy->x + hit_x;
+    if (out_y)
+        *out_y = enemy->y + sprite->hit_y;
+    if (out_w)
+        *out_w = sprite->hit_w;
+    if (out_h)
+        *out_h = sprite->hit_h;
 }
 
 void flying_demon_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)

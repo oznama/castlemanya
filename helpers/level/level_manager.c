@@ -7,6 +7,7 @@
 #include "../../gameplay/many.h"
 #include "../../gameplay/zombie.h"
 #include "../../gameplay/merman.h"
+#include "../../gameplay/flying_demon.h"
 #include "../../gameplay/ground_enemy.h"
 #include "../../gameplay/iori.h"
 #include "../../gameplay/oziel.h"
@@ -1317,12 +1318,26 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
         if (!enemy->active)
             continue;
 
+        int32_t enemy_hit_x = enemy->x;
+        int32_t enemy_hit_y = enemy->y;
+        int32_t enemy_hit_w = enemy->col_w;
+        int32_t enemy_hit_h = enemy->col_h;
+        if (enemy->type == ENEMY_FLYING_DEMON)
+        {
+            flying_demon_get_hitbox(
+                enemy,
+                &enemy_hit_x,
+                &enemy_hit_y,
+                &enemy_hit_w,
+                &enemy_hit_h);
+        }
+
         /* Comprobar si el látigo de Many golpea al enemigo */
         if (!enemy->is_dying &&
             whip_active &&
             !enemy->hit_this_attack &&
             check_collision_box_int(whip_x, whip_y, whip_w, whip_h,
-                                    enemy->x, enemy->y, enemy->col_w, enemy->col_h))
+                                    enemy_hit_x, enemy_hit_y, enemy_hit_w, enemy_hit_h))
         {
             uint8_t can_damage =
                 enemy->invulnerable_timer == 0 &&
@@ -1341,7 +1356,7 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
                     many_set_controls_locked(1);
 
                 spawn_whip_hit_effect(whip_x, whip_y, whip_w, whip_h,
-                                    enemy->x, enemy->y, enemy->col_w, enemy->col_h,
+                                    enemy_hit_x, enemy_hit_y, enemy_hit_w, enemy_hit_h,
                                     many_ptr->reliq.has_vampire_killer);
 
                 if (killed)
@@ -1383,9 +1398,9 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
 
         if (!enemy->is_dying && enemy->active && deals_contact_damage && many_can_take_damage &&
             check_collision_box_int(many_hurt_x, many_hurt_y, many_hurt_w, many_hurt_h,
-                                    enemy->x, enemy->y, enemy->col_w, enemy->col_h))
+                                    enemy_hit_x, enemy_hit_y, enemy_hit_w, enemy_hit_h))
         {
-            many_take_damage(many_ptr, enemy->damage, enemy->x);
+            many_take_damage(many_ptr, enemy->damage, enemy_hit_x);
             /* Al entrar en estado HURT, queda invulnerable para evitar multihits en este mismo frame */
             many_can_take_damage = 0;
         }
