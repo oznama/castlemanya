@@ -6,6 +6,8 @@
 #define MANY_COLLISION_WIDTH 16
 #define MANY_COLLISION_HEIGHT 48
 #define MANY_WHIP_HIT_EFFECT_SIZE 32
+#define MANY_MAX_STRESS 100
+#define MANY_TEA_STRESS_RELIEF 5
 
 typedef enum
 {
@@ -36,6 +38,7 @@ typedef struct
 {
     uint16_t max_hp, hp;
     uint8_t max_mp, mp, level;
+    uint8_t max_stress, stress;
     int money, exp, att, def;
     uint32_t x, y;
     uint8_t direction;
@@ -71,6 +74,7 @@ GameState many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, 
 void many_collect_relic(MANY_OBJECT *many_ptr, uint8_t relic_type);
 /* Suma el valor del misc recolectado */
 void many_collect_misc(MANY_OBJECT *many_ptr, uint8_t relic_type, uint8_t value);
+void many_add_stress(MANY_OBJECT *many_ptr, uint8_t amount);
 
 /* Retorna 1 si el látigo de Many está en un frame activo de ataque y calcula su hitbox en espacio de mundo */
 uint8_t many_get_whip_hitbox(int32_t *out_x, int32_t *out_y, int32_t *out_w, int32_t *out_h);

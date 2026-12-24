@@ -91,6 +91,10 @@ const LEVEL_WORLD level01_data = {
 			[3] = {
 				.width_tiles = 40, .height_tiles = 15, .level_orientation = LEVEL_HORIZONTAL,
                 .background_count = 1, .background_indices = {0},
+                .miscObjects = {
+                    [0] = {.type = MISC_CANDLE, .active = 1, .x = 160, .y = 80, .r = 128, .g = 128, .b = 128},
+                    [1] = {.type = MISC_CANDLE, .active = 1, .x = 320, .y = 80, .r = 128, .g = 128, .b = 128}
+                },
 				.skip_border = {
 					.skip_wall_left = 1,
 					.skip_ceiling = 1,

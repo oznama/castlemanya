@@ -87,6 +87,7 @@ void many_render_face(int32_t x, int32_t y)
  * recuperación corta (aterrizaje, fin de ataque, etc.) el ataque se ejecuta al
  * recuperar el control en lugar de perderse. */
 #define ATTACK_BUFFER_FRAMES 8
+#define MANY_STRESS_STEP_FRAMES 300
 
 /* Valores iniciales de una partida nueva */
 #define MANY_INITIAL_MAX_HP 70
@@ -124,6 +125,7 @@ static int32_t death_x_velocity;
 static int32_t death_lift_remaining;
 static int8_t death_many_up;
 static uint16_t death_timer;
+static uint16_t stress_timer;
 
 MANY_OBJECT many = {
     .current_state = MANY_STATE_IDLE, // Estado base respirando
@@ -306,6 +308,9 @@ void many_reset_new_game(void)
     many.hp = many.max_hp;
     many.max_mp = MANY_INITIAL_MAX_MP;
     many.mp = many.max_mp;
+    many.max_stress = MANY_MAX_STRESS;
+    many.stress = 0;
+    stress_timer = 0;
     many.level = MANY_INITIAL_LEVEL;
     many.att = MANY_INITIAL_ATT;
     many.def = MANY_INITIAL_DEF;
@@ -513,6 +518,7 @@ void many_reset_spawn(void)
     death_lift_remaining = 0;
     death_many_up = 0;
     death_timer = 0;
+    stress_timer = 0;
 }
 
 void many_render_in_camera(int32_t cam_x, int32_t cam_y)
@@ -637,6 +643,29 @@ GameState many_update_in_level(uint16_t held_buttons, uint16_t pressed_buttons, 
     DynamicLevel *level = (DynamicLevel *)dynamic_level_ptr;
     if (!level)
         return GAME_STATE_GAME;
+
+    if (++stress_timer >= MANY_STRESS_STEP_FRAMES)
+    {
+        stress_timer = 0;
+        if (many.stress < many.max_stress)
+        {
+            many.stress++;
+        }
+        else if (many.hp > 1)
+        {
+            many.hp--;
+        }
+        else
+        {
+            many.hp = 0;
+            death_x_velocity = 0;
+            death_lift_remaining = DEATH_INERTIAL_UP;
+            death_many_up = 1;
+            many.grouded = 0;
+            many_change_state(MANY_STATE_DIED);
+            return GAME_STATE_GAME;
+        }
+    }
 
     uint8_t was_grounded = many.grouded;
     uint8_t drop_through_requested = 0;
@@ -1072,9 +1101,30 @@ void many_collect_misc(MANY_OBJECT *many_ptr, uint8_t relic_type, uint8_t value)
                 many_ptr->hp = many_ptr->max_hp;
             sfx_pickup_item_start();
             break;
+        case 11: /* MISC_TEA */
+            if (value < MANY_TEA_STRESS_RELIEF)
+                value = MANY_TEA_STRESS_RELIEF;
+            if (many_ptr->stress > value)
+                many_ptr->stress -= value;
+            else
+                many_ptr->stress = 0;
+            stress_timer = 0;
+            sfx_pickup_item_start();
+            break;
         default:
             break;
         }
+}
+
+void many_add_stress(MANY_OBJECT *many_ptr, uint8_t amount)
+{
+    if (!many_ptr)
+        return;
+
+    if (amount > many_ptr->max_stress - many_ptr->stress)
+        many_ptr->stress = many_ptr->max_stress;
+    else
+        many_ptr->stress += amount;
 }
 
 uint8_t many_get_whip_hitbox(int32_t *out_x, int32_t *out_y, int32_t *out_w, int32_t *out_h)

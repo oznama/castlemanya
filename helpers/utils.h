@@ -12,3 +12,4 @@ typedef struct {
 RGBColor interpolateColor(RGBColor c1, RGBColor c2, uint16_t factor_q8);
 
 uint16_t drop_money(void);
+uint8_t drop_tea(void);

@@ -40,3 +40,8 @@ uint16_t drop_money(void)
 
     return 0;
 }
+
+uint8_t drop_tea(void)
+{
+    return ((uint16_t)(rand() % 1000u) < 600u) ? 1u : 0u;
+}

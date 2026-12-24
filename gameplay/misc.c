@@ -15,7 +15,7 @@
 #define RELIC_FRAME_SPEED 8
 #define RELIC_AURA_FRAME_COUNT 4
 #define RELIC_FLOAT_AMPLITUDE 2
-#define MISC_SPRITES 4
+#define MISC_SPRITES 5
 #define MISC_GRAVITY 1
 #define MISC_MAX_FALL_SPEED 4
 #define HIT_EFFECT_MAX 24
@@ -459,7 +459,8 @@ int16_t misc_render_in_camera(MiscObject *miscObject, int32_t cam_x, int32_t cam
         [0] = {.u = 0, .v = 160},
         [1] = {.u = 16, .v = 160},
         [2] = {.u = 32, .v = 160},
-        [3] = {.u = 48, .v = 160}};
+        [3] = {.u = 48, .v = 160},
+        [4] = {.u = 0, .v = 176}};
 
     int32_t sprite_index = (int32_t)miscObject->type - MISC_CANDLE;
     if (sprite_index < 0 || sprite_index >= MISC_SPRITES)
@@ -489,7 +490,8 @@ int16_t misc_render_in_camera(MiscObject *miscObject, int32_t cam_x, int32_t cam
     }
 
     /* Si se pasan dimensiones válidas, comprobar colisión con coordenadas de mundo */
-    if (width > 0 && height > 0 &&
+    if (miscObject->type != MISC_CANDLE &&
+        width > 0 && height > 0 &&
         (!miscObject->boss_reward ||
          miscObject->boss_reward_state == MISC_BOSS_REWARD_FLOATING))
     {
@@ -634,7 +636,7 @@ int calculate_percentage(uint8_t totalpx, int total, int current)
     return (int)(totalpx * current) / total;
 }
 
-void render_health_bar(uint16_t max_hp, uint16_t hp, uint8_t max_mp, uint8_t mp) {
+void render_health_bar(uint16_t max_hp, uint16_t hp, uint8_t max_mp, uint8_t mp, uint8_t max_stress, uint8_t stress) {
     SPRITE_OBJECT health_bar_sprites[HEALTH_BAR_SPRITES] = {
         [0] = {.u = 64, .v = 128, .w = 24, .h = 16},
         [1] = {.u = 88, .v = 128, .w = 8, .h = 16},
@@ -646,10 +648,18 @@ void render_health_bar(uint16_t max_hp, uint16_t hp, uint8_t max_mp, uint8_t mp)
     sprintf(str_level, "%d", hp);
     render_text(x + (hp < 10 ? 4 : 0), y + 9, 0, str_level);
 
-    render_rect(x+20, y+4, calculate_percentage(w, max_hp, hp), h, 237, 28, 36);
+    render_rect(x+20, y+4, calculate_percentage(w, max_stress, stress), h, 237, 28, 36);
     if (max_mp) {
         render_rect(x+20, y+9, calculate_percentage(w, max_mp, mp), h, 63, 72, 204);
     }
+
+    // render_text(x, 36, 0, "ST");
+    // render_rect(x + 20, 40, w, h, 42, 28, 52);
+    // render_rect(
+    //     x + 20, 40,
+    //     calculate_percentage(w, max_stress, stress),
+    //     h,
+    //     216, 112, 48);
 
     render_sprt(
         relics_tim,

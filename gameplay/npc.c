@@ -326,6 +326,13 @@ uint8_t npc_start_conversation(const NpcInteractTarget *target)
         return 0;
     }
 
+    if (dialog->id == NPC_DIALOG_OZIEL_04)
+    {
+        uint8_t stress =
+            game_settings_get_difficulty() == GAME_DIFFICULTY_HARD ? 20u : 5u;
+        many_add_stress(many_get_instance(), stress);
+    }
+
     target->enemy->conversation_id = (uint16_t)dialog->id;
     target->enemy->state = target->enemy->conversation_start_state;
     return 1;

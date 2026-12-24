@@ -55,6 +55,11 @@ const LEVEL_WORLD level03_data = {
 			[2] = {
 				.width_tiles = 45, .height_tiles = 55, .level_orientation = LEVEL_HORIZONTAL,
 				.background_count = 1, .background_indices = {2},
+				.miscObjects = {
+                    [0] = {.type = MISC_CANDLE, .active = 1, .x = 80, .y = 752, .r = 128, .g = 128, .b = 128},
+                    [1] = {.type = MISC_CANDLE, .active = 1, .x = 624, .y = 752, .r = 128, .g = 128, .b = 128},
+                    [2] = {.type = MISC_CANDLE, .active = 1, .x = 624, .y = 752, .r = 128, .g = 128, .b = 128}
+                },
 				.skip_border = {
 					.skip_floor = 1,
 					.wall_left_openings = {
@@ -78,6 +83,9 @@ const LEVEL_WORLD level03_data = {
 			[3] = {
 				.width_tiles = 34, .height_tiles = 27, .level_orientation = LEVEL_HORIZONTAL,
 				.background_count = 1, .background_indices = {0},
+				.miscObjects = {
+                    [0] = {.type = MISC_CANDLE, .active = 1, .x = 80, .y = 304, .r = 128, .g = 128, .b = 128}
+                },
                 // .background_layout = BACKGROUND_LAYOUT_VERTICAL_ALTERNATE,
 				.skip_border = {
 					.skip_floor = 1,
@@ -113,6 +121,9 @@ const LEVEL_WORLD level03_data = {
 			[4] = {
 				.width_tiles = 26, .height_tiles = 24, .level_orientation = LEVEL_HORIZONTAL,
                 .background_count = 1, .background_indices = {2},
+				.miscObjects = {
+                    [0] = {.type = MISC_CANDLE, .active = 1, .x = 80, .y = 256, .r = 128, .g = 128, .b = 128}
+                },
 				.skip_border = {
 					.skip_floor = 1,
 					.wall_left_openings = {

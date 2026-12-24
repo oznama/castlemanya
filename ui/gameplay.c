@@ -57,7 +57,10 @@ static void gameplay_render_room(
 
 	if (!event_banner_get_conversation())
 	{
-		render_health_bar(many_ptr->max_hp, many_ptr->hp, many_ptr->max_mp, many_ptr->mp);
+		render_health_bar(
+            many_ptr->max_hp, many_ptr->hp,
+            many_ptr->max_mp, many_ptr->mp,
+            many_ptr->max_stress, many_ptr->stress);
 	}
 
     // sprintf(buffer, "X:%d", many_ptr->x);

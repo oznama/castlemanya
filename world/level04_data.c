@@ -9,7 +9,9 @@ const LEVEL_WORLD level04_data = {
                 .miscObjects = {
                     [0] = {.type = MISC_CANDLE, .active = 1, .x = 160, .y = 80, .r = 128, .g = 128, .b = 128},
                     [1] = {.type = MISC_CANDLE, .active = 1, .x = 320, .y = 80, .r = 128, .g = 128, .b = 128},
-                    [2] = {.type = MISC_CANDLE, .active = 1, .x = 480, .y = 80, .r = 128, .g = 128, .b = 128}
+                    [2] = {.type = MISC_CANDLE, .active = 1, .x = 480, .y = 80, .r = 128, .g = 128, .b = 128},
+                    [3] = {.type = MISC_CANDLE, .active = 1, .x = 80, .y = 352, .r = 128, .g = 128, .b = 128},
+                    [4] = {.type = MISC_CANDLE, .active = 1, .x = 288, .y = 352, .r = 128, .g = 128, .b = 128}
                 },
 				.skip_border = {
                     .skip_ceiling = 1, .skip_floor = 1, .skip_wall_left = 1, .skip_wall_rigth = 1,

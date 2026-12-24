@@ -15,7 +15,7 @@
 #include "helpers/level/level_manager.h"
 
 /* Nivel y sala iniciales de una partida nueva */
-#define START_LEVEL 1
+#define START_LEVEL 2
 #define START_ROOM 1
 
 /* CONTINUE: conserva nivel, experiencia, atributos y reliquias, pero

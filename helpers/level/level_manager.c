@@ -1116,7 +1116,24 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
                     whip_x, whip_y, whip_w, whip_h,
                     misc->x, misc_world_y, 16, 16,
                     many_ptr->reliq.has_vampire_killer);
-                uint8_t money_value = drop_money();
+                uint8_t money_value = 0;
+                if (drop_tea())
+                {
+                    misc->type = MISC_TEA;
+                    misc->horizontal_direction = 0;
+                    misc->velocity_y = 0;
+                    misc->falling = 1;
+                    misc->value = MANY_TEA_STRESS_RELIEF;
+                    misc->r = 128;
+                    misc->g = 128;
+                    misc->b = 128;
+                    audio_play_sfx(AUDIO_SFX_BAG_DROP, SPEED_1X);
+                }
+                else
+                {
+                    money_value = (uint8_t)drop_money();
+                }
+
                 if (money_value)
                 {
                     misc->type = MISC_CASH;
@@ -1128,7 +1145,7 @@ void level_manager_render_entities(uint8_t currentLevel, uint8_t currentRoom, in
                     misc->g = money_value == 10 ? 78 : money_value == 50 ? 192 : 175;
                     misc->b = money_value == 10 ? 55 : money_value == 50 ? 192 : 55;
                     audio_play_sfx(AUDIO_SFX_BAG_DROP, SPEED_1X);
-                } else {
+                } else if (misc->type == MISC_CANDLE) {
                     misc->active = 0;
                 }
             } else if (misc->type != MISC_CANDLE && hit_many)
