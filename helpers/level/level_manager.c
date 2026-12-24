@@ -73,10 +73,10 @@ static const LevelThemeTextures s_default_theme = {
     .pltfrmf_tile = {.u = 32, .v = 16, .collision = TILE_COLL_ONEWAY},
     .hille_tile = {.u = 48, .v = 32, .collision = TILE_COLL_SOLID},
     .hillf_tile = {.u = 32, .v = 32, .collision = TILE_COLL_SOLID},
-    .hillb_tile = {.u = 32, .v = 48, .collision = TILE_COLL_SOLID},
+    .hillb_tile = {.u = 32, .v = 48, .collision = TILE_COLL_NONE, .custom_z = Z_TL_SOLID},
     .stairway_tile = {.u = 0, .v = 32, .collision = TILE_COLL_STAIR_LEFT},
     .stairwayf_tile = {.u = 16, .v = 32, .collision = TILE_COLL_SOLID},
-    .stairwayb_tile = {.u = 0, .v = 48, .collision = TILE_COLL_SOLID},
+    .stairwayb_tile = {.u = 0, .v = 48, .collision = TILE_COLL_NONE, .custom_z = Z_TL_SOLID},
     .bg_tile = {.u = 48, .v = 0, .collision = TILE_COLL_NONE},
     .use_bg_tile = 1
 };

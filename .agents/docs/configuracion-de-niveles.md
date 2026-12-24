@@ -159,13 +159,22 @@ Construye una escalera de 45° con plataforma baja, `steps` escalones y platafor
 abajo. `step_h = 0` conserva las alturas progresivas originales; un valor distinto fija
 la altura total de todos los escalones, incluido el tile de rampa. `upper_h = 0` conserva la altura original
 (`steps + 1`); otro valor fija la altura de la plataforma alta.
+El relleno interior de ambas plataformas usa `stairwayf_tile`.
+`lower_h` representa la altura total de la plataforma inferior, incluyendo su
+superficie; `0` conserva una altura mínima de 1 tile.
+Cuando `upper_h` tiene un valor explícito, la última fila de la plataforma superior
+usa `hillb_tile`.
 Cada escalón usa `stairway_tile` en la superficie y `stairwayb_tile` inmediatamente
 debajo. Para alturas mayores, las filas intermedias usan `stairwayf_tile` y la última
 fila usa `hillb_tile`. Un escalón de altura 2 se compone únicamente de `stairway_tile`
 y `stairwayb_tile`; las escaleras orientadas a la derecha reflejan las texturas
 horizontalmente. El relleno intermedio usa siempre `stairwayf_tile`. Cuando
 `step_h = 0`, el último tile del relleno progresivo también usa `stairwayf_tile`;
-con altura explícita, el último tile usa `hillb_tile`.
+con altura explícita, el último tile usa `hillb_tile`. `with_base` determina si la
+última fila de la plataforma inferior usa `hillb_tile`. Cuando `upper_h` y `step_h`
+están sin definir, la base inferior conserva el ancho completo de la escalera
+(`lower_w + steps + base_w`); con cualquier altura explícita ocupa únicamente
+`lower_w`. En ambos casos respeta la altura total `lower_h`.
 `STAIRWAY_LEFT` sube hacia la izquierda (tiles `TILE_COLL_STAIR_LEFT`, rampa `\`);
 `STAIRWAY_RIGHT` sube hacia la derecha (`TILE_COLL_STAIR_RIGHT`, rampa `/`). La superficie
 de la rampa se calcula en `level_get_stair_surface_y` con la coordenada X dentro del tile.

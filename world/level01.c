@@ -14,8 +14,8 @@ void level_01_builder(uint8_t currentRoom, DynamicLevel *level, const LevelTheme
         /* code */
         break;
     case 2: // 40 x 25
-        level_add_stairway(level, theme, 2, 5, 5, 1, 7, 0, 2, 0, 1, 1, STAIRWAY_LEFT);
-        level_add_stairway(level, theme, level->width - 2, 5, 5, 1, 7, 0, 2, 0, 1, 1, STAIRWAY_RIGHT);
+        level_add_stairway(level, theme, 2, 5, 5, 2, 7, 0, 2, 0, 1, 1, STAIRWAY_LEFT);
+        level_add_stairway(level, theme, level->width - 2, 5, 5, 2, 7, 0, 2, 0, 1, 1, STAIRWAY_RIGHT);
         // level_add_platform(level, level->width / 2 - 5, 12, 10, theme->pltfrme_tile, theme->pltfrmf_tile, 1);
         level_add_stairway(level, theme, level->width / 2, 17, 3, 1, 5, 0, 3, 0, 0, 0, STAIRWAY_RIGHT);
         level_add_stairway(level, theme, level->width / 2, 17, 3, 1, 5, 0, 3, 0, 0, 0, STAIRWAY_LEFT);

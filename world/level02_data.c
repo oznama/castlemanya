@@ -9,6 +9,7 @@ const LEVEL_WORLD level02_data = {
 		.level_data = {
             [0] = {
                 .width_tiles = 60, .height_tiles = 15, .level_orientation = LEVEL_HORIZONTAL,
+                .background_color = {.r = 0, .g = 32, .b = 32}, .use_background_color = 1,
                 .miscObjects = {
                     [0] = {.type = MISC_CANDLE, .active = 1, .x = 160, .y = 80, .r = 128, .g = 128, .b = 128},
                     [1] = {.type = MISC_CANDLE, .active = 1, .x = 320, .y = 80, .r = 128, .g = 128, .b = 128},
@@ -46,6 +47,7 @@ const LEVEL_WORLD level02_data = {
             },
             [1] = {
                 .width_tiles = 25, .height_tiles = 59, .level_orientation = LEVEL_VERTICAL,
+                .background_color = {.r = 0, .g = 32, .b = 32}, .use_background_color = 1,
                 .enemies = {
                     [0] = {.type = ENEMY_BAT, .active = 1, .x = 120, .y = 16},
                     [1] = {.type = ENEMY_BAT, .active = 1, .x = 300, .y = 128},
@@ -66,6 +68,7 @@ const LEVEL_WORLD level02_data = {
             },
             [2] = {
                 .width_tiles = 70, .height_tiles = 30, .level_orientation = LEVEL_HORIZONTAL,
+                .background_color = {.r = 0, .g = 32, .b = 32}, .use_background_color = 1,
                 .enemies = {
                     [0] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 280, .y = 96 },
                     [1] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 790, .y = 176 },
@@ -87,6 +90,7 @@ const LEVEL_WORLD level02_data = {
             },
             [3] = {
                 .width_tiles = 40, .height_tiles = 74, .level_orientation = LEVEL_VERTICAL,
+                .background_color = {.r = 0, .g = 32, .b = 32}, .use_background_color = 1,
                 .enemies = {
                     [0] = { .type = ENEMY_ZOMBIE, .active = 1, .x = 450, .y = 544 },
                     [1] = { .type = ENEMY_BAT, .active = 1, .x = 390, .y = 16 },
@@ -106,6 +110,7 @@ const LEVEL_WORLD level02_data = {
             },
             [4] = {
                 .width_tiles = 128, .height_tiles = 64, .level_orientation = LEVEL_HORIZONTAL,
+                .background_color = {.r = 0, .g = 32, .b = 32}, .use_background_color = 1,
                 .miscObjects = {
                     [0] = {.type = MISC_LIFEUP, .x = 1270, .y = 128, .vertical_direction = 1, .active = 1, .progress_id = LEVEL_PROGRESS_IORI_HIDEOUT_LIFEUP_01}
                 },
@@ -133,6 +138,7 @@ const LEVEL_WORLD level02_data = {
             },
             [5] = {
                 .width_tiles = 24, .height_tiles = 45, .level_orientation = LEVEL_VERTICAL,
+                .background_color = {.r = 0, .g = 32, .b = 32}, .use_background_color = 1,
                 .miscObjects = {
                     [5] = {
                         .id = ENTITY_ID_L2_R6_POTION,
@@ -160,6 +166,7 @@ const LEVEL_WORLD level02_data = {
             },
             [6] = {
                 .width_tiles = 30, .height_tiles = 15, .level_orientation = LEVEL_HORIZONTAL,
+                .background_color = {.r = 0, .g = 32, .b = 32}, .use_background_color = 1,
                 .miscObjects = {
                     [6] = {
                         .id = ENTITY_ID_L2_R7_LIFEUP,
@@ -199,6 +206,7 @@ const LEVEL_WORLD level02_data = {
             },
             [7] = {
                 .width_tiles = 20, .height_tiles = 15, .level_orientation = LEVEL_HORIZONTAL,
+                .background_color = {.r = 0, .g = 32, .b = 32}, .use_background_color = 1,
                 .miscObjects = {
                     [0] = {
                         .id = ENTITY_ID_RELIQ_VAMPIRE_KILLER,

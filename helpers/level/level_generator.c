@@ -112,6 +112,7 @@ void level_set_tile(DynamicLevel *level, uint16_t tx, uint16_t ty, TileTextureDe
     tile->u = tile_def.u;
     tile->v = tile_def.v;
     tile->collision_type = (uint8_t)tile_def.collision;
+    tile->custom_z = tile_def.custom_z;
     tile->flip_u = tile_def.flip_u != 0;
     tile->active = 1;
 }
@@ -509,31 +510,38 @@ void level_add_stairway(DynamicLevel *level, const LevelThemeTextures *theme,
 
     uint16_t base_width = lower_w + steps + base_w;
     uint16_t lower_ty = ty + steps;
+    uint16_t lower_height = lower_h ? lower_h : 1;
     uint16_t upper_height = upper_h ? upper_h : (uint16_t)steps + 1;
+    uint16_t lower_base_width =
+        (upper_h == 0 && step_h == 0) ? base_width : lower_w;
 
     if (direction == STAIRWAY_LEFT)
     {
         TileTextureDef stair_def = theme->stairway_tile;
         stair_def.collision = TILE_COLL_STAIR_LEFT;
 
-        // Plataforma base inferior
-        if (with_base)
-        {
-            level_add_wall(level, tx, lower_ty + 1, base_width, lower_h,
-                           theme->filled_tile, 0, theme->filled_tile, with_base, theme->hillb_tile);
-        }
-
         // Inicio de plataforma (parte baja)
         uint16_t lower_tx = tx + base_w + steps;
         if (lower_w > with_border)
         {
             level_add_wall(level, lower_tx, lower_ty, lower_w - with_border, 1,
-                           theme->filled_tile, 1, theme->hillf_tile, 0, theme->filled_tile);
+                           theme->stairwayf_tile, 1, theme->hillf_tile,
+                           0, theme->stairwayf_tile);
         }
         if (with_border && lower_w > 0)
         {
             level_add_wall(level, lower_tx + lower_w - 1, lower_ty, 1, 1,
-                           theme->filled_tile, 1, flip_tile_u(theme->hille_tile), 0, theme->filled_tile);
+                           theme->stairwayf_tile, 1, flip_tile_u(theme->hille_tile),
+                           0, theme->stairwayf_tile);
+        }
+        if (lower_height > 1)
+        {
+            uint16_t lower_base_x =
+                (lower_base_width == base_width) ? tx : lower_tx;
+            level_add_wall(level, lower_base_x, lower_ty + 1, lower_base_width,
+                           lower_height - 1,
+                           theme->stairwayf_tile, 0, theme->stairwayf_tile,
+                           with_base, theme->hillb_tile);
         }
 
         // Escalones
@@ -565,7 +573,8 @@ void level_add_stairway(DynamicLevel *level, const LevelThemeTextures *theme,
 
         // Final de plataforma (parte alta)
         level_add_wall(level, tx, ty, base_w, upper_height,
-                       theme->filled_tile, 1, theme->hillf_tile, 0, theme->filled_tile);
+                       theme->stairwayf_tile, 1, theme->hillf_tile,
+                       upper_h != 0, theme->hillb_tile);
     }
     else if (direction == STAIRWAY_RIGHT)
     {
@@ -576,24 +585,26 @@ void level_add_stairway(DynamicLevel *level, const LevelThemeTextures *theme,
         TileTextureDef stair_base_def = flip_tile_u(theme->stairwayb_tile);
         TileTextureDef hill_base_def = flip_tile_u(theme->hillb_tile);
 
-        // Plataforma base inferior
         uint16_t base_tx = tx - base_width;
-        if (with_base)
-        {
-            level_add_wall(level, base_tx, lower_ty + 1, base_width, lower_h,
-                           theme->filled_tile, 0, theme->filled_tile, with_base, theme->hillb_tile);
-        }
-
         // Inicio de plataforma (parte baja)
         if (with_border && lower_w > 0)
         {
             level_add_wall(level, base_tx, lower_ty, 1, 1,
-                           theme->filled_tile, 1, theme->hille_tile, 0, theme->filled_tile);
+                           stair_fill_def, 1, theme->hille_tile,
+                           0, stair_fill_def);
         }
         if (lower_w > with_border)
         {
             level_add_wall(level, base_tx + with_border, lower_ty, lower_w - with_border, 1,
-                           theme->filled_tile, 1, theme->hillf_tile, 0, theme->filled_tile);
+                           stair_fill_def, 1, theme->hillf_tile,
+                           0, stair_fill_def);
+        }
+        if (lower_height > 1)
+        {
+            level_add_wall(level, base_tx, lower_ty + 1, lower_base_width,
+                           lower_height - 1,
+                           stair_fill_def, 0, stair_fill_def,
+                           with_base, hill_base_def);
         }
 
         // Escalones
@@ -623,7 +634,8 @@ void level_add_stairway(DynamicLevel *level, const LevelThemeTextures *theme,
 
         // Final de plataforma (parte alta)
         level_add_wall(level, aux_x + steps, ty, base_w, upper_height,
-                       theme->filled_tile, 1, theme->hillf_tile, 0, theme->filled_tile);
+                       stair_fill_def, 1, theme->hillf_tile,
+                       upper_h != 0, hill_base_def);
     }
 }
 
@@ -1019,7 +1031,7 @@ void level_render(const DynamicLevel *level)
                               tile->u, tile->v,
                               128, 128, 128,
                               tile->flip_u, 0,
-                              tile->collision_type == TILE_COLL_NONE ? Z_TL_TRANS : Z_TL_SOLID);
+                              tile->custom_z > 0 ? tile->custom_z : (tile->collision_type == TILE_COLL_NONE ? Z_TL_TRANS : Z_TL_SOLID));
         }
     }
 

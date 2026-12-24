@@ -56,6 +56,7 @@ typedef struct
     uint8_t u;
     uint8_t v;
     TileCollisionType collision;
+    uint8_t custom_z;
     uint8_t flip_u;
 } TileTextureDef;
 
@@ -86,6 +87,7 @@ typedef struct
     uint8_t collision_type; /* TileCollisionType: NONE, SOLID, ONEWAY */
     uint8_t active : 1;     /* 1 si tiene tile renderizable, 0 si aire vacio */
     uint8_t flip_u : 1;     /* 1 para reflejar la textura horizontalmente */
+    uint8_t custom_z;        /* Valor Z personalizado; 0 = usar valor por defecto */
 } LevelTile;
 
 /* Camara 2D con scroll y limites */
