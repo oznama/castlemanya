@@ -617,7 +617,7 @@ static uint8_t audio_xa_channel_volume(uint8_t channel)
     uint8_t volume_percent = AUDIO_XA_DEFAULT_VOLUME_PERCENT;
 
     if (channel == AUDIO_XA_LEVEL2_ROOM7_CHANNEL)
-        volume_percent = AUDIO_XA_LEVEL2_ROOM7_VOLUME_PERCENT;
+        volume_percent = AUDIO_XA_80_VOLUME_PERCENT;
 
     return (uint8_t)((volume_percent * 127u + 50u) / 100u);
 }
