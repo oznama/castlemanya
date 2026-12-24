@@ -33,11 +33,11 @@ void level_03_builder(uint8_t currentRoom, DynamicLevel *level, const LevelTheme
             level_add_platform(level, level->width - 8, level->height - 30, 6, theme->pltfrme_tile, theme->pltfrmf_tile, 1);
             level_add_platform(level, level->width - 5, level->height - 27, 3, theme->pltfrme_tile, theme->pltfrmf_tile, 1);
 
-            level_add_stairway(level, theme, 2, level->height - 16, 3, 1, 3, 3, 0, 1, STAIRWAY_LEFT);
-            level_add_stairway(level, theme, level->width - 2, level->height - 19, 3, 1, 3, 6, 0, 1, STAIRWAY_RIGHT);
+            level_add_stairway(level, theme, 2, level->height - 20, 3, 2, 3, 3, 3, 3, 1, 1, STAIRWAY_LEFT);
+            level_add_stairway(level, theme, level->width - 2, level->height - 23, 3, 1, 3, 2, 6, 2, 0, 1, STAIRWAY_RIGHT);
 
-            level_add_stairway(level, theme, level->width / 2, level->height - 11, 3, 1, 3, 3, 0, 1, STAIRWAY_RIGHT);
-            level_add_stairway(level, theme, level->width / 2, level->height - 11, 3, 1, 3, 10, 0, 1, STAIRWAY_LEFT);
+            level_add_stairway(level, theme, level->width / 2, level->height - 15, 3, 1, 3, 2, 3, 2, 0, 1, STAIRWAY_RIGHT);
+            level_add_stairway(level, theme, level->width / 2, level->height - 15, 3, 1, 3, 2, 10, 2, 0, 1, STAIRWAY_LEFT);
 
             level_add_platform(level, 5, level->height - 8, 5, theme->pltfrme_tile, theme->pltfrmf_tile, 1);
             
@@ -53,13 +53,13 @@ void level_03_builder(uint8_t currentRoom, DynamicLevel *level, const LevelTheme
             level_add_wall(level, 2, level->height - 1, level->width - 2, 1, theme->filled_tile, 0, theme->hillf_tile, 0, theme->hillb_tile);            
             break;
         case 4: // 34 x 27
-            level_add_stairway(level, theme, level->width - 2, 9, 9, 2, 3, 4, 0, 1, STAIRWAY_RIGHT);
-            level_add_stairway(level, theme, 2, level->height - 11, 3, 2, 6, 5, 0, 1, STAIRWAY_LEFT);
-            level_add_stairway(level, theme, level->width - 2, level->height - 3, 3, 1, 3, 5, 0, 1, STAIRWAY_RIGHT);
+            level_add_stairway(level, theme, level->width - 2, 5, 9, 2, 3, 2, 4, 2, 0, 1, STAIRWAY_RIGHT);
+            level_add_stairway(level, theme, 2, level->height - 18, 3, 2, 6, 2, 5, 2, 0, 1, STAIRWAY_LEFT);
+            level_add_stairway(level, theme, level->width - 2, level->height - 7, 3, 2, 3, 1, 5, 2, 0, 1, STAIRWAY_RIGHT);
             level_add_wall(level, 2, level->height - 3, level->width - 2, 3, theme->wall_tile, 0, theme->wall_tile, 0, theme->wall_tile);
             break;
         case LEVEL_03_ROOMS: // 26 x 24
-            level_add_stairway(level, theme, 2, 14, 4, 2, 3, 8, 0, 1, STAIRWAY_LEFT);
+            level_add_stairway(level, theme, 2, 10, 4, 1, 3, 3, 8, 2, 1, 1, STAIRWAY_LEFT);
             level_add_platform(level, level->width - 7, 15, 5, theme->pltfrme_tile, theme->pltfrmf_tile, 1);
             level_add_wall(level, 2, level->height - 10, 6, 5, theme->wall_tile, 0, theme->wall_tile, 0, theme->wall_tile);
             level_add_wall(level, 2, level->height - 5, level->width - 2, 3, theme->wall_tile, 0, theme->wall_tile, 0, theme->wall_tile);

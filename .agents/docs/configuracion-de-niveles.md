@@ -152,9 +152,20 @@ Coloca una plataforma horizontal de `length` tiles: tile izquierdo, relleno y de
 
 Crea una pared o columna rectangular con tiles opcionales de borde superior e inferior.
 
-### `level_add_stairway(level, theme, tx, ty, lower_w, lower_h, steps, base_w, with_base, with_border, direction)`
+### `level_add_stairway(level, theme, tx, ty, lower_w, lower_h, steps, step_h, base_w, upper_h, with_base, with_border, direction)`
 
 Construye una escalera de 45° con plataforma baja, `steps` escalones y plataforma alta.
+`tx`, `ty` indican la esquina superior de la plataforma alta y el dibujo crece hacia
+abajo. `step_h = 0` conserva las alturas progresivas originales; un valor distinto fija
+la altura total de todos los escalones, incluido el tile de rampa. `upper_h = 0` conserva la altura original
+(`steps + 1`); otro valor fija la altura de la plataforma alta.
+Cada escalón usa `stairway_tile` en la superficie y `stairwayb_tile` inmediatamente
+debajo. Para alturas mayores, las filas intermedias usan `stairwayf_tile` y la última
+fila usa `hillb_tile`. Un escalón de altura 2 se compone únicamente de `stairway_tile`
+y `stairwayb_tile`; las escaleras orientadas a la derecha reflejan las texturas
+horizontalmente. El relleno intermedio usa siempre `stairwayf_tile`. Cuando
+`step_h = 0`, el último tile del relleno progresivo también usa `stairwayf_tile`;
+con altura explícita, el último tile usa `hillb_tile`.
 `STAIRWAY_LEFT` sube hacia la izquierda (tiles `TILE_COLL_STAIR_LEFT`, rampa `\`);
 `STAIRWAY_RIGHT` sube hacia la derecha (`TILE_COLL_STAIR_RIGHT`, rampa `/`). La superficie
 de la rampa se calcula en `level_get_stair_surface_y` con la coordenada X dentro del tile.

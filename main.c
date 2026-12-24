@@ -22,8 +22,8 @@
 static void continue_progress(uint8_t *currentLevel, uint8_t *currentRoom)
 {
 	MANY_OBJECT *many_ptr = many_get_instance();
-	*currentLevel = 4;
-    *currentRoom = 1;
+	*currentLevel = 3;
+    *currentRoom = 3;
 	many_reset_spawn();
 	many_ptr->hp = many_ptr->max_hp;
 	many_ptr->mp = many_ptr->max_mp;

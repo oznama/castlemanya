@@ -75,6 +75,7 @@ static const LevelThemeTextures s_default_theme = {
     .hillf_tile = {.u = 32, .v = 32, .collision = TILE_COLL_SOLID},
     .hillb_tile = {.u = 32, .v = 48, .collision = TILE_COLL_SOLID},
     .stairway_tile = {.u = 0, .v = 32, .collision = TILE_COLL_STAIR_LEFT},
+    .stairwayf_tile = {.u = 16, .v = 32, .collision = TILE_COLL_SOLID},
     .stairwayb_tile = {.u = 0, .v = 48, .collision = TILE_COLL_SOLID},
     .bg_tile = {.u = 48, .v = 0, .collision = TILE_COLL_NONE},
     .use_bg_tile = 1

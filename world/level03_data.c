@@ -35,7 +35,7 @@ const LEVEL_WORLD level03_data = {
 				.skip_border = {
 					.skip_floor = 1,
 					.wall_left_openings = {
-						{ .start = 22, .size = 5, .active = 1, .target_level = 1, .target_room = 4, .target_x = 600, .target_y = 144 }
+						{ .start = 22, .size = 5, .active = 1, .target_level = 1, .target_room = 4, .target_x = 582, .target_y = 144 }
 					},
 					.wall_left_openings_count = 1,
 					.wall_right_openings = {
@@ -76,7 +76,7 @@ const LEVEL_WORLD level03_data = {
 				.skip_border = {
 					.skip_floor = 1,
 					.wall_left_openings = {
-						{ .start = 30, .size = 5, .active = 1, .target_room = 2, .target_x = 1980, .target_y = 114 }
+						{ .start = 30, .size = 5, .active = 1, .target_room = 2, .target_x = 1980, .target_y = 144 }
 					},
 					.wall_left_openings_count = 1,
 					.wall_right_openings = {

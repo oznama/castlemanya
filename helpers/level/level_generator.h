@@ -73,6 +73,7 @@ typedef struct
     TileTextureDef hillb_tile;          /* Textura para colina base */
     TileTextureDef stairway_tile;       /* Textura base para escalones */
     TileTextureDef stairwayb_tile;      /* Textura base para escalones inferiores */
+    TileTextureDef stairwayf_tile;      /* Textura para relleno escalones */
     TileTextureDef bg_tile;             /* Textura opcional para fondo (o aire) */
     uint8_t use_bg_tile;                /* 1 para rellenar el fondo con bg_tile */
 } LevelThemeTextures;
@@ -343,12 +344,18 @@ uint16_t level_get_element_damage(const DynamicLevel *level,
 
 /**
  * Agrega una escalera con plataforma baja, escalones y plataforma alta.
+ * tx, ty indican el inicio superior de la plataforma alta.
+ * step_h: 0 conserva las alturas progresivas actuales; >0 usa la misma altura
+ * total para todos los escalones, incluido el tile de rampa.
+ * upper_h: 0 conserva la altura actual (steps + 1); >0 fija la altura de la
+ * plataforma alta.
  * direction: STAIRWAY_LEFT (sube hacia la izquierda) o STAIRWAY_RIGHT (sube hacia la derecha).
  */
 void level_add_stairway(DynamicLevel *level, const LevelThemeTextures *theme,
                         uint16_t tx, uint16_t ty,
                         uint16_t lower_w, uint16_t lower_h,
-                        uint8_t steps, uint16_t base_w,
+                        uint8_t steps, uint16_t step_h,
+                        uint16_t base_w, uint16_t upper_h,
                         uint8_t with_base, uint8_t with_border,
                         STAIRWAY_DIRECTION direction);
 

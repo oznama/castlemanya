@@ -497,15 +497,19 @@ void level_add_element(DynamicLevel *level,
 void level_add_stairway(DynamicLevel *level, const LevelThemeTextures *theme,
                         uint16_t tx, uint16_t ty,
                         uint16_t lower_w, uint16_t lower_h,
-                        uint8_t steps, uint16_t base_w,
+                        uint8_t steps, uint16_t step_h,
+                        uint16_t base_w, uint16_t upper_h,
                         uint8_t with_base, uint8_t with_border,
                         STAIRWAY_DIRECTION direction)
 {
     if (!level || !theme)
         return;
+    if (ty >= level->height)
+        return;
 
     uint16_t base_width = lower_w + steps + base_w;
-    uint16_t real_ty = with_base ? (ty - 2) : (ty - 1);
+    uint16_t lower_ty = ty + steps;
+    uint16_t upper_height = upper_h ? upper_h : (uint16_t)steps + 1;
 
     if (direction == STAIRWAY_LEFT)
     {
@@ -515,7 +519,7 @@ void level_add_stairway(DynamicLevel *level, const LevelThemeTextures *theme,
         // Plataforma base inferior
         if (with_base)
         {
-            level_add_wall(level, tx, ty - 1, base_width, lower_h,
+            level_add_wall(level, tx, lower_ty + 1, base_width, lower_h,
                            theme->filled_tile, 0, theme->filled_tile, with_base, theme->hillb_tile);
         }
 
@@ -523,27 +527,44 @@ void level_add_stairway(DynamicLevel *level, const LevelThemeTextures *theme,
         uint16_t lower_tx = tx + base_w + steps;
         if (lower_w > with_border)
         {
-            level_add_wall(level, lower_tx, real_ty, lower_w - with_border, 1,
+            level_add_wall(level, lower_tx, lower_ty, lower_w - with_border, 1,
                            theme->filled_tile, 1, theme->hillf_tile, 0, theme->filled_tile);
         }
         if (with_border && lower_w > 0)
         {
-            level_add_wall(level, lower_tx + lower_w - 1, real_ty, 1, 1,
+            level_add_wall(level, lower_tx + lower_w - 1, lower_ty, 1, 1,
                            theme->filled_tile, 1, flip_tile_u(theme->hille_tile), 0, theme->filled_tile);
         }
 
         // Escalones
-        uint16_t step_y = real_ty;
+        uint16_t step_y = lower_ty;
         for (int16_t i = steps - 1, j = 0; i >= 0; i--, j++)
         {
-            level_add_wall(level, tx + base_w + i, step_y--, 1, 1 + j,
-                           theme->filled_tile, 1, theme->stairwayb_tile, 0, theme->filled_tile);
-            level_add_wall(level, tx + base_w + i, step_y, 1, 1,
-                           stair_def, 1, stair_def, 1, theme->filled_tile);
+            uint16_t step_height = step_h
+                ? (step_h > 1 ? step_h : 2)
+                : (uint16_t)2 + j;
+            uint16_t step_x = tx + base_w + i;
+            uint16_t ramp_y = step_y - 1;
+
+            level_set_tile(level, step_x, ramp_y, stair_def);
+            level_set_tile(level, step_x, ramp_y + 1,
+                           theme->stairwayb_tile);
+            for (uint16_t fill_y = 2; fill_y < step_height - 1; fill_y++)
+            {
+                level_set_tile(level, step_x, ramp_y + fill_y,
+                               theme->stairwayf_tile);
+            }
+            if (step_height > 2)
+            {
+                level_set_tile(level, step_x, ramp_y + step_height - 1,
+                               step_h ? theme->hillb_tile
+                                      : theme->stairwayf_tile);
+            }
+            step_y = ramp_y;
         }
 
         // Final de plataforma (parte alta)
-        level_add_wall(level, tx, step_y, base_w, steps + 1,
+        level_add_wall(level, tx, ty, base_w, upper_height,
                        theme->filled_tile, 1, theme->hillf_tile, 0, theme->filled_tile);
     }
     else if (direction == STAIRWAY_RIGHT)
@@ -551,41 +572,57 @@ void level_add_stairway(DynamicLevel *level, const LevelThemeTextures *theme,
         TileTextureDef stair_def = theme->stairway_tile;
         stair_def.collision = TILE_COLL_STAIR_RIGHT;
         stair_def.flip_u = !stair_def.flip_u;
+        TileTextureDef stair_fill_def = flip_tile_u(theme->stairwayf_tile);
         TileTextureDef stair_base_def = flip_tile_u(theme->stairwayb_tile);
+        TileTextureDef hill_base_def = flip_tile_u(theme->hillb_tile);
 
         // Plataforma base inferior
         uint16_t base_tx = tx - base_width;
         if (with_base)
         {
-            level_add_wall(level, base_tx, ty - 1, base_width, lower_h,
+            level_add_wall(level, base_tx, lower_ty + 1, base_width, lower_h,
                            theme->filled_tile, 0, theme->filled_tile, with_base, theme->hillb_tile);
         }
 
         // Inicio de plataforma (parte baja)
         if (with_border && lower_w > 0)
         {
-            level_add_wall(level, base_tx, real_ty, 1, 1,
+            level_add_wall(level, base_tx, lower_ty, 1, 1,
                            theme->filled_tile, 1, theme->hille_tile, 0, theme->filled_tile);
         }
         if (lower_w > with_border)
         {
-            level_add_wall(level, base_tx + with_border, real_ty, lower_w - with_border, 1,
+            level_add_wall(level, base_tx + with_border, lower_ty, lower_w - with_border, 1,
                            theme->filled_tile, 1, theme->hillf_tile, 0, theme->filled_tile);
         }
 
         // Escalones
         uint16_t aux_x = base_tx + lower_w;
-        uint16_t step_y = real_ty;
+        uint16_t step_y = lower_ty;
         for (int16_t i = 0; i < steps; i++)
         {
-            level_add_wall(level, aux_x + i, step_y--, 1, 1 + i,
-                           theme->filled_tile, 1, stair_base_def, 0, theme->filled_tile);
-            level_add_wall(level, aux_x + i, step_y, 1, 1,
-                           stair_def, 1, stair_def, 1, theme->filled_tile);
+            uint16_t step_height = step_h
+                ? (step_h > 1 ? step_h : 2)
+                : (uint16_t)2 + i;
+            uint16_t step_x = aux_x + i;
+            uint16_t ramp_y = step_y - 1;
+
+            level_set_tile(level, step_x, ramp_y, stair_def);
+            level_set_tile(level, step_x, ramp_y + 1, stair_base_def);
+            for (uint16_t fill_y = 2; fill_y < step_height - 1; fill_y++)
+            {
+                level_set_tile(level, step_x, ramp_y + fill_y, stair_fill_def);
+            }
+            if (step_height > 2)
+            {
+                level_set_tile(level, step_x, ramp_y + step_height - 1,
+                               step_h ? hill_base_def : stair_fill_def);
+            }
+            step_y = ramp_y;
         }
 
         // Final de plataforma (parte alta)
-        level_add_wall(level, aux_x + steps, step_y, base_w, steps + 1,
+        level_add_wall(level, aux_x + steps, ty, base_w, upper_height,
                        theme->filled_tile, 1, theme->hillf_tile, 0, theme->filled_tile);
     }
 }
