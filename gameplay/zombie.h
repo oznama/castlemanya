@@ -3,21 +3,7 @@
 #include <stdint.h>
 #include "enemy.h"
 
-/*
- * Dimensiones del sprite del Zombie:
- * Hoja de 96x96 px (8 sprites de 24x48):
- * - Emergencia (5 frames):
- *   Frame 0: (0, 0)
- *   Frame 1: (24, 0)
- *   Frame 2: (48, 0)
- *   Frame 3: (72, 0)
- *   Frame 4: (0, 48)
- * - Marcha / Caminar (3 frames):
- *   Frame 0: (24, 48)
- *   Frame 1: (48, 48)
- *   Frame 2: (72, 48)
- */
-#define ZOMBIE_SPRITE_W 24
+#define ZOMBIE_SPRITE_W 32
 #define ZOMBIE_SPRITE_H 48
 
 /* Estados del enemigo Zombie (fiel a Castlevania: Symphony of the Night) */
@@ -29,7 +15,9 @@ typedef enum
 } ZombieState;
 
 /* Carga la textura del zombie (ZOMBIE.TIM) en VRAM */
-void zombie_init(void);
+uint8_t zombie_init(void);
+
+void zombie_invalidate_texture_cache(void);
 
 /* Configura un enemigo con las propiedades iniciales del zombie */
 void zombie_setup(Enemy *enemy, int32_t x, int32_t y);

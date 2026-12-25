@@ -1,6 +1,6 @@
 #include "zombie.h"
+#include "enemy_spawn.h"
 #include <stdio.h>
-#include <stdlib.h>
 #include "../engine/cd_loader.h"
 #include "../graphics/graphic.h"
 #include "../graphics/animation.h"
@@ -19,48 +19,50 @@
 #define ZOMBIE_WALK_SPEED 1
 #define ZOMBIE_RESPAWN_DELAY_FRAMES 75 /* ~1.25 segundos para reaparecer */
 #define ZOMBIE_ANIM_SPEED_EMERGE 7     /* Frames por paso de emergencia */
-#define ZOMBIE_ANIM_SPEED_WALK 8       /* Frames por paso de caminata */
+#define ZOMBIE_ANIM_SPEED_WALK 12       /* Frames por paso de caminata */
+#define ZOMBIE_EMERGE_FRAMES 6
+#define ZOMBIE_WALK_FRAMES 3
+#define ZOMBIE_MIN_WALK_RUNWAY 64
 
-/* Coordenadas UV fijas de los 5 frames de emergencia según la sprite sheet (96x96):
- * (0,0), (24,0), (48,0), (72,0), (0,48)
+/* El TIM está en y=320; la página de textura empieza en y=256,
+ * por eso la coordenada V de la hoja lleva un desplazamiento de 64.
  */
 static const struct {
     uint8_t u;
     uint8_t v;
-} s_emerge_uv[5] = {{0, 64}, {24, 64}, {48, 64}, {72, 64}, {0, 112}};
+} s_emerge_uv[ZOMBIE_EMERGE_FRAMES] = {
+    {0, 64}, {32, 64}, {64, 64}, {96, 64}, {128, 64}, {0, 112}
+};
 
-/* Coordenadas UV de los 3 frames de caminata:
- * (24,48), (48,48), (72,48)
- */
 static const struct {
     uint8_t u;
     uint8_t v;
-} s_walk_uv[3] = {{24, 112}, {48, 112}, {72, 112}};
+} s_walk_uv[ZOMBIE_WALK_FRAMES] = {
+    {32, 112}, {64, 112}, {96, 112}
+};
 
 static CD_TEXTURE s_zombie_tim;
 static uint8_t s_zombie_tim_loaded = 0;
 
-/* Generador congruencial lineal determinista para PS1 */
-static uint32_t s_zombie_rand_seed = 12345;
-static uint16_t zombie_rand(void)
+void zombie_invalidate_texture_cache(void)
 {
-    s_zombie_rand_seed = s_zombie_rand_seed * 1103515245 + 12345;
-    return (uint16_t)((s_zombie_rand_seed >> 16) & 0x7FFF);
+    s_zombie_tim_loaded = 0;
 }
 
-void zombie_init(void)
+uint8_t zombie_init(void)
 {
-    if (!s_zombie_tim_loaded)
+    if (s_zombie_tim_loaded)
+        return 1;
+
+    int result = cd_load_image("\\ASSETS\\IMG\\ENEMIES\\ZOMBIE.TIM", &s_zombie_tim);
+    if (result == 0)
     {
-        if (cd_load_image("\\ZOMBIE.TIM", &s_zombie_tim) == 0)
-        {
-            s_zombie_tim_loaded = 1;
-        }
-        else
-        {
-            printf("Error cargando ZOMBIE.TIM\n");
-        }
+        s_zombie_tim_loaded = 1;
+        return 1;
     }
+
+    printf("Error cargando ZOMBIE.TIM (codigo %d)\n", result);
+    return 0;
 }
 
 /*
@@ -76,8 +78,8 @@ static bool zombie_find_floor(const DynamicLevel *level, int32_t world_x, int32_
     if (world_x < 0 || world_x >= (int32_t)level->pixel_width)
         return false;
 
-    int32_t tx = world_x / TILE_SIZE;
-    int32_t start_ty = start_y / TILE_SIZE;
+    int32_t tx = world_x >> 4;
+    int32_t start_ty = start_y >> 4;
     if (start_ty < 0)
         start_ty = 0;
 
@@ -88,12 +90,44 @@ static bool zombie_find_floor(const DynamicLevel *level, int32_t world_x, int32_
         TileCollisionType coll = level_get_tile_collision(level, tx, ty);
         if (coll == TILE_COLL_SOLID || coll == TILE_COLL_ONEWAY)
         {
-            *out_floor_y = ty * TILE_SIZE;
+            *out_floor_y = ty << 4;
             return true;
         }
     }
 
     return false;
+}
+
+static bool zombie_has_walkable_runway(
+    const DynamicLevel *level,
+    int32_t x,
+    int32_t floor_y,
+    uint8_t direction)
+{
+    int32_t min_x = direction
+        ? x
+        : x - ZOMBIE_MIN_WALK_RUNWAY;
+
+    int32_t max_x = direction
+        ? x + ZOMBIE_SPRITE_W + ZOMBIE_MIN_WALK_RUNWAY
+        : x + ZOMBIE_SPRITE_W;
+
+    if (min_x < 0 || max_x > (int32_t)level->pixel_width)
+        return false;
+
+    int32_t floor_ty = floor_y / TILE_SIZE;
+    int32_t first_tx = min_x / TILE_SIZE;
+    int32_t last_tx = (max_x - 1) / TILE_SIZE;
+
+    for (int32_t tx = first_tx; tx <= last_tx; tx++)
+    {
+        TileCollisionType coll = level_get_tile_collision(level, tx, floor_ty);
+
+        if (coll != TILE_COLL_SOLID && coll != TILE_COLL_ONEWAY)
+            return false;
+    }
+
+    return true;
 }
 
 /*
@@ -105,22 +139,16 @@ static void zombie_try_spawn(Enemy *enemy, int32_t many_x, int32_t many_y, const
     if (!enemy || !level)
         return;
 
-    int32_t level_w = (int32_t)level->pixel_width;
     int32_t level_h = (int32_t)level->pixel_height;
 
-    /* Posición X candidata: delante o detrás de Many en un rango de 60 a 140 px */
-    int16_t offset_mag = 64 + (int16_t)(zombie_rand() % 80);
-    int32_t cand_x_1 = many_x + offset_mag;
-    int32_t cand_x_2 = many_x - offset_mag;
+    int32_t chosen_x = enemy_spawn_choose_x_near_player(
+        many_x,
+        (int32_t)level->pixel_width,
+        ZOMBIE_SPRITE_W,
+        enemy->x);
 
-    /* Alternar según random */
-    int32_t chosen_x = (zombie_rand() & 1) ? cand_x_1 : cand_x_2;
-
-    /* Validar dentro de los límites del nivel con margen */
-    if (chosen_x < 16)
-        chosen_x = (cand_x_1 > 16) ? cand_x_1 : 24;
-    else if (chosen_x > level_w - ZOMBIE_SPRITE_W - 16)
-        chosen_x = (cand_x_2 < level_w - ZOMBIE_SPRITE_W - 16) ? cand_x_2 : level_w - ZOMBIE_SPRITE_W - 24;
+    /* Calcular la dirección con la posición final */
+    uint8_t spawn_direction = (many_x >= chosen_x) ? 1 : 0;
 
     /* Buscar piso debajo de Many o un poco más arriba */
     int32_t start_y = many_y - 32;
@@ -128,38 +156,55 @@ static void zombie_try_spawn(Enemy *enemy, int32_t many_x, int32_t many_y, const
         start_y = 0;
 
     int32_t floor_y = 0;
-    if (zombie_find_floor(level, chosen_x + (ZOMBIE_SPRITE_W / 2), start_y, &floor_y))
+    if (zombie_find_floor(
+            level,
+            chosen_x + (ZOMBIE_SPRITE_W / 2),
+            start_y,
+            &floor_y))
     {
         int32_t spawn_y = floor_y - ZOMBIE_SPRITE_H;
-        if (spawn_y >= 0 && spawn_y + ZOMBIE_SPRITE_H <= level_h)
+
+        if (spawn_y >= 0 &&
+            spawn_y + ZOMBIE_SPRITE_H <= level_h &&
+            !level_check_box_collision(
+                level,
+                chosen_x,
+                spawn_y,
+                ZOMBIE_SPRITE_W,
+                ZOMBIE_SPRITE_H) &&
+            zombie_has_walkable_runway(
+                level,
+                chosen_x,
+                floor_y,
+                spawn_direction))
         {
             enemy->x = chosen_x;
             enemy->y = spawn_y;
             enemy->velocity_x = 0;
             enemy->velocity_y = 0;
-            /* Mirar hacia la posición actual de Many */
-            enemy->direction = (many_x >= enemy->x) ? 1 : 0;
+            enemy->direction = spawn_direction;
+
             enemy->state = ZOMBIE_STATE_EMERGING;
             enemy->hp = enemy->max_hp;
             enemy->invulnerable_timer = 0;
             enemy->respawn_timer = 0;
             enemy->active = 1;
 
-            /* Configurar animación de emergencia (frame 0: 0,0) */
             enemy->anim.w = ZOMBIE_SPRITE_W;
             enemy->anim.h = ZOMBIE_SPRITE_H;
             enemy->anim.u = s_emerge_uv[0].u;
             enemy->anim.v = s_emerge_uv[0].v;
             enemy->anim.current_frame = 0;
-            enemy->anim.total_frames = 5;
+            enemy->anim.total_frames = ZOMBIE_EMERGE_FRAMES;
             enemy->anim.anim_timer = 0;
             enemy->anim.anim_speed = ZOMBIE_ANIM_SPEED_EMERGE;
             enemy->anim.anim_dir = 1;
+
             return;
         }
     }
 
-    /* Si no se pudo hallar piso en la posición elegida, reintentar en el próximo frame */
+    /* No encontró una posición válida: reintentar más adelante */
     enemy->respawn_timer = 10;
 }
 
@@ -183,8 +228,14 @@ void zombie_setup(Enemy *enemy, int32_t x, int32_t y)
     enemy->max_hp = 1;
     enemy->damage = 1;
     enemy->exp = 5;
+    enemy->level = 1;
     enemy->invulnerable_timer = 0;
     enemy->respawn_timer = 0;
+    enemy->category = ENEMY_CATEGORY_NORMAL;
+    enemy->is_dying = 0;
+    enemy->death_timer = 0;
+    enemy->death_duration = ENEMY_DEATH_DURATION_NORMAL;
+    enemy->death_state = 0;
 
     enemy->col_w = ZOMBIE_SPRITE_W;
     enemy->col_h = ZOMBIE_SPRITE_H;
@@ -195,7 +246,7 @@ void zombie_setup(Enemy *enemy, int32_t x, int32_t y)
     enemy->anim.u = s_emerge_uv[0].u;
     enemy->anim.v = s_emerge_uv[0].v;
     enemy->anim.current_frame = 0;
-    enemy->anim.total_frames = 5;
+    enemy->anim.total_frames = ZOMBIE_EMERGE_FRAMES;
     enemy->anim.anim_timer = 0;
     enemy->anim.anim_speed = ZOMBIE_ANIM_SPEED_EMERGE;
     enemy->anim.anim_dir = 1;
@@ -249,9 +300,8 @@ void zombie_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t level_w
                 enemy->state = ZOMBIE_STATE_WALKING;
                 enemy->velocity_x = enemy->direction ? ZOMBIE_WALK_SPEED : -ZOMBIE_WALK_SPEED;
 
-                /* Animación de caminata: 3 frames (24,48), (48,48), (72,48) */
                 enemy->anim.current_frame = 0;
-                enemy->anim.total_frames = 3;
+                enemy->anim.total_frames = ZOMBIE_WALK_FRAMES;
                 enemy->anim.anim_timer = 0;
                 enemy->anim.anim_speed = ZOMBIE_ANIM_SPEED_WALK;
                 enemy->anim.u = s_walk_uv[0].u;
@@ -337,7 +387,10 @@ void zombie_update(Enemy *enemy, int32_t many_x, int32_t many_y, int32_t level_w
         if (enemy->anim.anim_timer >= enemy->anim.anim_speed)
         {
             enemy->anim.anim_timer = 0;
-            enemy->anim.current_frame = (enemy->anim.current_frame + 1) % enemy->anim.total_frames;
+            uint8_t next_frame = enemy->anim.current_frame + 1;
+            if (next_frame >= enemy->anim.total_frames)
+                next_frame = 0;
+            enemy->anim.current_frame = next_frame;
             enemy->anim.u = s_walk_uv[enemy->anim.current_frame].u;
             enemy->anim.v = s_walk_uv[enemy->anim.current_frame].v;
         }
@@ -400,7 +453,7 @@ void zombie_render(Enemy *enemy, int32_t cam_x, int32_t cam_y)
 
 uint8_t zombie_take_damage(Enemy *enemy, uint16_t damage)
 {
-    if (!enemy || !enemy->active || enemy->invulnerable_timer > 0)
+    if (!enemy || !enemy->active || enemy->is_dying || enemy->invulnerable_timer > 0)
         return 0;
 
     /*
@@ -417,10 +470,7 @@ uint8_t zombie_take_damage(Enemy *enemy, uint16_t damage)
     if (enemy->hp <= 0)
     {
         enemy->hp = 0;
-        /* Al morir, entra en ciclo de reaparición dinámica (SotN) */
-        enemy->state = ZOMBIE_STATE_RESPAWN_WAIT;
-        enemy->respawn_timer = ZOMBIE_RESPAWN_DELAY_FRAMES;
-        enemy->active = 0;
+        enemy_begin_death(enemy);
         return 1; /* Notifica derrota para otorgar EXP o efectos */
     }
 

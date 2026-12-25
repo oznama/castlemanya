@@ -61,35 +61,7 @@
 		<directory_tree>
 			<file name="SYSTEM.CNF"		type="data" source="${PROJECT_SOURCE_DIR}/system.cnf" />
 			<file name="CASTLEMA.EXE"	type="data" source="castlemanya.exe" />
-			<file name="LOGO.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/Castlemanya-logo.tim" />
-			<file name="TLSTENT.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/tileset-entrance.tim" />
-			<file name="TLSTCSHW.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/tileset-castle-hw.tim" />
-			<file name="TLSTCAS.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/tileset-castle.tim" />
-			<file name="TLSTCLD.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/tileset-cold.tim" />
-			<file name="TLSTEXT.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/tileset-exteriors.tim" />
-			<file name="TLSTGRN.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/tileset-ground.tim" />
-			<file name="BGENT1.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/bg-entrance-1.tim" />
-			<file name="BGENT2.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/bg-entrance-2.tim" />
-			<file name="BGENT3.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/bg-entrance-3.tim" />
-			<file name="BGENT4.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/bg-entrance-4.tim" />
-			<file name="BGCSTHW1.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/bg-hallway-1.tim" />
-			<file name="BGCSTHW2.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/bg-hallway-2.tim" />
-			<file name="BGCSTHW3.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/bg-hallway-3.tim" />
-			<file name="BGCSTHW4.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/bg-hallway-4.tim" />
-			<file name="BGCASTLE.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/bg-castle.tim" />
-			<file name="BGCOLD.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/bg-cold.tim" />
-			<file name="BGEXT.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/bg-exteriors.tim" />
-			<file name="BGGROUND.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/bg-ground.tim" />
-			<file name="BGCVRNG.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/bg-cavern-green.tim" />
-			<file name="DOOR.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/door.tim" />
-			<file name="MANYBAS.TIM" 	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/many/Many-base.tim" />
-			<file name="MANYACT.TIM" 	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/many/Many-action.tim" />
-			<file name="MANYATK.TIM" 	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/many/Many-attack.tim" />
-			<file name="MANYMISC.TIM" 	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/many/Many-misc.tim" />
-			<file name="BAT.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Bat-sprite.tim" />
-			<file name="ZOMBIE.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Zombie-sprite.tim" />
-			<file name="BLDZOMB.TIM" 	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Bloody-Zombie-sprite.tim" />
-			<file name="SKELETON.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Skeleton-sprite.tim" />
+
 			<!--
 				This file is only required if you are using dynamic linking
 				(see the system/dynlink example). It contains the executable's
@@ -98,15 +70,94 @@
 			-->
 			<!--<file name="TEMPLATE.MAP"	type="data" source="template.map" />-->
 
+			<dir name="ASSETS" source="${PROJECT_SOURCE_DIR}/assets">
+				<dir name="IMG" source="${PROJECT_SOURCE_DIR}/assets/images">
+					<file name="CORPLOGO.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/Osos-dormidos-logo.tim" />
+					<file name="LOGO.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/Castlemanya-logo.tim" />
+					<file name="MAINMENU.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/Main-menu.tim" />
+					<file name="GAMEOVER.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/Game-over.tim" />
+					<dir name="MANY" source="${PROJECT_SOURCE_DIR}/assets/images/many">
+						<file name="MANYBAS.TIM" 	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/many/Many-base.tim" />
+						<file name="MANYACT.TIM" 	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/many/Many-action.tim" />
+						<file name="MANYATK.TIM" 	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/many/Many-attack.tim" />
+						<file name="MANYDIE.TIM" 	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/many/Many-died.tim" />
+						<file name="MANYWEAP.TIM" 	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/many/Many-weapons.tim" />
+						<file name="MANYMISC.TIM" 	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/many/Many-misc.tim" />
+					</dir>
+					<dir name="OZ" source="${PROJECT_SOURCE_DIR}/assets/images/npc">
+						<file name="OZSPRT.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/npc/Oziel-sprite.tim" />
+						<file name="OZATK.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/npc/Oziel-attack-sprite.tim" />
+						<file name="OZFACE.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/npc/Oziel-face.tim" />
+					</dir>
+					<dir name="ENEMIES" source="${PROJECT_SOURCE_DIR}/assets/images/enemies">
+						<file name="BAT.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Bat-sprite.tim" />
+						<file name="ZOMBIE.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Zombie-sprite.tim" />
+						<file name="SKELETON.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Skeleton-sprite.tim" />
+						<file name="BLDZMB.TIM" 	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Bloody-zombie.tim" />
+						<file name="MERMAN.TIM" 	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Merman.tim" />
+						<file name="AXELORD.TIM" 	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Axe-lord-blue.tim" />
+						<file name="SLDLANCE.TIM" 	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Soldier-lance.tim" />
+						<file name="FLYDEM.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Flying-demon.tim" />
+						<dir name="IORI" source="${PROJECT_SOURCE_DIR}/assets/images/enemies">
+							<file name="IORIBASE.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Iori-base.tim" />
+							<file name="IORIRUN.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Iori-run.tim" />
+							<file name="IORIATK.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Iori-attack.tim" />
+							<file name="IORIP1.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Iori-tonysha.tim" />
+							<file name="IORIP2.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Iori-gof.tim" />
+							<file name="IORISFX.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Iori-sfx.tim" />
+							<file name="IORIDEF.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Iori-defeated.tim" />
+							<file name="IORIWIN.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Iori-laughs.tim" />
+							<file name="IORIFACE.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/enemies/Iori-face.tim" />
+						</dir>
+					</dir>
+					<dir name="TEXTURES" source="${PROJECT_SOURCE_DIR}/assets/images/textures">
+						<file name="DOOR.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/door.tim" />
+						<dir name="TILESETS" source="${PROJECT_SOURCE_DIR}/assets/images/textures">
+							<file name="TLSTEXT.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/tileset-exteriors.tim" />
+							<file name="TLSTENT.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/tileset-entrance.tim" />
+							<file name="TLSTCVN.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/tileset-cavern.tim" />
+						</dir>
+						<dir name="BCKG" source="${PROJECT_SOURCE_DIR}/assets/images/textures">
+							<file name="BGEXT.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/bg-exteriors.tim" />
+							<file name="BGCVRNG.TIM"	type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/bg-caverns-green.tim" />
+							<file name="BGENTGRD.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/bg-entrance-garden.tim" />
+							<file name="BGENT.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/bg-entrance.tim" />
+							<file name="BGCSTWLL.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/bg-castle-wall.tim" />
+							<file name="BGCVRN.TIM"		type="data" source="${PROJECT_SOURCE_DIR}/assets/images/textures/bg-cavern.tim" />
+						</dir>
+					</dir>
+				</dir>
+				<dir name="SOUNDS" source="${PROJECT_SOURCE_DIR}/assets/sounds">
+					<file name="MUSIC.XA" type="xa" source="${PROJECT_SOURCE_DIR}/assets/sounds/music/music.xa"/>
+					<dir name="SFX" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx">
+						<file name="BELL.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/bell.vag" />
+						<file name="LASH.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/lash.vag" />
+						<file name="LAND.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/land.vag" />
+						<file name="SCREAM.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/scream.vag" />
+						<file name="PUNCH.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/punch_hit.vag" />
+						<file name="BCKSLH.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/backslash.vag" />
+						<file name="LVLP.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/level-up.vag" />
+						<file name="MNYPK.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/pickup-money.vag" />
+						<file name="BGDRP.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/bag-drop.vag" />
+						<file name="BURN.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/burn.vag" />
+						<file name="STBPSH.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/stone-push.vag" />
+						<file name="IORI01.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/iori_sukurakunishie.vag" />
+						<file name="IORIH1.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/iori_hit_01.vag" />
+						<file name="IORIH2.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/iori_hit_02.vag" />
+						<file name="IORIS1.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/iori_tonysha.vag" />
+						<file name="IORIS2.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/iori_guof.vag" />
+						<file name="IORIHRT.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/iori_hurt.vag" />
+						<file name="IORIWN.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/iori_win.vag" />
+						<file name="IORID.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/iori_die.vag" />
+						<file name="OZIK.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/oziel-attack.vag" />
+						<file name="WNGFL.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/wing-fly.vag" />
+						<file name="FRBRND.VAG" type="data" source="${PROJECT_SOURCE_DIR}/assets/sounds/sfx/firebrnd.vag" />
+					</dir>
+				</dir>
+			</dir>
+
 			<dummy sectors="1024"/>
 		</directory_tree>
 	</track>
 
-	<!--
-		CD-DA tracks can be added to the CD image by using one or more <track>
-		tags. The source attribute must be a path to an audio file in WAV, FLAC
-		or MP3 format (using WAV or FLAC is highly recommended to preserve
-		audio quality if you have a lossless copy of the source track).
-	-->
-	<!--<track type="audio" source="${PROJECT_SOURCE_DIR}/track2.wav" />-->
 </iso_project>

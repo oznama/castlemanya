@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include "../../engine/cd_loader.h"
+#include "../utils.h"
 
 #define TILE_SIZE 16
 
@@ -16,6 +17,7 @@
 #define BACKGROUND_MAX 4
 #define LEVEL_MAX_DOORS 8
 #define LEVEL_MAX_OPENINGS 4
+#define LEVEL_MAX_ELEMENTS 16
 
 typedef enum
 {
@@ -28,6 +30,15 @@ typedef enum
     STAIRWAY_LEFT,
     STAIRWAY_RIGHT
 } STAIRWAY_DIRECTION;
+
+typedef enum
+{
+    BACKGROUND_LAYOUT_HORIZONTAL_MOSAIC_VERTICAL_IMAGES,
+    BACKGROUND_LAYOUT_HORIZONTAL_ALTERNATE,
+    BACKGROUND_LAYOUT_VERTICAL_ALTERNATE,
+    BACKGROUND_LAYOUT_HORIZONTAL_MOSAIC,
+    BACKGROUND_LAYOUT_VERTICAL_MOSAIC
+} BackgroundLayout;
 
 /* Tipos de colision y comportamiento de cada celda del tilemap */
 typedef enum
@@ -45,28 +56,27 @@ typedef struct
     uint8_t u;
     uint8_t v;
     TileCollisionType collision;
+    uint8_t custom_z;
+    uint8_t flip_u;
 } TileTextureDef;
 
 /* Estructura para configurar texturas del generador */
 typedef struct
 {
-    TileTextureDef floor_tile;      /* Textura para pisos */
-    TileTextureDef filled_tile;     /* Textura para relleno */
-    TileTextureDef wall_tile;       /* Textura para paredes laterales */
-    TileTextureDef ceiling_tile;    /* Textura para techo */
-    TileTextureDef pltfrml_tile;    /* Textura para plataformas borde izquierdo */
-    TileTextureDef pltfrmf_tile;    /* Textura para plataformas relleno */
-    TileTextureDef pltfrmr_tile;    /* Textura para plataformas borde derecho */
-    TileTextureDef hilll_tile;      /* Textura para colinas borde izquierdo */
-    TileTextureDef hillf_tile;      /* Textura para colina relleno */
-    TileTextureDef hillb_tile;      /* Textura para colina base */
-    TileTextureDef hillr_tile;      /* Textura para colina borde derecho */
-    TileTextureDef stairwayl_tile;  /* Textura para escalon izquierdo */
-    TileTextureDef stairwaybl_tile; /* Textura para escalon izquierdo base */
-    TileTextureDef stairwayr_tile;  /* Textura para escalon derecho */
-    TileTextureDef stairwaybr_tile; /* Textura para escalon derecho base */
-    TileTextureDef bg_tile;         /* Textura opcional para fondo (o aire) */
-    uint8_t use_bg_tile;            /* 1 para rellenar el fondo con bg_tile */
+    TileTextureDef floor_tile;          /* Textura para pisos */
+    TileTextureDef filled_tile;         /* Textura para relleno */
+    TileTextureDef wall_tile;           /* Textura para paredes laterales */
+    TileTextureDef ceiling_tile;        /* Textura para techo */
+    TileTextureDef pltfrme_tile;        /* Textura base para bordes de plataforma */
+    TileTextureDef pltfrmf_tile;        /* Textura para plataformas relleno */
+    TileTextureDef hille_tile;          /* Textura base para bordes de colina */
+    TileTextureDef hillf_tile;          /* Textura para colina relleno */
+    TileTextureDef hillb_tile;          /* Textura para colina base */
+    TileTextureDef stairway_tile;       /* Textura base para escalones */
+    TileTextureDef stairwayb_tile;      /* Textura base para escalones inferiores */
+    TileTextureDef stairwayf_tile;      /* Textura para relleno escalones */
+    TileTextureDef bg_tile;             /* Textura opcional para fondo (o aire) */
+    uint8_t use_bg_tile;                /* 1 para rellenar el fondo con bg_tile */
 } LevelThemeTextures;
 
 /* Datos de cada celda del nivel */
@@ -75,7 +85,9 @@ typedef struct
     uint8_t u;              /* Coord U en tileset.tim */
     uint8_t v;              /* Coord V en tileset.tim */
     uint8_t collision_type; /* TileCollisionType: NONE, SOLID, ONEWAY */
-    uint8_t active;         /* 1 si tiene tile renderizable, 0 si aire vacio */
+    uint8_t active : 1;     /* 1 si tiene tile renderizable, 0 si aire vacio */
+    uint8_t flip_u : 1;     /* 1 para reflejar la textura horizontalmente */
+    uint8_t custom_z;        /* Valor Z personalizado; 0 = usar valor por defecto */
 } LevelTile;
 
 /* Camara 2D con scroll y limites */
@@ -90,13 +102,23 @@ typedef struct
 /* Hueco / abertura configurable en un borde del nivel */
 typedef struct
 {
-    uint16_t start;       /* Tile inicial del hueco (coordenada de tile en el eje correspondiente) */
+    uint16_t id;          /* ID estable unico de la abertura */
+    uint16_t start;       /* Tile inicial del hueco en el eje correspondiente */
     uint16_t size;        /* Tamano del hueco en tiles */
     uint8_t active;       /* 1 si la abertura esta habilitada, 0 si no */
-    uint8_t target_room;  /* 0 = automatico (room -/+ 1), >0 = habitacion especifica (1-based) */
-    uint8_t target_level; /* 0 = mismo nivel, >0 = nivel especifico (1-based) */
-    int16_t target_x;     /* Posicion X en pixeles en destino (-1 = automatico segun direccion) */
-    int16_t target_y;     /* Posicion Y en pixeles en destino (-1 = automatico segun piso) */
+    uint8_t target_room;  /* 0 = automatico, >0 = habitacion especifica */
+    uint8_t target_level; /* 0 = mismo nivel, >0 = nivel especifico */
+    int16_t target_x;     /* Posicion X destino (-1 = automatica) */
+    int16_t target_y;     /* Posicion Y destino (-1 = automatica) */
+    uint16_t progress_id; /* Progreso que guarda el estado de esta abertura */
+
+    uint8_t activation_enabled; /* 1 si la abertura tiene zona de activacion */
+    uint16_t activation_x;      /* Centro de la zona, en pixeles del mundo */
+    uint16_t activation_y;      /* Centro de la zona, en pixeles del mundo */
+    uint16_t activation_half_width;  /* Mitad del ancho de la zona, en pixeles */
+    uint16_t activation_half_height; /* Mitad del alto de la zona, en pixeles */
+    uint16_t required_progress_id;   /* Progreso requerido; 0 = sin requisito */
+    const char *activation_message;  /* Texto opcional; NULL = sin mensaje */
 } BorderOpening;
 
 /* Configuracion avanzada de bordes con soporte para omitir bordes completos
@@ -146,7 +168,23 @@ typedef struct
     uint8_t type;          /* LevelDoorType (DOOR_TYPE_GENERIC, DOOR_TYPE_ENTER, DOOR_TYPE_EXIT) */
     int16_t target_room;   /* Habitacion de destino (-1 para no configurada o segun logica global) */
     int16_t target_level;  /* Nivel de destino (-1 para no configurado o segun logica global) */
+    int16_t target_x;      /* Posicion X destino (-1 = automatica) */
+    int16_t target_y;      /* Posicion Y destino (-1 = automatica) */
 } LevelDoor;
+
+/* Region decorativa transparente sin colision que puede danar a Many. */
+typedef struct
+{
+    uint16_t tx;
+    uint16_t ty;
+    uint16_t width_tiles;
+    uint16_t height_tiles;
+    uint8_t r;
+    uint8_t g;
+    uint8_t b;
+    uint16_t damage;
+    uint8_t active;
+} LevelElement;
 
 /* Estructura principal del nivel dinamico */
 typedef struct
@@ -159,14 +197,21 @@ typedef struct
     CD_TEXTURE *tileset;                   /* Puntero a la textura del tileset */
     CD_TEXTURE background[BACKGROUND_MAX]; /* Texturas para fondos */
     uint8_t background_count;
+    BackgroundLayout background_layout;
     TileTextureDef bg_tile;
     uint8_t use_bg_tile;
+    RGBColor background_color;
+    uint8_t use_background_color;
     LevelCamera camera;                                 /* Camara asociada al nivel */
     LevelTile tiles[LEVEL_MAX_HEIGHT][LEVEL_MAX_WIDTH]; /* Celdas del nivel */
 
     /* Coleccion de puertas del nivel dinamico */
     LevelDoor doors[LEVEL_MAX_DOORS];
     uint8_t door_count;
+
+    /* Regiones transparentes decorativas o peligrosas */
+    LevelElement elements[LEVEL_MAX_ELEMENTS];
+    uint8_t element_count;
 } DynamicLevel;
 
 /* ========================================================================= */
@@ -191,7 +236,11 @@ void level_set_tile(DynamicLevel *level, uint16_t tx, uint16_t ty, TileTextureDe
 
 void level_set_background(DynamicLevel *level,
                           CD_TEXTURE background_tim[BACKGROUND_MAX],
-                          uint8_t count);
+                          uint8_t count,
+                          BackgroundLayout layout);
+
+/* Prioriza un color solido sobre el tile de fondo del tema. */
+void level_set_background_color(DynamicLevel *level, RGBColor color);
 
 /**
  * Limpia todas las puertas registradas en el nivel.
@@ -224,12 +273,12 @@ LevelDoor *level_get_exit_door(DynamicLevel *level);
 /**
  * Configura la posicion y propiedades de la puerta de entrada (agrega o actualiza en el array).
  */
-void level_set_enter_door(DynamicLevel *level, int32_t x, int32_t y, uint8_t rotateu, uint8_t open);
+void level_set_enter_door(DynamicLevel *level, const LevelDoor *door_config);
 
 /**
  * Configura la posicion y propiedades de la puerta de salida (agrega o actualiza en el array).
  */
-void level_set_exit_door(DynamicLevel *level, int32_t x, int32_t y, uint8_t rotateu, uint8_t open);
+void level_set_exit_door(DynamicLevel *level, const LevelDoor *door_config);
 
 /**
  * Helpers para anadir huecos / aberturas personalizadas a los bordes.
@@ -244,6 +293,7 @@ void level_border_add_wall_right_opening(LevelSkipBorder *border, uint16_t start
  * Retorna puntero a la abertura o NULL si ninguna coincide.
  */
 const BorderOpening *level_border_find_opening_at(const BorderOpening *openings, uint8_t count, uint16_t pos);
+bool level_border_has_opening_at(const BorderOpening *openings, uint8_t count, uint16_t pos);
 
 /**
  * Genera el perimetro del nivel: piso, techo y paredes con sus respectivas texturas.
@@ -263,9 +313,8 @@ void level_build_border(DynamicLevel *level,
  * is_oneway: true si es atravesable desde abajo (semi-solida), false si es bloque solido.
  */
 void level_add_platform(DynamicLevel *level, uint16_t tx, uint16_t ty, uint16_t length_tiles,
-                        TileTextureDef pltfrml_tile,
+                        TileTextureDef pltfrme_tile,
                         TileTextureDef pltfrmf_tile,
-                        TileTextureDef pltfrmr_tile,
                         bool is_oneway);
 
 /**
@@ -277,13 +326,38 @@ void level_add_wall(DynamicLevel *level, uint16_t tx, uint16_t ty, uint16_t widt
                     uint8_t use_down_tile, TileTextureDef hill_down_tile);
 
 /**
+ * Agrega una region rectangular transparente sin colision, renderizada en Z_TL_DECOR.
+ * damage se aplica a Many mientras su caja de colision se superpone con la region.
+ */
+void level_add_element(DynamicLevel *level,
+                       uint16_t tx, uint16_t ty,
+                       uint16_t width_tiles, uint16_t height_tiles,
+                       uint8_t r, uint8_t g, uint8_t b,
+                       uint16_t damage);
+
+/**
+ * Obtiene el mayor dano de los elementos que se superponen al AABB indicado.
+ * out_source_x recibe el centro del elemento danino y puede ser NULL.
+ */
+uint16_t level_get_element_damage(const DynamicLevel *level,
+                                  int32_t x, int32_t y,
+                                  int32_t w, int32_t h,
+                                  int32_t *out_source_x);
+
+/**
  * Agrega una escalera con plataforma baja, escalones y plataforma alta.
+ * tx, ty indican el inicio superior de la plataforma alta.
+ * step_h: 0 conserva las alturas progresivas actuales; >0 usa la misma altura
+ * total para todos los escalones, incluido el tile de rampa.
+ * upper_h: 0 conserva la altura actual (steps + 1); >0 fija la altura de la
+ * plataforma alta.
  * direction: STAIRWAY_LEFT (sube hacia la izquierda) o STAIRWAY_RIGHT (sube hacia la derecha).
  */
 void level_add_stairway(DynamicLevel *level, const LevelThemeTextures *theme,
                         uint16_t tx, uint16_t ty,
                         uint16_t lower_w, uint16_t lower_h,
-                        uint8_t steps, uint16_t base_w,
+                        uint8_t steps, uint16_t step_h,
+                        uint16_t base_w, uint16_t upper_h,
                         uint8_t with_base, uint8_t with_border,
                         STAIRWAY_DIRECTION direction);
 

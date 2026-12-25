@@ -91,6 +91,19 @@ void render_rect_z(int x, int y, int w, int h, int r, int g, int b, uint32_t z){
     setRGB0(tile, r, g, b);
 }
 
+void render_rect_additive_z(int x, int y, int w, int h, int r, int g, int b, uint32_t z)
+{
+    TILE *tile = (TILE *)new_primitive(z, sizeof(TILE));
+    setTile(tile);
+    setSemiTrans(tile, 1);
+    setXY0(tile, x, y);
+    setWH(tile, w, h);
+    setRGB0(tile, r, g, b);
+
+    DR_TPAGE *tpage = (DR_TPAGE *)new_primitive(z, sizeof(DR_TPAGE));
+    setDrawTPage(tpage, 0, 1, getTPage(0, 0, 0, 0));
+}
+
 void graphic_fade_overlay(uint8_t level)
 {
     if (level == 0)
@@ -122,16 +135,59 @@ void graphic_fade_overlay(uint8_t level)
     setDrawTPage(tpage, 0, 0, getTPage(0, 0, 0, 0));
 }
 
+uint8_t graphic_fade_in_level(uint16_t frame, uint16_t duration)
+{
+    if (duration == 0 || frame >= duration)
+        return 0;
+
+    return (uint8_t)(
+        ((uint32_t)(duration - 1 - frame) * GRAPHIC_FADE_BLACK + duration - 1) /
+        duration);
+}
+
+uint8_t graphic_fade_out_level(uint16_t frame, uint16_t duration)
+{
+    if (duration == 0)
+        return GRAPHIC_FADE_BLACK;
+    if (frame >= duration)
+        return GRAPHIC_FADE_BLACK;
+
+    return (uint8_t)(
+        ((uint32_t)frame * GRAPHIC_FADE_BLACK + duration - 1) /
+        duration);
+}
+
 void render_text(int x, int y, uint8_t z, const char *text) {
 	DB *buffer = &(db[db_active]);
 	db_nextpri = (char *) FntSort(&(buffer->ot[z]), db_nextpri, x, y, text);
 	assert(db_nextpri <= &(buffer->p[PACKET_LEN]));
 }
 
-void render_sprt(CD_TEXTURE tim, int x, int y, uint32_t w, uint32_t h, uint8_t u, uint8_t v, uint8_t r, uint8_t g, uint8_t b) {
-	// valida_sprite_size(w, h, u, v);
+void render_text_wave(int x, int y, uint8_t z, const char *text, uint8_t phase) {
+    static const int8_t wave[16] = {
+         0,  1,  1,  2,  2,  1,  1,  0,
+         0, -1, -1, -2, -2, -1, -1,  0
+    };
+    char glyph[2] = { '\0', '\0' };
 
-	SPRT *sprt = (SPRT *)new_primitive(0, sizeof(SPRT));
+    for (int i = 0; text[i] != '\0'; i++) {
+        if (text[i] == ' ')
+            continue;
+
+        glyph[0] = text[i];
+        render_text(x + i * 8, y + wave[(phase + i * 2) & 15], z, glyph);
+    }
+}
+
+void render_sprt(CD_TEXTURE tim, int x, int y, uint32_t w, uint32_t h, uint8_t u, uint8_t v, uint8_t r, uint8_t g, uint8_t b) {
+	render_sprt_z(tim, x, y, w, h, u, v, r, g, b, 0);
+}
+
+void render_sprt_z(CD_TEXTURE tim, int x, int y, uint32_t w, uint32_t h, uint8_t u, uint8_t v, uint8_t r, uint8_t g, uint8_t b, uint32_t z)
+{
+    // valida_sprite_size(w, h, u, v);
+
+	SPRT *sprt = (SPRT *)new_primitive(z, sizeof(SPRT));
 	setSprt(sprt);
 	setXY0(sprt, x, y); // Coordenadas en pantalla
 	setRGB0(sprt, r, g, b); // Colores RGB
@@ -142,7 +198,7 @@ void render_sprt(CD_TEXTURE tim, int x, int y, uint32_t w, uint32_t h, uint8_t u
 		setClut(sprt, tim.clut_x, tim.clut_y);
 	}
 
-	DR_TPAGE *tpri = (DR_TPAGE*)new_primitive(0, sizeof(DR_TPAGE));
+	DR_TPAGE *tpri = (DR_TPAGE*)new_primitive(z, sizeof(DR_TPAGE));
 	setDrawTPage(tpri, 0, 0, getTPage(tim.mode & 3, 0, tim.image_x, tim.image_y));
 }
 
