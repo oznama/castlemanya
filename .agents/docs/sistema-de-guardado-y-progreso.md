@@ -41,7 +41,7 @@ Bit: `flags[id >> 3]` bit `id & 7`.
 | 2 | `LEVEL_PROGRESS_IORI_HIDEOUT_DOOR` | Abertura de piso en L1 R2 (guarida). |
 | 3 | `LEVEL_PROGRESS_IORI_DEFEATED` | Iori derrotado (enemigo en L2 R6). |
 | 4 | `LEVEL_PROGRESS_VAMPIRE_KILLER` | Reliquia Vampire Killer (L2 R7); requisito de abertura L1 R4. |
-| 5 | `LEVEL_PROGRESS_IORI_HIDEOUT_LIFEUP_01` | Life Up en L2 R5. |
+| 5 | `LEVEL_PROGRESS_L2_R4_LIFEUP_COLLECTED` | Life Up en L2 R4. |
 | 6 | `LEVEL_PROGRESS_OZIEL_HIDDEN` | Flag definido (sin uso directo en reglas actuales). |
 | 7 | `LEVEL_PROGRESS_L2_R1_POTION_UNLOCKED` | Poción de L2 R1 habilitada. |
 | 8 | `LEVEL_PROGRESS_L2_R1_POTION_COLLECTED` | Poción de L2 R1 recogida. |

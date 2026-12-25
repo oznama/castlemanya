@@ -131,7 +131,7 @@ void flying_demon_setup(Enemy *enemy, int32_t x, int32_t y)
     enemy->hp = 50;
     enemy->max_hp = 50;
     enemy->damage = 10;
-    enemy->exp = 20;
+    enemy->exp = 50;
     enemy->level = 8;
     enemy->invulnerable_timer = 0;
     enemy->respawn_timer = 0;

@@ -63,10 +63,10 @@ static void gameplay_render_room(
             many_ptr->max_stress, many_ptr->stress);
 	}
 
-    sprintf(buffer, "X:%d", many_ptr->x);
-    render_text(10, 230, 0, buffer);
-    sprintf(buffer, "Y:%d", many_ptr->y >> 8);
-    render_text(70, 230, 0, buffer);
+    // sprintf(buffer, "X:%d", many_ptr->x);
+    // render_text(10, 230, 0, buffer);
+    // sprintf(buffer, "Y:%d", many_ptr->y >> 8);
+    // render_text(70, 230, 0, buffer);
 
     // sprintf(buffer, "Level:%d", currentLevel);
     // render_text(140, 230, 0, buffer);

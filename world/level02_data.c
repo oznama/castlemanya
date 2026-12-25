@@ -95,7 +95,7 @@ const LEVEL_WORLD level02_data = {
             [3] = {
                 .width_tiles = 40, .height_tiles = 74, .level_orientation = LEVEL_VERTICAL,
                 .miscObjects = {
-                    [0] = {.type = MISC_CANDLE, .active = 1, .x = 544, .y = 1056, .r = 128, .g = 128, .b = 128}
+                    [0] = {.type = MISC_CANDLE, .active = 1, .x = 544, .y = 1056, .r = 128, .g = 128, .b = 128},
                 },
                 .enemies = {
                     [0] = { .type = ENEMY_ZOMBIE, .active = 1, .x = 450, .y = 544 },
@@ -118,7 +118,14 @@ const LEVEL_WORLD level02_data = {
                 .width_tiles = 128, .height_tiles = 64, .level_orientation = LEVEL_HORIZONTAL,
                 .miscObjects = {
                     [0] = {.type = MISC_CANDLE, .active = 1, .x = 80, .y = 896, .r = 128, .g = 128, .b = 128},
-                    [1] = {.type = MISC_CANDLE, .active = 1, .x = 80, .y = 896, .r = 128, .g = 128, .b = 128}
+                    [1] = {.type = MISC_CANDLE, .active = 1, .x = 80, .y = 896, .r = 128, .g = 128, .b = 128},
+                    [2] = {
+                        .type = MISC_LIFEUP,
+                        .active = 1,
+                        .x = 1270,
+                        .y = 128,
+                        .progress_id = LEVEL_PROGRESS_L2_R5_LIFEUP_COLLECTED
+                    }
                 },
                 .enemies = {
                     [0] = { .type = ENEMY_BLOODY_ZOMBIE, .active = 1, .x = 400, .y = 48 },
