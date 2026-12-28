@@ -133,9 +133,11 @@ en cada frame del bucle de gameplay (cuando no hay banner):
 ### Ejemplo: nivel 1, sala 4
 
 Abertura derecha con `id = OPENING_ID_L1_R4_BELMONT`, `active = 0`,
+`progress_id = LEVEL_PROGRESS_L1_R4_BELMONT_DOOR_OPEN`,
 `required_progress_id = LEVEL_PROGRESS_VAMPIRE_KILLER`, mensaje
 `"Solo Belmonts pueden pasar"`. Al acercarse, se muestra el banner; si el jugador aún no
-tiene el flag de Vampire Killer, la abertura no se abre.
+tiene el flag de Vampire Killer, la abertura no se abre. Una vez abierta, su estado se
+conserva independientemente del flag que representa la reliquia.
 
 ### Ejemplo: nivel 1, sala 2
 

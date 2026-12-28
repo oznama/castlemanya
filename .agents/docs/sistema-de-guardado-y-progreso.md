@@ -53,8 +53,11 @@ Bit: `flags[id >> 3]` bit `id & 7`.
 | 18 | `LEVEL_PROGRESS_L2_R6_POTION_UNLOCKED` | Poción de L2 R6 revelada. |
 | 19 | `LEVEL_PROGRESS_L2_R6_POTION_COLLECTED` | Poción de L2 R6 recogida. |
 | 20 | `LEVEL_PROGRESS_L2_R7_LIFEUP_COLLECTED` | Life up de L2 R7 recogido. |
+| 21 | `LEVEL_PROGRESS_DOUBLE_JUMP` | Habilidad de doble salto. |
+| 22 | `LEVEL_PROGRESS_HIGH_JUMP` | Habilidad de salto alto. |
+| 23 | `LEVEL_PROGRESS_L1_R4_BELMONT_DOOR_OPEN` | Estado abierto de la salida Belmont en L1 R4. |
 
-Los IDs 21..4095 están libres para futuros elementos.
+Los IDs 24..4095 están libres para futuros elementos.
 
 ## 2. Dueño y API: `level_manager`
 
