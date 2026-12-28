@@ -388,9 +388,9 @@ static void event_banner_render_conversation(void)
             render_text(text_x, box_y + 38, 0, row2);
 
         /* Icono de avance/cierre alineado a la derecha */
-        int prompt_x = box_x + current_w - 9 - 8;
-        int prompt_y = box_y + current_h - 9 - 6;
-        misc_render_icon(prompt_x, prompt_y, 112, 144, 9, 9);
+        int prompt_x = box_x + current_w - 10 - 8;
+        int prompt_y = box_y + current_h - 10 - 6;
+        misc_render_icon(prompt_x, prompt_y, 112, 144, 10, 10);
     }
 }
 
@@ -469,10 +469,10 @@ void event_banner_render(void)
 
             if ((s_banner.type == EVENT_BANNER_MESSAGE || s_banner.type == EVENT_BANNER_CONVERSATION) && current_w >= (target_w * 3) / 4)
             {
-                int icon_x = box_x + current_w - 9 - 8;
-                int icon_y = box_y + current_h - 9 - 6;
+                int icon_x = box_x + current_w - 10 - 8;
+                int icon_y = box_y + current_h - 10 - 6;
 
-                misc_render_icon(icon_x, icon_y, 112, 144, 9, 9);
+                misc_render_icon(icon_x, icon_y, 112, 144, 10, 10);
             }
         }
     }

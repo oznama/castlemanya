@@ -890,9 +890,7 @@ uint8_t level_manager_update_opening_activations(
                 continue;
             }
 
-            if (!s_opening_zone_inside[side][i] &&
-                out_message &&
-                opening->activation_message)
+            if (!s_opening_zone_inside[side][i] && out_message && opening->activation_message)
             {
                 *out_message = opening->activation_message;
                 if (out_opening_id)

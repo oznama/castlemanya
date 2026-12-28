@@ -252,7 +252,7 @@ GameState menu_display()
             render_text(72, 136, 0, "LENGUAJE");
             render_text(
                 176, 136, 0,
-                game_settings_get_language() == GAME_LANGUAGE_POLITE ? "NORNAL" : "MANY");
+                game_settings_get_language() == GAME_LANGUAGE_POLITE ? "NORMAL" : "MANY");
             if (level_select_unlocked)
             {
                 char level_text[16];

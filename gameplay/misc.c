@@ -10,6 +10,7 @@
 #include "../helpers/collisions.h"
 #include "many.h"
 
+#define MISC_SIZE 17
 #define HEALTH_BAR_SPRITES 3
 #define RELICS_SPRITES 7
 #define RELIC_FRAME_SPEED 8
@@ -22,12 +23,10 @@
 #define HIT_EFFECT_FRAME_COUNT 3
 #define VAMPIRE_KILLER_HIT_EFFECT_FRAME_COUNT 4
 #define HIT_EFFECT_FRAME_SPEED 4
-#define HIT_EFFECT_SIZE 16
 
 #define DEATH_FLAME_MAX 24
 #define DEATH_FLAME_FRAME_COUNT 3
 #define DEATH_FLAME_FRAME_SPEED 4
-#define DEATH_FLAME_SIZE 16
 #define BOSS_REWARD_DESCENT_SPEED 4
 #define BOSS_REWARD_HOVER_DURATION 120
 #define BOSS_REWARD_BURST_MAX 4
@@ -97,8 +96,8 @@ uint8_t misc_hit_effect_spawn(int32_t center_x, int32_t center_y, uint8_t vampir
         if (effect->active)
             continue;
 
-        effect->x = center_x - HIT_EFFECT_SIZE / 2;
-        effect->y = center_y - HIT_EFFECT_SIZE / 2;
+        effect->x = center_x - MISC_SIZE / 2;
+        effect->y = center_y - MISC_SIZE / 2;
         effect->frame = 0;
         effect->timer = 0;
         effect->active = 1;
@@ -126,7 +125,7 @@ void misc_hit_effects_render_in_camera(int32_t cam_x, int32_t cam_y)
         int32_t screen_x = effect->x - cam_x;
         int32_t screen_y = effect->y - cam_y;
         int32_t whip_effect_offset =
-            (MANY_WHIP_HIT_EFFECT_SIZE - HIT_EFFECT_SIZE) / 2;
+            (MANY_WHIP_HIT_EFFECT_SIZE - MISC_SIZE) / 2;
         int32_t visible_x = effect->vampire_killer
             ? screen_x - whip_effect_offset
             : screen_x;
@@ -135,7 +134,7 @@ void misc_hit_effects_render_in_camera(int32_t cam_x, int32_t cam_y)
             : screen_y;
         int32_t visible_size = effect->vampire_killer
             ? MANY_WHIP_HIT_EFFECT_SIZE
-            : HIT_EFFECT_SIZE;
+            : MISC_SIZE;
 
         if (visible_x < SCREEN_XRES &&
             visible_x + visible_size > 0 &&
@@ -147,8 +146,8 @@ void misc_hit_effects_render_in_camera(int32_t cam_x, int32_t cam_y)
                 render_poly_ft4(
                     relics_tim,
                     screen_x, screen_y,
-                    HIT_EFFECT_SIZE, HIT_EFFECT_SIZE,
-                    (uint8_t)(16 + effect->frame * HIT_EFFECT_SIZE), 144,
+                    MISC_SIZE, MISC_SIZE,
+                    (uint8_t)(MISC_SIZE + effect->frame * MISC_SIZE), 144,
                     128, 128, 128,
                     0, 0);
             }
@@ -185,8 +184,8 @@ uint8_t misc_death_flame_spawn(int32_t center_x, int32_t center_y)
         DeathFlame *flame = &s_death_flames[i];
         if (!flame->active)
         {
-            flame->x = center_x - DEATH_FLAME_SIZE / 2;
-            flame->y = center_y - DEATH_FLAME_SIZE / 2;
+            flame->x = center_x - MISC_SIZE / 2;
+            flame->y = center_y - MISC_SIZE / 2;
             flame->frame = 0;
             flame->timer = 0;
             flame->active = 1;
@@ -205,8 +204,8 @@ uint8_t misc_death_flame_spawn(int32_t center_x, int32_t center_y)
     if (oldest_index >= 0)
     {
         DeathFlame *flame = &s_death_flames[oldest_index];
-        flame->x = center_x - DEATH_FLAME_SIZE / 2;
-        flame->y = center_y - DEATH_FLAME_SIZE / 2;
+        flame->x = center_x - MISC_SIZE / 2;
+        flame->y = center_y - MISC_SIZE / 2;
         flame->frame = 0;
         flame->timer = 0;
         flame->active = 1;
@@ -291,15 +290,15 @@ void misc_death_flames_render_in_camera(int32_t cam_x, int32_t cam_y)
         int32_t screen_y = flame->y - cam_y;
 
         if (screen_x < SCREEN_XRES &&
-            screen_x + DEATH_FLAME_SIZE > 0 &&
+            screen_x + MISC_SIZE > 0 &&
             screen_y < SCREEN_YRES &&
-            screen_y + DEATH_FLAME_SIZE > 0)
+            screen_y + MISC_SIZE > 0)
         {
             render_poly_ft4_z(
                 relics_tim,
                 screen_x, screen_y,
-                DEATH_FLAME_SIZE, DEATH_FLAME_SIZE,
-                (uint8_t)(64 + flame->frame * DEATH_FLAME_SIZE), 176,
+                MISC_SIZE, MISC_SIZE,
+                (uint8_t)(64 + flame->frame * MISC_SIZE), 176,
                 128, 128, 128,
                 0, 0, Z_ENEMY_WEAPON);
         }
@@ -432,19 +431,19 @@ uint8_t relic_render_in_camera(MiscObject *relicObject, int32_t cam_x, int32_t c
     int32_t relic_world_y = relicObject->y - relicObject->offset_y;
     if ((!relicObject->boss_reward ||
          relicObject->boss_reward_state == MISC_BOSS_REWARD_FLOATING) &&
-        check_collision_box_int(x, y, width, height, relicObject->x, relic_world_y, 16, 16))
+        check_collision_box_int(x, y, width, height, relicObject->x, relic_world_y, MISC_SIZE, MISC_SIZE))
     {
         relicObject->active = 0;
         return 1;
     }
 
-    if (screen_x < SCREEN_XRES && screen_x + 16 > 0 && screen_y < SCREEN_YRES && screen_y + 16 > 0)
+    if (screen_x < SCREEN_XRES && screen_x + MISC_SIZE > 0 && screen_y < SCREEN_YRES && screen_y + MISC_SIZE > 0)
     {
         render_sprt(
             relics_tim,
             screen_x,
             screen_y,
-            16, 16,
+            MISC_SIZE, MISC_SIZE,
             relic_sprites[relicObject->type].u,
             relic_sprites[relicObject->type].v,
             128, 128, 128);
@@ -479,6 +478,10 @@ int16_t misc_render_in_camera(MiscObject *miscObject, int32_t cam_x, int32_t cam
 
     int32_t screen_x = (int32_t)miscObject->x - cam_x;
     int32_t screen_y = miscObject->y - miscObject->offset_y - cam_y;
+    int32_t sprite_screen_x = screen_x;
+
+    if (miscObject->type == MISC_CANDLE && miscObject->horizontal_direction)
+        sprite_screen_x--;
 
     if (miscObject->boss_reward)
     {
@@ -496,22 +499,18 @@ int16_t misc_render_in_camera(MiscObject *miscObject, int32_t cam_x, int32_t cam
          miscObject->boss_reward_state == MISC_BOSS_REWARD_FLOATING))
     {
         int32_t misc_world_y = miscObject->y - miscObject->offset_y;
-        if (check_collision_box_int(x, y, width, height,
-                                    miscObject->x, misc_world_y, 16, 16))
+        if (check_collision_box_int(x, y, width, height, miscObject->x, misc_world_y, MISC_SIZE, MISC_SIZE))
         {
             return 1;
         }
     }
 
-    if (screen_x < SCREEN_XRES &&
-    screen_x + 16 > 0 &&
-    screen_y < SCREEN_YRES &&
-    screen_y + 16 > 0)
+    if (sprite_screen_x < SCREEN_XRES && sprite_screen_x + MISC_SIZE > 0 && screen_y < SCREEN_YRES && screen_y + MISC_SIZE > 0)
     {
         render_poly_ft4_z(
             relics_tim,
-            screen_x, screen_y,
-            16, 16,
+            sprite_screen_x, screen_y,
+            MISC_SIZE, MISC_SIZE,
             misc_sprites[sprite_index].u,
             misc_sprites[sprite_index].v,
             miscObject->r ? miscObject->r : 128,
@@ -531,7 +530,7 @@ void misc_boss_reward_start(MiscObject *miscObject, int32_t camera_y)
         return;
     }
 
-    miscObject->y = camera_y - 16;
+    miscObject->y = camera_y - MISC_SIZE;
     if (miscObject->boss_reward_target_y <= miscObject->y)
         miscObject->boss_reward_target_y = camera_y + 24;
     miscObject->boss_reward_timer = 0;
@@ -583,9 +582,7 @@ void misc_update(MiscObject *miscObject, const DynamicLevel *level)
                 if (miscObject->velocity_y < MISC_MAX_FALL_SPEED)
                     miscObject->velocity_y += MISC_GRAVITY;
 
-                level_resolve_entity_collision(
-                    level, &x, &y, &velocity_x, &miscObject->velocity_y,
-                    16, 16, -1, &grounded);
+                level_resolve_entity_collision(level, &x, &y, &velocity_x, &miscObject->velocity_y, MISC_SIZE, MISC_SIZE, -1, &grounded);
 
                 miscObject->x = x;
                 miscObject->y = y;
@@ -611,9 +608,7 @@ void misc_update(MiscObject *miscObject, const DynamicLevel *level)
     if (miscObject->velocity_y < MISC_MAX_FALL_SPEED)
         miscObject->velocity_y += MISC_GRAVITY;
 
-    level_resolve_entity_collision(
-        level, &x, &y, &velocity_x, &miscObject->velocity_y,
-        16, 16, -1, &grounded);
+    level_resolve_entity_collision(level, &x, &y, &velocity_x, &miscObject->velocity_y, MISC_SIZE, MISC_SIZE, -1, &grounded);
 
     miscObject->x = x;
     miscObject->y = y;
@@ -638,9 +633,9 @@ int calculate_percentage(uint8_t totalpx, int total, int current)
 
 void render_health_bar(uint16_t max_hp, uint16_t hp, uint8_t max_mp, uint8_t mp, uint8_t max_stress, uint8_t stress) {
     SPRITE_OBJECT health_bar_sprites[HEALTH_BAR_SPRITES] = {
-        [0] = {.u = 64, .v = 128, .w = 24, .h = 16},
-        [1] = {.u = 88, .v = 128, .w = 8, .h = 16},
-        [2] = {.u = 96, .v = 128, .w = 16, .h = 16}};
+        [0] = {.u = 64, .v = 128, .w = 24, .h = MISC_SIZE},
+        [1] = {.u = 88, .v = 128, .w = 8, .h = MISC_SIZE},
+        [2] = {.u = 96, .v = 128, .w = 16, .h = MISC_SIZE}};
 
     uint16_t x = 8, y = 16, w = 74, h = 4;
 
