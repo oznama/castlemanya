@@ -6,7 +6,7 @@ const LEVEL_WORLD level03_data = {
         .tilename = "TLSTENT", .bgname = {"BGENTGRD", "BGENT", "BGCSTWLL"},
 		.background_color = {.r = 8, .g = 25, .b = 51}, .use_background_color = 1,
         .exit_door = {
-			.x = 176, .y = 224, .open = 0, .active = 1, .rotateu = 0, .target_x = 20, .target_y = 80
+			.x = 176, .y = 224, .open = 0, .active = 1, .rotateu = 0, .target_x = 512, .target_y = 144
 		},
 		.level_data = {
 			[0] = {
@@ -56,9 +56,10 @@ const LEVEL_WORLD level03_data = {
 				.width_tiles = 45, .height_tiles = 55, .level_orientation = LEVEL_HORIZONTAL,
 				.background_count = 1, .background_indices = {2},
 				.miscObjects = {
-                    [0] = {.type = MISC_CANDLE, .active = 1, .x = 80, .y = 752, .r = 128, .g = 128, .b = 128},
-                    [1] = {.type = MISC_CANDLE, .active = 1, .x = 624, .y = 752, .r = 128, .g = 128, .b = 128},
-                    [2] = {.type = MISC_CANDLE, .active = 1, .x = 624, .y = 752, .r = 128, .g = 128, .b = 128}
+                    [0] = {.type = MISC_CANDLE, .active = 1, .x = 140, .y = 450, .r = 128, .g = 128, .b = 128},
+                    [1] = {.type = MISC_CANDLE, .active = 1, .x = 260, .y = 250, .r = 128, .g = 128, .b = 128},
+                    [2] = {.type = MISC_CANDLE, .active = 1, .x = 624, .y = 752, .r = 128, .g = 128, .b = 128},
+					[3] = {.type = MISC_CANDLE, .active = 1, .x = 540, .y = 90, .r = 128, .g = 128, .b = 128}
                 },
 				.skip_border = {
 					.skip_floor = 1,
@@ -122,7 +123,7 @@ const LEVEL_WORLD level03_data = {
 				.width_tiles = 26, .height_tiles = 24, .level_orientation = LEVEL_HORIZONTAL,
                 .background_count = 1, .background_indices = {2},
 				.miscObjects = {
-                    [0] = {.type = MISC_CANDLE, .active = 1, .x = 80, .y = 256, .r = 128, .g = 128, .b = 128}
+                    [0] = {.type = MISC_CANDLE, .active = 1, .x = 130, .y = 80, .r = 128, .g = 128, .b = 128}
                 },
 				.skip_border = {
 					.skip_floor = 1,

@@ -73,6 +73,8 @@ static const LevelThemeTextures s_default_theme = {
     .pltfrme_tile = {.u = 16, .v = 16, .collision = TILE_COLL_ONEWAY},
     .pltfrmf_tile = {.u = 32, .v = 16, .collision = TILE_COLL_ONEWAY},
     .hille_tile = {.u = 48, .v = 32, .collision = TILE_COLL_SOLID},
+    .hillef1_tile = {.u = 48, .v = 48, .collision = TILE_COLL_SOLID},
+    .hillef2_tile = {.u = 16, .v = 48, .collision = TILE_COLL_SOLID},
     .hillf_tile = {.u = 32, .v = 32, .collision = TILE_COLL_SOLID},
     .hillb_tile = {.u = 32, .v = 48, .collision = TILE_COLL_NONE, .custom_z = Z_TL_SOLID},
     .stairway_tile = {.u = 0, .v = 32, .collision = TILE_COLL_STAIR_LEFT},
@@ -890,9 +892,7 @@ uint8_t level_manager_update_opening_activations(
                 continue;
             }
 
-            if (!s_opening_zone_inside[side][i] &&
-                out_message &&
-                opening->activation_message)
+            if (!s_opening_zone_inside[side][i] && out_message && opening->activation_message)
             {
                 *out_message = opening->activation_message;
                 if (out_opening_id)

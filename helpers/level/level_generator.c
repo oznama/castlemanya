@@ -19,6 +19,33 @@ static inline TileTextureDef flip_tile_u(TileTextureDef tile)
     return tile;
 }
 
+static void level_fill_stairway_border(
+    DynamicLevel *level, const LevelThemeTextures *theme,
+    uint16_t tx, uint16_t ty, uint16_t height,
+    uint8_t with_base, uint8_t flip)
+{
+    if (height == 0)
+        return;
+
+    for (uint16_t i = 0; i < height; i++)
+    {
+        TileTextureDef tile;
+
+        if (i == 0)
+            tile = theme->hille_tile;
+        else if (with_base && i == height - 1)
+            tile = theme->hillb_tile;
+        else if (height == 2 || (with_base && height == 3))
+            tile = theme->hillef2_tile;
+        else if (i & 1)
+            tile = theme->hillef1_tile;
+        else
+            tile = theme->hillef2_tile;
+
+        level_set_tile(level, tx, ty + i, flip ? flip_tile_u(tile) : tile);
+    }
+}
+
 static LevelTile *level_tile_at(DynamicLevel *level, uint16_t tx, uint16_t ty)
 {
     return level->level_orientation == LEVEL_VERTICAL
@@ -500,7 +527,7 @@ void level_add_stairway(DynamicLevel *level, const LevelThemeTextures *theme,
                         uint16_t lower_w, uint16_t lower_h,
                         uint8_t steps, uint16_t step_h,
                         uint16_t base_w, uint16_t upper_h,
-                        uint8_t with_base, uint8_t with_border,
+                        uint8_t with_base, uint8_t with_border, uint8_t with_border_filled,
                         STAIRWAY_DIRECTION direction)
 {
     if (!level || !theme)
@@ -542,6 +569,12 @@ void level_add_stairway(DynamicLevel *level, const LevelThemeTextures *theme,
                            lower_height - 1,
                            theme->stairwayf_tile, 0, theme->stairwayf_tile,
                            with_base, theme->hillb_tile);
+        }
+        if (with_border_filled && lower_w > 0)
+        {
+            level_fill_stairway_border(
+                level, theme, lower_tx + lower_w - 1, lower_ty,
+                lower_height, with_base, 1);
         }
 
         // Escalones
@@ -605,6 +638,12 @@ void level_add_stairway(DynamicLevel *level, const LevelThemeTextures *theme,
                            lower_height - 1,
                            stair_fill_def, 0, stair_fill_def,
                            with_base, hill_base_def);
+        }
+        if (with_border_filled && lower_w > 0)
+        {
+            level_fill_stairway_border(
+                level, theme, base_tx, lower_ty,
+                lower_height, with_base, 0);
         }
 
         // Escalones

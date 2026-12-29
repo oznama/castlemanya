@@ -224,7 +224,8 @@ Rellena un rectángulo de tiles con una definición de textura/colisión.
   `LEVEL_PROGRESS_IORI_HIDEOUT_KEY`.
 - Sala 3: 20×15, reliquia `RELIC_IORI_HIDEOUT_KEY` con `id` estable y `progress_id`
   `LEVEL_PROGRESS_IORI_HIDEOUT_KEY`, y enemigo `ENEMY_OZIEL` con conversación manual.
-- Sala 4: 40×15, abertura derecha hacia el nivel 3 con `OPENING_ID_L1_R4_BELMONT`, requisito
+- Sala 4: 40×15, abertura derecha hacia el nivel 3 con `OPENING_ID_L1_R4_BELMONT`, estado
+  persistente `LEVEL_PROGRESS_L1_R4_BELMONT_DOOR_OPEN`, requisito
   `LEVEL_PROGRESS_VAMPIRE_KILLER` y mensaje `"Solo Belmonts pueden pasar"`.
 
 ## 7. Relación con otros mecanismos

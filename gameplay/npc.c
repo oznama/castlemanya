@@ -185,7 +185,7 @@ void npc_render_prompt(const NpcInteractTarget *target, int32_t cam_x, int32_t c
         prompt_x = SCREEN_XRES - prompt_w - 8;
 
     /* Ícono del botón cruz y texto */
-    misc_render_icon(prompt_x + 3, prompt_y + 2, 112, 144, 9, 9);
+    misc_render_icon(prompt_x + 3, prompt_y + 2, 112, 144, 10, 10);
 }
 
 /* Diálogos estáticos y acotados para NPCs */
