@@ -141,7 +141,21 @@ void level_set_tile(DynamicLevel *level, uint16_t tx, uint16_t ty, TileTextureDe
     tile->collision_type = (uint8_t)tile_def.collision;
     tile->custom_z = tile_def.custom_z;
     tile->flip_u = tile_def.flip_u != 0;
+    tile->orientation = TILE_ORIENTATION_NORMAL;
     tile->active = 1;
+}
+
+void level_add_tile(DynamicLevel *level, uint16_t tx, uint16_t ty,
+                    TileTextureDef tile, TileOrientation orientation)
+{
+    if (!level || tx >= level->width || ty >= level->height)
+        return;
+
+    level_set_tile(level, tx, ty, tile);
+    level_tile_at(level, tx, ty)->orientation =
+        (uint8_t)(orientation <= TILE_ORIENTATION_HORIZONTAL_VERTICAL
+            ? orientation
+            : TILE_ORIENTATION_NORMAL);
 }
 
 void level_set_background(DynamicLevel *level,
@@ -379,7 +393,7 @@ void level_build_border(DynamicLevel *level,
     uint16_t h = level->height;
 
     /* Paredes laterales (izquierda y derecha) con soporte para huecos/aberturas */
-    if (!skip_border.skip_wall_left || !skip_border.skip_wall_rigth) {
+    if (!skip_border.skip_wall_left || !skip_border.skip_wall_right) {
         for (uint8_t t = 0; t < wall_thickness && t < w; t++)
         {
             for (uint16_t y = 0; y < h; y++)
@@ -391,7 +405,7 @@ void level_build_border(DynamicLevel *level,
                         level_set_tile(level, t, y, wall_tile);
                     }
                 }
-                if (!skip_border.skip_wall_rigth)
+                if (!skip_border.skip_wall_right)
                 {
                     if (!is_in_opening(y, skip_border.wall_right_openings, skip_border.wall_right_openings_count))
                     {
@@ -1064,13 +1078,16 @@ void level_render(const DynamicLevel *level)
 
             int32_t screen_x = (tx << 4) - cam_x;
 
-            render_poly_ft4_z(tim,
-                              screen_x, screen_y,
-                              TILE_SIZE, TILE_SIZE,
-                              tile->u, tile->v,
-                              128, 128, 128,
-                              tile->flip_u, 0,
-                              tile->custom_z > 0 ? tile->custom_z : (tile->collision_type == TILE_COLL_NONE ? Z_TL_TRANS : Z_TL_SOLID));
+            render_poly_ft4_z(
+                tim,
+                screen_x, screen_y,
+                TILE_SIZE, TILE_SIZE,
+                tile->u, tile->v,
+                128, 128, 128,
+                tile->flip_u ^ (tile->orientation & TILE_ORIENTATION_HORIZONTAL),
+                (tile->orientation & TILE_ORIENTATION_VERTICAL) != 0,
+                tile->custom_z > 0 ? tile->custom_z :
+                    (tile->collision_type == TILE_COLL_NONE ? Z_TL_TRANS : Z_TL_SOLID));
         }
     }
 
@@ -1179,6 +1196,34 @@ TileCollisionType level_get_tile_collision(const DynamicLevel *level, int32_t tx
     return (TileCollisionType)tile->collision_type;
 }
 
+static bool level_get_base_stair_offset(TileCollisionType collision,
+                                        int32_t offset, int32_t *out_offset)
+{
+    switch (collision)
+    {
+    case TILE_COLL_STAIR_LEFT:
+        *out_offset = offset;
+        return true;
+    case TILE_COLL_STAIR_RIGHT:
+        *out_offset = 15 - offset;
+        return true;
+    case TILE_COLL_SLOPE_LEFT_HIGH:
+        *out_offset = offset >> 1;
+        return true;
+    case TILE_COLL_SLOPE_LEFT_LOW:
+        *out_offset = 8 + (offset >> 1);
+        return true;
+    case TILE_COLL_SLOPE_RIGHT_HIGH:
+        *out_offset = 7 - (offset >> 1);
+        return true;
+    case TILE_COLL_SLOPE_RIGHT_LOW:
+        *out_offset = 15 - (offset >> 1);
+        return true;
+    default:
+        return false;
+    }
+}
+
 bool level_get_stair_surface_y(const DynamicLevel *level, int32_t x, int32_t feet_y, int32_t *out_floor_y)
 {
     if (!level || !out_floor_y)
@@ -1199,17 +1244,21 @@ bool level_get_stair_surface_y(const DynamicLevel *level, int32_t x, int32_t fee
         if (ty < 0 || ty >= level->height)
             continue;
 
-        TileCollisionType coll = level_get_tile_collision(level, tx, ty);
-        if (coll == TILE_COLL_STAIR_LEFT)
+        const LevelTile *tile = level_tile_at_const(level, (uint16_t)tx, (uint16_t)ty);
+        int32_t surface_offset;
+        bool flip_u =
+            tile->flip_u ^
+            ((tile->orientation & TILE_ORIENTATION_HORIZONTAL) != 0);
+        bool flip_v =
+            (tile->orientation & TILE_ORIENTATION_VERTICAL) != 0;
+
+        if (level_get_base_stair_offset(
+                (TileCollisionType)tile->collision_type,
+                flip_u ? 15 - offset_x : offset_x,
+                &surface_offset))
         {
-            /* Sube hacia la izquierda: base baja a la derecha (offset_x=15 -> y=ty*16+15), alta a la izquierda (offset_x=0 -> y=ty*16) */
-            *out_floor_y = (ty << 4) + offset_x;
-            return true;
-        }
-        else if (coll == TILE_COLL_STAIR_RIGHT)
-        {
-            /* Sube hacia la derecha: base baja a la izquierda (offset_x=0 -> y=ty*16+15), alta a la derecha (offset_x=15 -> y=ty*16) */
-            *out_floor_y = (ty << 4) + (15 - offset_x);
+            *out_floor_y = (ty << 4) +
+                (flip_v ? 15 - surface_offset : surface_offset);
             return true;
         }
     }

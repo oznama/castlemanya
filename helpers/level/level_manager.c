@@ -80,6 +80,10 @@ static const LevelThemeTextures s_default_theme = {
     .stairway_tile = {.u = 0, .v = 32, .collision = TILE_COLL_STAIR_LEFT},
     .stairwayf_tile = {.u = 16, .v = 32, .collision = TILE_COLL_SOLID},
     .stairwayb_tile = {.u = 0, .v = 48, .collision = TILE_COLL_NONE, .custom_z = Z_TL_SOLID},
+    .slopel_tile = {.u = 64, .v = 32, .collision = TILE_COLL_SLOPE_LEFT_LOW},
+    .slopeh_tile = {.u = 80, .v = 48, .collision = TILE_COLL_SLOPE_LEFT_HIGH},
+    .slopef_tile = {.u = 64, .v = 48, .collision = TILE_COLL_SOLID},
+    .innercorner_tile = {.u = 80, .v = 32, .collision = TILE_COLL_SOLID},
     .bg_tile = {.u = 48, .v = 0, .collision = TILE_COLL_NONE},
     .use_bg_tile = 1
 };
@@ -269,7 +273,7 @@ static uint8_t level_manager_player_overlaps_closed_opening(
     if ((side == LEVEL_BORDER_SIDE_FLOOR && border->skip_floor) ||
         (side == LEVEL_BORDER_SIDE_CEILING && border->skip_ceiling) ||
         (side == LEVEL_BORDER_SIDE_WALL_LEFT && border->skip_wall_left) ||
-        (side == LEVEL_BORDER_SIDE_WALL_RIGHT && border->skip_wall_rigth))
+        (side == LEVEL_BORDER_SIDE_WALL_RIGHT && border->skip_wall_right))
     {
         return 0;
     }
@@ -328,7 +332,7 @@ static uint8_t level_manager_border_side_skipped(
     case LEVEL_BORDER_SIDE_WALL_LEFT:
         return border->skip_wall_left;
     case LEVEL_BORDER_SIDE_WALL_RIGHT:
-        return border->skip_wall_rigth;
+        return border->skip_wall_right;
     default:
         return 1;
     }

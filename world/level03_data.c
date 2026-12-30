@@ -6,7 +6,7 @@ const LEVEL_WORLD level03_data = {
         .tilename = "TLSTENT", .bgname = {"BGENTGRD", "BGENT", "BGCSTWLL"},
 		.background_color = {.r = 8, .g = 25, .b = 51}, .use_background_color = 1,
         .exit_door = {
-			.x = 176, .y = 224, .open = 0, .active = 1, .rotateu = 0, .target_x = 512, .target_y = 144
+			.x = 176, .y = 224, .open = 0, .active = 1, .rotateu = 0, .target_x = 370, .target_y = 128
 		},
 		.level_data = {
 			[0] = {

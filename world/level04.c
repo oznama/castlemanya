@@ -10,41 +10,64 @@ void level_04_builder(uint8_t currentRoom, DynamicLevel *level, const LevelTheme
     // };
     switch (currentRoom)
     {
-    case 1: // 34 x 33 tiles
-        // S1: bloque superior solido que se estrecha hacia abajo.
-        level_add_stairway(level, theme,
-                           25, 1, // tx, ty
-                           5, 1, // lower platform
-                           5, 3, // Steps and high steps
-                           2, 8, // high platform
-                           1, // With base
-                           0, // with border
-                           0, // with border filled
-                           STAIRWAY_RIGHT);
-        // level_add_wall(level, 0, 9, 2, 9, theme->stairwayf_tile, 0, theme->hillf_tile, 1, theme->hillb_tile);
+    case 1: // 28 x 26 tiles
 
-        // W1.
-        level_add_wall(level, 30, 0, 4, 7, theme->stairwayf_tile, 0, theme->hillf_tile, 1, theme->hillb_tile);
+        // level_add_tile(level, 14, 3, theme->slopel_tile, TILE_ORIENTATION_NORMAL);
+        // level_add_tile(level, 16, 3, theme->slopel_tile, TILE_ORIENTATION_HORIZONTAL);
+        // level_add_tile(level, 18, 3, theme->slopel_tile, TILE_ORIENTATION_VERTICAL);
+        // level_add_tile(level, 20, 3, theme->slopel_tile, TILE_ORIENTATION_HORIZONTAL_VERTICAL);
 
-        // S2: escalera central superior en configuracion predeterminada.
-        level_add_stairway(level, theme,
-                           level->width, 12, 4, 4, 4, 0, 16, 0,
-                           1, 1, 1, STAIRWAY_RIGHT);
+        // level_add_tile(level, 14, 5, theme->slopeh_tile, TILE_ORIENTATION_NORMAL);
+        // level_add_tile(level, 16, 5, theme->slopeh_tile, TILE_ORIENTATION_HORIZONTAL);
+        // level_add_tile(level, 18, 5, theme->slopeh_tile, TILE_ORIENTATION_VERTICAL);
+        // level_add_tile(level, 20, 5, theme->slopeh_tile, TILE_ORIENTATION_HORIZONTAL_VERTICAL);
 
-        // P1 y P2.
-        level_add_platform(level, 2, 16, 4, theme->pltfrme_tile, theme->pltfrmf_tile, 1);
-        level_add_platform(level, 2, 20, 4, theme->pltfrme_tile, theme->pltfrmf_tile, 1);
+        // level_add_tile(level, 14, 7, theme->slopef_tile, TILE_ORIENTATION_NORMAL);
+        // level_add_tile(level, 16, 7, theme->slopef_tile, TILE_ORIENTATION_HORIZONTAL);
+        // level_add_tile(level, 18, 7, theme->slopef_tile, TILE_ORIENTATION_VERTICAL);
+        // level_add_tile(level, 20, 7, theme->slopef_tile, TILE_ORIENTATION_HORIZONTAL_VERTICAL);
 
-        // S3: escalera inferior izquierda y piso final.
-        // level_add_wall(level, 0, 9, 2, 15, theme->stairwayf_tile, 0, theme->stairwayf_tile, 0, theme->stairwayf_tile);
-        level_add_stairway(level, theme,
-                           0, 24, 24, 2, 8, 0, 2, 0,
-                           1, 0, 0, STAIRWAY_LEFT);
+        level_add_wall(level, 14, 11, 12, 4, theme->stairwayf_tile, 1, theme->hillf_tile, 1, theme->hillb_tile);
+        level_add_tile(level, 13, 11, theme->slopef_tile, TILE_ORIENTATION_HORIZONTAL);
+        level_add_tile(level, 12, 11, theme->slopeh_tile, TILE_ORIENTATION_HORIZONTAL);
+        level_add_tile(level, 12, 12, theme->hillef1_tile, TILE_ORIENTATION_NORMAL);
+        level_add_tile(level, 13, 12, theme->stairwayf_tile, TILE_ORIENTATION_NORMAL);
+        level_add_tile(level, 12, 13, theme->hillef1_tile, TILE_ORIENTATION_NORMAL);
+        level_add_tile(level, 13, 13, theme->stairwayf_tile, TILE_ORIENTATION_NORMAL);
+        level_add_tile(level, 12, 14, theme->hillb_tile, TILE_ORIENTATION_NORMAL);
+        level_add_tile(level, 13, 14, theme->hillb_tile, TILE_ORIENTATION_NORMAL);
 
-        // W2.
-        level_add_wall(level, 30, 20, 4, 6, theme->stairwayf_tile, 0, theme->hillf_tile, 1, theme->hillb_tile);
+        for(int i = 4; i < level->width - 3; i++) {
+            level_add_tile(level, i, 1, theme->hillf_tile, TILE_ORIENTATION_VERTICAL);
+            level_add_tile(level, i, level->height - 3, theme->hillf_tile, TILE_ORIENTATION_NORMAL);
+        }
+        for(int i = 2; i < level->height-3; i++) {
+            if ( i>2) {
+                level_add_tile(level, 2, i, theme->hillef1_tile, TILE_ORIENTATION_HORIZONTAL);
+            }
+            if ((i<6 || i>14) && i<level->height-8) {
+                level_add_tile(level, level->width - 3, i, theme->hillef1_tile, TILE_ORIENTATION_NORMAL);
+            }
+        }
+
+        level_add_tile(level, level->width - 3, level->height - 3, theme->innercorner_tile, TILE_ORIENTATION_HORIZONTAL);
+        level_add_tile(level, level->width - 3, 1, theme->innercorner_tile, TILE_ORIENTATION_HORIZONTAL_VERTICAL);
+
+        level_add_tile(level, 3, 22, theme->stairway_tile, TILE_ORIENTATION_NORMAL);
+        level_add_tile(level, 3, 23, theme->stairwayb_tile, TILE_ORIENTATION_NORMAL);
+
+        level_add_tile(level, 1, 3, theme->stairwayf_tile, TILE_ORIENTATION_NORMAL);
+        level_add_tile(level, 2, 2, theme->stairwayf_tile, TILE_ORIENTATION_NORMAL);
+        level_add_tile(level, 2, 1, theme->innercorner_tile, TILE_ORIENTATION_VERTICAL);
+        level_add_tile(level, 3, 2, theme->slopef_tile, TILE_ORIENTATION_VERTICAL);
+
+        level_add_platform(level, 3, 11, 5, theme->pltfrme_tile, theme->pltfrmf_tile, 1);
+        level_add_platform(level, 3, 15, 2, theme->pltfrme_tile, theme->pltfrmf_tile, 1);
+        level_add_platform(level, 3, 19, 2, theme->pltfrme_tile, theme->pltfrmf_tile, 1);
+
         break;
     case 2: // 72 x 24 tiles
+        level_add_wall(level, 1, level->height - 1, level->width, 1, theme->stairwayf_tile, 0, theme->hillf_tile, 0, theme->hillb_tile);
         break;
     case 3: // 80 x 26 tiles
         break;

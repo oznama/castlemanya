@@ -45,10 +45,22 @@ typedef enum
 {
     TILE_COLL_NONE = 0,         /* Espacio libre / fondo sin colision */
     TILE_COLL_SOLID = 1,        /* Solido completo: bloquea piso, pared y techo */
-    TILE_COLL_ONEWAY = 2,       /* Plataforma atravesable desde abajo (semi-solida) */
-    TILE_COLL_STAIR_LEFT = 3,   /* Escalon/rampa sube hacia la izquierda (\) */
-    TILE_COLL_STAIR_RIGHT = 4   /* Escalon/rampa sube hacia la derecha (/) */
+    TILE_COLL_ONEWAY = 2,              /* Plataforma atravesable desde abajo (semi-solida) */
+    TILE_COLL_STAIR_LEFT = 3,          /* Escalon/rampa sube hacia la izquierda (\) */
+    TILE_COLL_STAIR_RIGHT = 4,         /* Escalon/rampa sube hacia la derecha (/) */
+    TILE_COLL_SLOPE_LEFT_HIGH = 5,     /* Mitad alta de rampa 2:1 que sube a la izquierda */
+    TILE_COLL_SLOPE_LEFT_LOW = 6,      /* Mitad baja de rampa 2:1 que sube a la izquierda */
+    TILE_COLL_SLOPE_RIGHT_HIGH = 7,    /* Mitad alta de rampa 2:1 que sube a la derecha */
+    TILE_COLL_SLOPE_RIGHT_LOW = 8      /* Mitad baja de rampa 2:1 que sube a la derecha */
 } TileCollisionType;
+
+typedef enum
+{
+    TILE_ORIENTATION_NORMAL = 0,
+    TILE_ORIENTATION_HORIZONTAL = 1,
+    TILE_ORIENTATION_VERTICAL = 2,
+    TILE_ORIENTATION_HORIZONTAL_VERTICAL = 3
+} TileOrientation;
 
 /* Definicion de textura / coordenadas UV en el tileset.tim (16x16 cada tile) */
 typedef struct
@@ -77,6 +89,10 @@ typedef struct
     TileTextureDef stairway_tile;       /* Textura base para escalones */
     TileTextureDef stairwayb_tile;      /* Textura base para escalones inferiores */
     TileTextureDef stairwayf_tile;      /* Textura para relleno escalones */
+    TileTextureDef slopeh_tile;          /* Textura para rampa media alta */
+    TileTextureDef slopel_tile;          /* Textura para rampa media baja */
+    TileTextureDef slopef_tile;          /* Textura para rampa relleno */
+    TileTextureDef innercorner_tile;    /* Textura para esquina interna */
     TileTextureDef bg_tile;             /* Textura opcional para fondo (o aire) */
     uint8_t use_bg_tile;                /* 1 para rellenar el fondo con bg_tile */
 } LevelThemeTextures;
@@ -86,9 +102,10 @@ typedef struct
 {
     uint8_t u;              /* Coord U en tileset.tim */
     uint8_t v;              /* Coord V en tileset.tim */
-    uint8_t collision_type; /* TileCollisionType: NONE, SOLID, ONEWAY */
+    uint8_t collision_type; /* Valor de TileCollisionType */
     uint8_t active : 1;     /* 1 si tiene tile renderizable, 0 si aire vacio */
     uint8_t flip_u : 1;     /* 1 para reflejar la textura horizontalmente */
+    uint8_t orientation : 2; /* TileOrientation */
     uint8_t custom_z;        /* Valor Z personalizado; 0 = usar valor por defecto */
 } LevelTile;
 
@@ -131,7 +148,7 @@ typedef struct
     uint8_t skip_floor;
     uint8_t skip_ceiling;
     uint8_t skip_wall_left;
-    uint8_t skip_wall_rigth; /* Se preserva el nombre original para compatibilidad */
+    uint8_t skip_wall_right; /* Se preserva el nombre original para compatibilidad */
 
     /* Huecos / aberturas personalizadas en cada borde (tamano y posicion en tiles) */
     BorderOpening floor_openings[LEVEL_MAX_OPENINGS];
@@ -235,6 +252,12 @@ void level_clear(DynamicLevel *level);
  * Establece un tile individual en coordenadas de tile (tx, ty).
  */
 void level_set_tile(DynamicLevel *level, uint16_t tx, uint16_t ty, TileTextureDef tile_def);
+
+/**
+ * Coloca un tile individual y aplica espejos de dibujado/colision.
+ */
+void level_add_tile(DynamicLevel *level, uint16_t tx, uint16_t ty,
+                    TileTextureDef tile, TileOrientation orientation);
 
 void level_set_background(DynamicLevel *level,
                           CD_TEXTURE background_tim[BACKGROUND_MAX],
@@ -420,8 +443,9 @@ TileCollisionType level_get_tile_collision(const DynamicLevel *level, int32_t tx
 
 /**
  * Obtiene la altura del piso en pixeles para una coordenada horizontal x (en pixeles del mundo).
- * Si hay un escalon/rampa o solido cercano debajo de feet_y, calcula la altura exacta en 45 grados.
- * Retorna true si se encontro una superficie de escalera/piso debajo y escribe en *out_floor_y.
+ * Si hay una rampa cercana debajo de feet_y, calcula su altura exacta para
+ * pendientes de 45 o 2:1.
+ * Retorna true si se encontro una superficie de rampa y escribe en *out_floor_y.
  */
 bool level_get_stair_surface_y(const DynamicLevel *level, int32_t x, int32_t feet_y, int32_t *out_floor_y);
 

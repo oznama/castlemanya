@@ -57,6 +57,10 @@ typedef struct {
 | 2 | `TILE_COLL_ONEWAY` | Plataforma atravesable desde abajo (semi-sólida). |
 | 3 | `TILE_COLL_STAIR_LEFT` | Rampa que sube hacia la izquierda (`\`). |
 | 4 | `TILE_COLL_STAIR_RIGHT` | Rampa que sube hacia la derecha (`/`). |
+| 5 | `TILE_COLL_SLOPE_LEFT_HIGH` | Mitad alta de una rampa 2:1 que sube hacia la izquierda. |
+| 6 | `TILE_COLL_SLOPE_LEFT_LOW` | Mitad baja de una rampa 2:1 que sube hacia la izquierda. |
+| 7 | `TILE_COLL_SLOPE_RIGHT_HIGH` | Mitad alta de una rampa 2:1 que sube hacia la derecha. |
+| 8 | `TILE_COLL_SLOPE_RIGHT_LOW` | Mitad baja de una rampa 2:1 que sube hacia la derecha. |
 
 Fuera de los límites del mapa, `level_get_tile_collision()` devuelve `TILE_COLL_SOLID`.
 
@@ -77,15 +81,41 @@ Itera los tiles `start_tx..end_tx`, `start_ty..end_ty`.
 
 ### `level_get_stair_surface_y(level, x, feet_y, &out_floor_y)`
 
-Busca (en ±2 tiles verticales alrededor de `feet_y`) un tile de escalera en la columna de
-`x` y calcula la altura exacta de la superficie de rampa de 45°:
+Busca (en ±2 tiles verticales alrededor de `feet_y`) un tile de rampa en la columna de
+`x` y calcula la altura exacta de la superficie:
 
 - `TILE_COLL_STAIR_LEFT`: `y = (ty << 4) + offset_x` (bajo a la derecha, alto a la
   izquierda).
 - `TILE_COLL_STAIR_RIGHT`: `y = (ty << 4) + (15 - offset_x)` (bajo a la izquierda, alto a
   la derecha).
+- `TILE_COLL_SLOPE_LEFT_HIGH`: `y = (ty << 4) + (offset_x >> 1)`.
+- `TILE_COLL_SLOPE_LEFT_LOW`: `y = (ty << 4) + 8 + (offset_x >> 1)`.
+- `TILE_COLL_SLOPE_RIGHT_HIGH`: `y = (ty << 4) + 7 - (offset_x >> 1)`.
+- `TILE_COLL_SLOPE_RIGHT_LOW`: `y = (ty << 4) + 15 - (offset_x >> 1)`.
+
+Las rampas 2:1 se colocan con la mitad `HIGH` seguida de la mitad `LOW` para subir
+hacia la izquierda. Para subir hacia la derecha se refleja cada textura y se coloca
+`LOW` seguida de `HIGH`.
 
 Devuelve `true` si encontró superficie.
+
+### `level_add_tile(level, tx, ty, tile, orientation)`
+
+Coloca un único tile con su definición directa de textura y colisión. La orientación
+rota simultáneamente el dibujo UV y la geometría de sus rampas:
+
+```c
+level_add_tile(level, 10, 8, custom_tile, TILE_ORIENTATION_NORMAL);
+level_add_tile(level, 10, 9, custom_tile, TILE_ORIENTATION_VERTICAL);
+```
+
+Valores disponibles: `TILE_ORIENTATION_NORMAL`, `TILE_ORIENTATION_HORIZONTAL`,
+`TILE_ORIENTATION_VERTICAL` y
+`TILE_ORIENTATION_HORIZONTAL_VERTICAL`.
+
+Las orientaciones reflejan la textura y su perfil de colisión en U, V o ambos ejes.
+`level_set_tile()` mantiene su comportamiento anterior y equivale a usar
+`TILE_ORIENTATION_NORMAL`.
 
 ## 4. Resolución de movimiento: `level_resolve_entity_collision()`
 
