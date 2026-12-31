@@ -361,6 +361,20 @@ void level_add_element(DynamicLevel *level,
                        uint16_t damage);
 
 /**
+ * Crea una pendiente irregular entre (x_init, y_init) y (x_end, y_end).
+ * slope_offset define los desplazamientos verticales relativos para cada columna.
+ */
+void level_add_irregular_slope(DynamicLevel *level,
+                               uint16_t x_init, uint16_t x_end,
+                               uint16_t y_init, uint16_t y_end,
+                               const int8_t slope_offset[],
+                               uint16_t slope_offset_count,
+                               TileTextureDef stairway_tile,
+                               TileTextureDef hill_tile,
+                               TileTextureDef hillb_tile,
+                               TileTextureDef filled_tile);
+
+/**
  * Obtiene el mayor dano de los elementos que se superponen al AABB indicado.
  * out_source_x recibe el centro del elemento danino y puede ser NULL.
  */

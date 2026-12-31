@@ -692,6 +692,91 @@ void level_add_stairway(DynamicLevel *level, const LevelThemeTextures *theme,
     }
 }
 
+void level_add_irregular_slope(DynamicLevel *level,
+                               uint16_t x_init, uint16_t x_end,
+                               uint16_t y_init, uint16_t y_end,
+                               const int8_t slope_offset[],
+                               uint16_t slope_offset_count,
+                               TileTextureDef stairway_tile,
+                               TileTextureDef hill_tile,
+                               TileTextureDef hillb_tile,
+                               TileTextureDef filled_tile)
+{
+    if (!level || !slope_offset || slope_offset_count == 0 || x_end <= x_init)
+        return;
+
+    int current_y = y_init;
+    const int horizontal_distance = x_end - x_init;
+    const int vertical_distance = y_end - y_init;
+    for (int i = x_init; i < x_end; i++) {
+        int progress = i - x_init;
+        int next_progress = progress + 1;
+        current_y = y_init + (vertical_distance * progress) / horizontal_distance;
+        int slope_index = progress % (int)slope_offset_count;
+
+        if (i != x_init && i != x_end) {
+            current_y += slope_offset[slope_index];
+
+            if (current_y < y_init)
+                current_y = y_init;
+            else if (current_y > y_end)
+                current_y = y_end;
+        }
+
+        int next_y = y_end;
+
+        if (i != x_end) {
+            int next_slope_index = next_progress % (int)slope_offset_count;
+
+            next_y = y_init + (vertical_distance * next_progress) / horizontal_distance;
+
+            if (i + 1 != x_end) {
+                next_y += slope_offset[next_slope_index];
+            }
+
+            if (next_y < y_init) next_y = y_init;
+            else if (next_y > y_end) next_y = y_end;
+        }
+
+        int slope = next_y - current_y;
+
+        TileTextureDef tile;
+        uint8_t orientation = TILE_ORIENTATION_NORMAL;
+
+        if (slope > 0) {
+            /* Pendiente hacia abajo a la derecha. */
+            tile = stairway_tile;
+            tile.collision = TILE_COLL_STAIR_LEFT;
+            orientation = TILE_ORIENTATION_NORMAL;
+        }
+        else if (slope < 0) {
+            /* Pendiente hacia arriba a la derecha. */
+            tile = stairway_tile;
+            tile.collision = TILE_COLL_STAIR_LEFT;
+            orientation = TILE_ORIENTATION_HORIZONTAL;
+        }
+        else {
+            /* Cima, pie o tramo horizontal. */
+            tile = hill_tile;
+            tile.collision = TILE_COLL_SOLID;
+        }
+
+        int surface_y = current_y - (slope < 0 ? 1 : 0);
+
+        level_add_tile(level, i, current_y - 10, hillb_tile, TILE_ORIENTATION_NORMAL);
+
+        for (int j = 1; j < current_y - 10; j++) {
+            level_add_tile(level, i, j, filled_tile, TILE_ORIENTATION_NORMAL);
+        }
+
+        level_add_tile(level, i, surface_y, tile, orientation);
+
+        for (int j = surface_y + 1; j < y_end; j++) {
+            level_add_tile(level, i, j, filled_tile, TILE_ORIENTATION_NORMAL);
+        }
+    }
+}
+
 void level_fill_rect(DynamicLevel *level, uint16_t tx, uint16_t ty, uint16_t w_tiles, uint16_t h_tiles,
                      TileTextureDef tile_def)
 {

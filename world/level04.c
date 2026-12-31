@@ -8,6 +8,9 @@ void level_04_builder(uint8_t currentRoom, DynamicLevel *level, const LevelTheme
     //     .v = theme->wall_tile.v,
     //     .collision = TILE_COLL_NONE
     // };
+    static const int8_t slope_offsets_room2[] = { 0, 0, 1, 1, 0, 0 };
+    static const int8_t slope_offsets_room3[] = { 0, 0, 1, 1, 0, 0, -1, -1 };
+
     switch (currentRoom)
     {
     case 1: // 28 x 26 tiles
@@ -67,84 +70,28 @@ void level_04_builder(uint8_t currentRoom, DynamicLevel *level, const LevelTheme
 
         break;
     case 2: // 72 x 24 tiles
-        const int y_init = 10;
-        const int y_end = level->height - 2;
-        int current_y = y_init;
-        const int x_init = 2;
-        const int x_end = level->width - 2;
-        const int horizontal_distance = x_end - x_init;
-        const int vertical_distance = y_end - y_init;
-        const int8_t slope_offset[] = { 0, 0, 1, 1, 0, 0, -1, -1 };
-
-        for (int i = x_init; i < x_end; i++) {
-            int progress = i - x_init;
-            int next_progress = progress + 1;
-            current_y = y_init + (vertical_distance * progress) / horizontal_distance;
-            int slope_index = progress % (int)(sizeof(slope_offset) / sizeof(slope_offset[0]));
-
-            if (i != x_init && i != x_end) {
-                current_y += slope_offset[slope_index];
-
-                if (current_y < y_init)
-                    current_y = y_init;
-                else if (current_y > y_end)
-                    current_y = y_end;
-            }
-
-            int next_y = y_end;
-
-            if (i != x_end) {
-                int next_slope_index = next_progress % (int)(sizeof(slope_offset) / sizeof(slope_offset[0]));
-
-                next_y = y_init + (vertical_distance * next_progress) / horizontal_distance;
-
-                if (i + 1 != x_end) {
-                    next_y += slope_offset[next_slope_index];
-                }
-
-                if (next_y < y_init) next_y = y_init;
-                else if (next_y > y_end) next_y = y_end;
-            }
-
-            int slope = next_y - current_y;
-
-            TileTextureDef tile;
-            uint8_t orientation = TILE_ORIENTATION_NORMAL;
-
-            if (slope > 0) {
-                /* Pendiente hacia abajo a la derecha. */
-                tile = theme->stairway_tile;
-                tile.collision = TILE_COLL_STAIR_LEFT;
-                orientation = TILE_ORIENTATION_NORMAL;
-            }
-            else if (slope < 0) {
-                /* Pendiente hacia arriba a la derecha. */
-                tile = theme->stairway_tile;
-                tile.collision = TILE_COLL_STAIR_LEFT;
-                orientation = TILE_ORIENTATION_HORIZONTAL;
-            }
-            else {
-                /* Cima, pie o tramo horizontal. */
-                tile = theme->hillf_tile;
-                tile.collision = TILE_COLL_SOLID;
-            }
-
-            int surface_y = current_y - (slope < 0 ? 1 : 0);
-
-            level_add_tile(level, i, current_y - 10, theme->hillb_tile, TILE_ORIENTATION_NORMAL);
-
-            for (int j = 1; j < current_y - 10; j++) {
-                level_add_tile(level, i, j, theme->filled_tile, TILE_ORIENTATION_NORMAL);
-            }
-
-            level_add_tile(level, i, surface_y, tile, orientation);
-
-            for (int j = surface_y + 1; j < y_end; j++) {
-                level_add_tile(level, i, j, theme->filled_tile, TILE_ORIENTATION_NORMAL);
-            }
-        }
+        level_add_irregular_slope(level,
+            3, level->width - 3,
+            10, level->height - 2,
+            slope_offsets_room2,
+            sizeof(slope_offsets_room2) / sizeof(slope_offsets_room2[0]),
+            theme->stairway_tile,
+            theme->hillf_tile,
+            theme->hillb_tile,
+            theme->filled_tile
+        );
         break;
     case 3: // 80 x 26 tiles
+        level_add_irregular_slope(level,
+            3, level->width - 3,
+            10, level->height - 2,
+            slope_offsets_room3,
+            sizeof(slope_offsets_room3) / sizeof(slope_offsets_room3[0]),
+            theme->stairway_tile,
+            theme->hillf_tile,
+            theme->hillb_tile,
+            theme->filled_tile
+        );
         break;
     case 4: // 38 x 56 tiles
         break;
