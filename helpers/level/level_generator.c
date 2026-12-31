@@ -626,7 +626,7 @@ void level_add_stairway(DynamicLevel *level, const LevelThemeTextures *theme,
     else if (direction == STAIRWAY_RIGHT)
     {
         TileTextureDef stair_def = theme->stairway_tile;
-        stair_def.collision = TILE_COLL_STAIR_RIGHT;
+        stair_def.collision = TILE_COLL_STAIR_LEFT;
         stair_def.flip_u = !stair_def.flip_u;
         TileTextureDef stair_fill_def = flip_tile_u(theme->stairwayf_tile);
         TileTextureDef stair_base_def = flip_tile_u(theme->stairwayb_tile);

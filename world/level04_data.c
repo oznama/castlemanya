@@ -21,7 +21,7 @@ const LEVEL_WORLD level04_data = {
                 },
 				.skip_border = {
                     .wall_right_openings = {
-                        { .start = 18, .size = 5, .active = 1, .target_room = 2, .target_x = 32, .target_y = 272 }
+                        { .start = 18, .size = 5, .active = 1, .target_room = 2, .target_x = 40, .target_y = 112 }
 					},
 					.wall_right_openings_count = 1,
 				},
@@ -31,11 +31,11 @@ const LEVEL_WORLD level04_data = {
             .background_count = 1, .background_indices = {0}, .background_layout = BACKGROUND_LAYOUT_VERTICAL_MOSAIC,
             .skip_border = {
                 .wall_left_openings = {
-                    { .start = 17, .size = 5, .active = 1, .target_room = 1, .target_x = 496, .target_y = 432 }
+                    { .start = 5, .size = 5, .active = 1, .target_room = 1, .target_x = 400, .target_y = 304 }
                 },
                 .wall_left_openings_count = 1,
                 .wall_right_openings = {
-                    { .start = 10, .size = 5, .active = 1, .target_room = 3, .target_x = 32, .target_y = 272 }
+                    { .start = 16, .size = 5, .active = 1, .target_room = 3, .target_x = 32, .target_y = 272 }
                 },
                 .wall_right_openings_count = 1
             }
